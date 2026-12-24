@@ -42,6 +42,34 @@ async function run() {
 
   await waitFor('Save answer')
   checkNames('Choose all that apply.', 'How do you know?', 'Note (optional)', 'Save answer', 'Cancel')
+  if (location.search === '?activities') {
+    await act({ref: 'Cancel', action: 'press'})
+    await waitFor('Main navigation')
+    await act({ref: 'Main navigation', action: 'setValue', args: ['Discover']})
+    await waitFor('Start: Emotional needs')
+    await act({ref: 'Start: Emotional needs', action: 'press'})
+    for (let step = 0; step < 5; step++) {
+      await waitFor('Skip')
+      await act({ref: 'Skip', action: 'press'})
+    }
+    await waitFor('Save answer')
+    await act(
+      {ref: 'Choose all that apply', action: 'setValue', args: [['Kind or encouraging words', 'Physical affection']]},
+      {ref: 'How do you know', action: 'setValue', args: ['They told me']},
+      {ref: 'Save answer', action: 'press'},
+    )
+    await waitFor('All sections')
+    await act({ref: 'All sections', action: 'press'})
+    await waitFor('Main navigation')
+    await act({ref: 'Main navigation', action: 'setValue', args: ['Insights']})
+    await waitFor('Edit answer')
+    checkNames('Main navigation', 'Settings', 'Edit answer', 'Answer this question: What has Mika mentioned wanting?')
+    checkText('Relationship activities', 'Share an encouraging word with Mika', 'Offer gentle physical affection', 'Questions to ask', 'Not answered yet')
+    await act({ref: 'Answer this question: What has Mika mentioned wanting?', action: 'press'})
+    await waitFor('Save answer')
+    await act({ref: 'Cancel', action: 'press'})
+    return
+  }
   await act(
     {ref: 'Choose all that apply', action: 'setValue', args: [['Advice, if asked for']]},
     {ref: 'How do you know', action: 'setValue', args: ['It is my guess']},

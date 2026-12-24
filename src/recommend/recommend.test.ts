@@ -1,6 +1,8 @@
 import { expect, test } from 'vitest'
 import type { AnswerValue, QuestionId, Source } from '../catalog'
+import { activitiesMessages } from '../i18n/activities'
 import { communicationRules } from '../i18n/communicationRules'
+import { discoveryMessages } from '../i18n/discovery'
 import { support } from '../i18n/support'
 import type { Answer, AnswerMap } from '../store/records'
 import { recommend, supportDefault, supportReferral } from '.'
@@ -33,19 +35,30 @@ test('an empty profile gets conversation starters only', () => {
   expect(starters.every(item => item.kind === 'ask' && item.category === 'discovery' && !item.because.length)).toBe(true)
 })
 
-test('the guest’s own questions and flags do not leave the empty-profile state', () => {
+test('the guest’s own questions and facts alone stay in the empty-profile state, while a flag leaves it', () => {
   const own = {
     ...profile([], 'confirmed').answers['need.underStress'],
     questionId: 'learn.questions' as const,
     value: { type: 'list' as const, entries: ['What was your first job?'] },
     source: null,
   }
-  expect(recommend({ answers: { 'learn.questions': own }, flags: ['need.underStress'] }, context))
+  const distance = answer('basic.distance', { type: 'single', option: 'sameArea' }, null)
+  expect(recommend({ answers: { 'learn.questions': own, 'basic.distance': distance }, flags: [] }, context))
     .toEqual(recommend({ answers: {}, flags: [] }, context))
+
+  const flaggedOnly = recommend({ answers: { 'learn.questions': own }, flags: ['need.underStress'] }, context)
+  expect(flaggedOnly[0]).toMatchObject({
+    id: 'ask.flagged.need.underStress',
+    category: 'discovery',
+    kind: 'ask',
+    questionId: 'need.underStress',
+    prompt: 'need.underStress.ask',
+    because: [],
+  })
 })
 
 test('a guess about hard days becomes one question with a warning, never an action', () => {
-  expect(recommend(profile(['advice', 'listen'], 'guess'), context)).toEqual([{
+  expect(recommend(profile(['advice', 'listen'], 'guess'), context).filter(item => item.category === 'support')).toEqual([{
     id: 'support.matched.ask',
     category: 'support',
     kind: 'ask',
@@ -57,7 +70,7 @@ test('a guess about hard days becomes one question with a warning, never an acti
 })
 
 test('a confirmed need for time alone suggests giving space and holding off on solutions', () => {
-  expect(recommend(profile(['timeAlone'], 'confirmed'), context)).toEqual([
+  expect(recommend(profile(['timeAlone'], 'confirmed'), context).filter(item => item.category === 'support')).toEqual([
     {
       id: 'support.matched.timeAlone',
       category: 'support',
@@ -80,17 +93,17 @@ test('a confirmed need for time alone suggests giving space and holding off on s
 })
 
 test('selecting advice omits support.noAdvice', () => {
-  expect(recommend(profile(['advice', 'timeAlone'], 'confirmed'), context).map(item => item.id))
+  expect(recommend(profile(['advice', 'timeAlone'], 'confirmed'), context).filter(item => item.category === 'support').map(item => item.id))
     .toEqual(['support.matched.advice', 'support.matched.timeAlone'])
 })
 
 test('an observation stays an action and is identified as an observation', () => {
-  const [item] = recommend(profile(['comfort'], 'observed'), context)
+  const [item] = recommend(profile(['comfort'], 'observed'), context).filter(candidate => candidate.category === 'support')
   expect(item).toMatchObject({ id: 'support.matched.comfort', kind: 'action', warnings: ['recommendation.warning.observed'] })
 })
 
 test('each selected choice gets one suggestion in catalog order followed by noAdvice when advice is absent', () => {
-  expect(recommend(profile(['distraction', 'listen'], 'confirmed'), context).map(item => item.id))
+  expect(recommend(profile(['distraction', 'listen'], 'confirmed'), context).filter(item => item.category === 'support').map(item => item.id))
     .toEqual(['support.matched.listen', 'support.matched.distraction', 'support.noAdvice'])
 })
 
@@ -173,7 +186,7 @@ test('comm.pattern also triggers when the user withdraws and the partner pushes'
       'habit.myPart': answer('habit.myPart', { type: 'single', option: 'quiet' }, null),
       'habit.disagreement': answer('habit.disagreement', { type: 'single', option: 'discussNow' }, 'observed'),
     },
-  }, context)
+  }, context).filter(item => item.category === 'communication')
   expect(items.map(item => item.id)).toEqual(['comm.pattern'])
   expect(items[0]).toMatchObject({ kind: 'action', warnings: ['recommendation.warning.observed'] })
 })
@@ -224,12 +237,12 @@ test('demographic and date answers leave recommendations completely unchanged', 
 test('editing or clearing an answer immediately removes outdated tips', () => {
   const initial = recommend({ flags: [],
     answers: { 'comm.directness': answer('comm.directness', { type: 'single', option: 'hints' }, 'confirmed') },
-  }, context)
+  }, context).filter(item => item.category === 'communication')
   expect(initial.map(item => item.id)).toEqual(['comm.hints'])
 
   const edited = recommend({ flags: [],
     answers: { 'comm.directness': answer('comm.directness', { type: 'single', option: 'direct' }, 'confirmed') },
-  }, context)
+  }, context).filter(item => item.category === 'communication')
   expect(edited.some(item => item.id === 'comm.hints')).toBe(false)
 })
 
@@ -240,10 +253,231 @@ test('support.default and support.referral stay separate from personalised advic
 })
 
 test('rule texts in both locales avoid forbidden claim words', () => {
-  const forbiddenEn = /\b(will|guarantee|always|never|type|style)\b/i
-  const forbiddenFil = /\b(will|guarantee|always|never|type|style|sigurado|garantiya|palagi|laging|hinding-hindi)\b/i
-  for (const area of [communicationRules, support]) {
+  const forbiddenEn = /\b(will|guarantee|always|never|type|style|primary)\b/i
+  const forbiddenFil = /\b(will|guarantee|always|never|type|style|primary|sigurado|garantiya|palagi|laging|hinding-hindi)\b/i
+  for (const area of [activitiesMessages, communicationRules, discoveryMessages, support]) {
     for (const text of Object.values(area.en)) expect(text).not.toMatch(forbiddenEn)
     for (const text of Object.values(area.fil)) expect(text).not.toMatch(forbiddenFil)
   }
+  expect(activitiesMessages.en['activity.caring.touch.body'].toLowerCase()).toContain('ask')
+  expect(activitiesMessages.en['activity.afterConflict.closeness.body'].toLowerCase()).toContain('ask first')
+  expect(activitiesMessages.en['activity.afterConflict.spaceFirst.body'].toLowerCase()).toContain('check')
+})
+
+test.each<['confirmed' | 'observed' | 'guess', string[]]>([
+  ['confirmed', []],
+  ['observed', ['recommendation.warning.observed']],
+  ['guess', ['recommendation.warning.guess']],
+])('act.thanks and act.reciprocate use the act policy cleanly across sources (%s)', (source, warnings) => {
+  const items = recommend({
+    flags: [],
+    answers: {
+      'need.thanksFor': answer('need.thanksFor', { type: 'list', entries: ['Making breakfast', 'Driving home'] }, source),
+      'habit.showsAffection': answer('habit.showsAffection', { type: 'multi', options: ['help', 'words'] }, source),
+    },
+  }, context).filter(item => item.category === 'activities')
+
+  expect(items.map(item => item.id)).toEqual(['act.thanks.0', 'act.thanks.1', 'act.reciprocate.words', 'act.reciprocate.help'])
+  for (const item of items) expect(item).toMatchObject({ kind: 'action', warnings })
+  expect(items[0].values).toEqual({ item: 'Making breakfast' })
+  expect(items[1].values).toEqual({ item: 'Driving home' })
+})
+
+test.each<['confirmed' | 'observed' | 'guess', 'action' | 'ask', string[]]>([
+  ['confirmed', 'action', []],
+  ['observed', 'action', ['recommendation.warning.observed']],
+  ['guess', 'ask', ['recommendation.warning.guess']],
+])('act.caring requires two or more selected values and follows confirmFirst (%s)', (source, kind, warnings) => {
+  const single = recommend({
+    flags: [],
+    answers: { 'need.caring': answer('need.caring', { type: 'multi', options: ['words'], custom: ['Writing letters'] }, source) },
+  }, context).filter(item => item.category === 'activities')
+  expect(single).toEqual([])
+
+  const multi = recommend({
+    flags: [],
+    answers: { 'need.caring': answer('need.caring', { type: 'multi', options: ['touch', 'words'] }, source) },
+  }, context).filter(item => item.category === 'activities')
+  if (kind === 'ask') {
+    expect(multi).toEqual([{
+      id: 'act.caring.ask',
+      category: 'activities',
+      kind: 'ask',
+      title: 'activity.caring.askTitle',
+      prompt: 'need.caring.ask',
+      because: [{ questionId: 'need.caring', value: { type: 'multi', options: ['touch', 'words'] }, source: 'guess' }],
+      warnings,
+    }])
+    return
+  }
+  expect(multi.map(item => item.id)).toEqual(['act.caring.words', 'act.caring.touch'])
+  for (const item of multi) expect(item).toMatchObject({ kind: 'action', warnings })
+})
+
+test.each<['confirmed' | 'observed' | 'guess', 'action' | 'ask', string[]]>([
+  ['confirmed', 'action', []],
+  ['observed', 'action', ['recommendation.warning.observed']],
+  ['guess', 'ask', ['recommendation.warning.guess']],
+])('act.qualityTime and act.afterConflict follow confirmFirst (%s)', (source, kind, warnings) => {
+  const items = recommend({
+    flags: [],
+    answers: {
+      'habit.qualityTime': answer('habit.qualityTime', { type: 'multi', options: ['quiet', 'conversation'] }, source),
+      'habit.afterConflict': answer('habit.afterConflict', { type: 'single', option: 'spaceFirst' }, source),
+    },
+  }, context).filter(item => item.category === 'activities')
+
+  if (kind === 'ask') {
+    expect(items.map(item => item.id)).toEqual(['act.qualityTime.ask', 'act.afterConflict.ask'])
+    for (const item of items) expect(item).toMatchObject({ kind: 'ask', warnings })
+    return
+  }
+  expect(items.map(item => item.id)).toEqual(['act.qualityTime.conversation', 'act.qualityTime.quiet', 'act.afterConflict.spaceFirst'])
+  for (const item of items) expect(item).toMatchObject({ kind: 'action', warnings })
+})
+
+test('act.afterConflict ignores notSure and custom-only text, and activities sort by source then factor', () => {
+  const ignored = recommend({
+    flags: [],
+    answers: {
+      'habit.afterConflict': answer('habit.afterConflict', { type: 'single', option: 'notSure' }, 'confirmed'),
+      'habit.qualityTime': answer('habit.qualityTime', { type: 'multi', options: [], custom: ['Road trips'] }, 'confirmed'),
+      'habit.showsAffection': answer('habit.showsAffection', { type: 'multi', options: [], custom: ['Cooking'] }, 'confirmed'),
+    },
+  }, context).filter(item => item.category === 'activities')
+  expect(ignored).toEqual([])
+
+  const ordered = recommend({
+    flags: [],
+    answers: {
+      'habit.afterConflict': answer('habit.afterConflict', { type: 'single', option: 'closeness' }, 'confirmed'),
+      'need.thanksFor': answer('need.thanksFor', { type: 'list', entries: ['Checking in'] }, 'observed'),
+      'habit.qualityTime': answer('habit.qualityTime', { type: 'multi', options: ['goingOut'] }, 'guess'),
+      'need.caring': answer('need.caring', { type: 'multi', options: ['attention', 'help'] }, 'confirmed'),
+    },
+  }, context).filter(item => item.category === 'activities')
+  expect(ordered.map(item => item.id)).toEqual([
+    'act.caring.attention',
+    'act.caring.help',
+    'act.afterConflict.closeness',
+    'act.thanks.0',
+    'act.qualityTime.ask',
+  ])
+})
+
+test('discovery prioritizes flagged, then guesses, then stale, then gaps, by factor then questionnaire order, with no duplicates', () => {
+  const staleDate = Date.UTC(2024, 0, 1)
+  const items = recommend({
+    flags: ['habit.afterConflict', 'comm.goodNews', 'need.appreciated'],
+    answers: {
+      // Flagged + confirmed -> resolved (not in ask.flagged)
+      'need.appreciated': answer('need.appreciated', { type: 'list', entries: ['Thoughtful notes'] }, 'confirmed'),
+      // Flagged + guessed -> stays in ask.flagged once (not duplicated in ask.guess or ask.stale)
+      'comm.goodNews': answer('comm.goodNews', { type: 'list', entries: ['Promotion'] }, 'guess', staleDate),
+      // Unflagged guesses (act policy and non-matching confirmFirst) -> ask.guess sorted by factor then questionnaire order
+      'food.favorites': answer('food.favorites', { type: 'list', entries: ['Sinigang'] }, 'guess', staleDate),
+      'need.thanksFor': answer('need.thanksFor', { type: 'list', entries: ['Cooking'] }, 'guess'),
+      'need.caring': answer('need.caring', { type: 'multi', options: ['words'] }, 'guess'),
+      'habit.boundaries': answer('habit.boundaries', { type: 'list', entries: ['No surprise visits'] }, 'observed'),
+      // Stale confirmed answers -> ask.stale sorted by factor then questionnaire order
+      'habit.disagreement': answer('habit.disagreement', { type: 'single', option: 'quiet' }, 'confirmed', staleDate),
+      'comm.directness': answer('comm.directness', { type: 'single', option: 'direct' }, 'confirmed', staleDate),
+      // Saved notSure answer (factor 8) -> not a gap
+      'habit.talkTiming': answer('habit.talkTiming', { type: 'single', option: 'notSure' }, 'confirmed'),
+      // Fresh confirmed answer -> not stale, not a gap
+      'need.asksForSupport': answer('need.asksForSupport', { type: 'single', option: 'direct' }, 'confirmed'),
+    },
+  }, context)
+
+  const discovery = items.filter(item => item.category === 'discovery')
+  expect(discovery.map(item => item.id)).toEqual([
+    // 1. Flagged (factor 7 before factor 12; resolved need.appreciated omitted)
+    'ask.flagged.comm.goodNews',
+    'ask.flagged.habit.afterConflict',
+    // 2. Guesses / needsAsking (factor 6, 9, 10, null)
+    'ask.guess.need.thanksFor',
+    'ask.guess.need.caring',
+    'ask.guess.food.favorites',
+    'ask.guess.habit.boundaries',
+    // 3. Stale (factor 8: communication section 2 before habits section 8)
+    'ask.stale.comm.directness',
+    'ask.stale.habit.disagreement',
+    // 4. Gaps (factor 2..8 unanswered, excluding habit.myPart, learn.questions, habit.talkTiming notSure)
+    'ask.gaps.gift.wishes',
+    'ask.gaps.habit.expectations',
+    'ask.gaps.need.underStress',
+    'ask.gaps.need.stressSigns',
+    'ask.gaps.need.currentLoad',
+    'ask.gaps.comm.preferredChannel',
+  ])
+
+  // Unanswered prompts never fabricate a because entry
+  const flaggedUnanswered = discovery.find(item => item.id === 'ask.flagged.habit.afterConflict')
+  expect(flaggedUnanswered).toMatchObject({ because: [], questionId: 'habit.afterConflict' })
+  for (const gap of discovery.filter(item => item.id.startsWith('ask.gaps.'))) {
+    expect(gap.because).toEqual([])
+    expect(gap.kind === 'ask' && gap.questionId).toBeTruthy()
+  }
+
+  // Stale prompt asks "Is this still true?" with saved answer and source
+  const stale = discovery.find(item => item.id === 'ask.stale.comm.directness')
+  expect(stale).toMatchObject({
+    title: 'discovery.stale.title',
+    prompt: 'comm.directness.ask',
+    because: [{ questionId: 'comm.directness', value: { type: 'single', option: 'direct' }, source: 'confirmed', stale: true }],
+  })
+
+  // Observed confirmedOnly boundary carries the non-permission warning
+  const boundary = discovery.find(item => item.id === 'ask.guess.habit.boundaries')
+  expect(boundary?.warnings).toContain('discovery.warning.confirmedOnly')
+})
+
+test('confirmFirst category asks win over ask.guess, while explicit flags win over confirmFirst asks without duplicates', () => {
+  const staleDate = Date.UTC(2024, 0, 1)
+  const unflagged = recommend({
+    flags: [],
+    answers: {
+      'need.underStress': answer('need.underStress', { type: 'multi', options: ['advice'] }, 'guess', staleDate),
+      'need.caring': answer('need.caring', { type: 'multi', options: ['words', 'touch'] }, 'guess'),
+    },
+  }, context)
+  expect(unflagged.filter(item => item.id.includes('need.underStress') || item.id === 'support.matched.ask').map(item => item.id))
+    .toEqual(['support.matched.ask'])
+  expect(unflagged.filter(item => item.id.includes('need.caring') || item.id === 'act.caring.ask').map(item => item.id))
+    .toEqual(['act.caring.ask'])
+
+  const flagged = recommend({
+    flags: ['need.underStress'],
+    answers: {
+      'need.underStress': answer('need.underStress', { type: 'multi', options: ['advice'] }, 'guess'),
+    },
+  }, context)
+  expect(flagged.filter(item => item.id.includes('need.underStress') || item.id === 'support.matched.ask').map(item => item.id))
+    .toEqual(['ask.flagged.need.underStress'])
+})
+
+test('resolving a flagged, guessed or stale question removes its discovery prompt immediately', () => {
+  const staleDate = Date.UTC(2024, 0, 1)
+  const before = recommend({
+    flags: ['habit.afterConflict'],
+    answers: {
+      'need.thanksFor': answer('need.thanksFor', { type: 'list', entries: ['Listening'] }, 'guess'),
+      'comm.directness': answer('comm.directness', { type: 'single', option: 'direct' }, 'confirmed', staleDate),
+    },
+  }, context)
+  expect(before.some(item => item.id === 'ask.flagged.habit.afterConflict')).toBe(true)
+  expect(before.some(item => item.id === 'ask.guess.need.thanksFor')).toBe(true)
+  expect(before.some(item => item.id === 'ask.stale.comm.directness')).toBe(true)
+
+  const after = recommend({
+    flags: ['habit.afterConflict'],
+    answers: {
+      'habit.afterConflict': answer('habit.afterConflict', { type: 'single', option: 'spaceFirst' }, 'confirmed'),
+      'need.thanksFor': answer('need.thanksFor', { type: 'list', entries: ['Listening'] }, 'confirmed'),
+      'comm.directness': answer('comm.directness', { type: 'single', option: 'direct' }, 'confirmed', context.referenceDate),
+    },
+  }, context)
+  expect(after.some(item => item.id === 'ask.flagged.habit.afterConflict')).toBe(false)
+  expect(after.some(item => item.id === 'ask.guess.need.thanksFor')).toBe(false)
+  expect(after.some(item => item.id === 'ask.stale.comm.directness')).toBe(false)
 })
