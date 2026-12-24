@@ -6,11 +6,11 @@
  
 ![Today in the interactive study](today.png)
 
-Run `npm run dev` from the root. The React preview uses a fictional guest profile and three questions. Start in Today, choose Update answer, change the selection to Time alone first, choose They told me and save. Insights explains the change. Return to Today to check the source counts. Restore the original answers through Preview settings. Refresh also resets the study. There is no persistence or external AI in this preview.
+The image shows the original sample preview. The app now starts empty: run `npm run dev`, choose Start and enter a nickname to reach the first question. Answers are saved in this browser and survive a refresh.
 
-The [initial board](design-board.html) is a historical visual reference. The implemented preview uses UI SDK tabs, dialogs, checkbox and radio groups and buttons. Its cream background, pine text and original landscape carry the board’s identity into a working layout. Navigation moves to the bottom at 850px. Focus returns on dismissal, selectable rows include their labels and reduced motion suppresses the entry transition. No agent tools are registered on the public page.
+The [initial board](design-board.html) is a historical visual reference. The app uses UI SDK tabs, dialogs, fields, checkbox and radio groups and buttons. Its cream background, pine text and original landscape carry the board’s identity into a working layout. Navigation moves to the bottom at 850px. Focus returns on dismissal, selectable rows include their labels and reduced motion suppresses the entry transition. No agent tools are registered on the public page.
 
-For the browser interaction check, visit `/tests/design-agent.html` on the development server. The test uses the UI SDK agent on sample answers, verifies names, edits the support preference and checks the resulting suggestion. It reports PASS below the preview when complete. The remaining sections describe the intended product.
+`npm run test:e2e` includes a UI SDK agent journey that onboards a guest and corrects a guess. To watch it, visit `/tests/design-agent.html` on the development server in a browser profile with no saved guest. The remaining sections describe the intended product.
 
 ## The first useful moment
 
