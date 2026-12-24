@@ -8,33 +8,39 @@ import AnswerSummary from '../components/AnswerSummary'
 import AskList from '../components/AskList'
 import Icon from '../components/Icon'
 import SectionFlow from '../components/SectionFlow'
-import { findQuestion, questions, sections, type Question, type QuestionId, type Role } from '../catalog'
+import Us from '../components/Us'
+import { findQuestion, questions, sections, type Question, type QuestionId } from '../catalog'
 import { selfQuestions } from '../catalog/self'
 import { formatDay } from '../i18n/format'
 import type { SelfTitles } from '../i18n/self'
-import type { ScreenProps } from './ScreenProps'
+import type { DiscoverView, ScreenProps } from './ScreenProps'
 
 type DiscoverProps = ScreenProps & {
-  onSubject: (role: Role) => void
+  self: ScreenProps
+  view: DiscoverView
+  onView: (view: DiscoverView) => void
   resume: QuestionId | null
   onResume: (questionId: QuestionId | null) => void
 }
 
-const subjects = ['partner', 'self'] as const
+const views = ['partner', 'self', 'us'] as const
+const titles = { partner: 'discover.title', self: 'discover.selfTitle', us: 'discover.usTitle' } as const
 
-export default function Discover({ onSubject, resume, onResume, ...screen }: DiscoverProps) {
-  const { t, locale, subject, answers } = screen
-  const self = subject.role === 'self'
+export default function Discover({ self: selfScreen, view, onView, resume, onResume, ...screen }: DiscoverProps) {
+  const { t, locale, answers } = screen
+  const self = view === 'self'
+  const needsSelfTitles = view !== 'partner'
   const available = self ? selfQuestions : questions
   const [open, setOpen] = useState(resume !== null)
   const [moved, setMoved] = useState(false)
   const [selfTitles, setSelfTitles] = useState<SelfTitles | null>(null)
   const [failed, setFailed] = useState(false)
   const title = useRef<HTMLHeadingElement>(null)
-  const titleOf = (question: Question) => (self && selfTitles?.[locale][question.id]) || t(question.title)
+  const selfTitleOf = (question: Question) => selfTitles?.[locale][question.id] ?? t(question.title)
+  const titleOf = (question: Question) => self ? selfTitleOf(question) : t(question.title)
 
   const loadSelf = () => import('../i18n/self').then(text => setSelfTitles(text.self), () => setFailed(true))
-  useEffect(() => { if (self) loadSelf() }, [self])
+  useEffect(() => { if (needsSelfTitles) loadSelf() }, [needsSelfTitles])
 
   const close = () => {
     setOpen(false)
@@ -46,19 +52,19 @@ export default function Discover({ onSubject, resume, onResume, ...screen }: Dis
     setMoved(true)
     setOpen(true)
   }
-  const waiting = self && !selfTitles
+  const waiting = needsSelfTitles && !selfTitles
   const current = open && available.some(({ id }) => id === resume) ? resume : null
   return <>
-    <h1 ref={title} tabIndex={-1}>{t(self ? 'discover.selfTitle' : 'discover.title')}</h1>
+    <h1 ref={title} tabIndex={-1}>{t(titles[view])}</h1>
     {(!current || (waiting && failed)) && <Field className="subject">
       <FieldLabel>{t('discover.subject')}</FieldLabel>
       {/* The overview stays in view after a change, so focus stays on this control. */}
-      <SegmentedControl value={subject.role} onValueChange={role => {
-        if (!role) return
+      <SegmentedControl value={view} onValueChange={next => {
+        if (!next) return
         setOpen(false)
-        onSubject(role)
+        onView(next)
       }}>
-        {subjects.map(role => <SegmentedControlItem key={role} value={role}>{t(`discover.${role}`)}</SegmentedControlItem>)}
+        {views.map(name => <SegmentedControlItem key={name} value={name}>{t(`discover.${name}`)}</SegmentedControlItem>)}
       </SegmentedControl>
     </Field>}
     {waiting && !failed && <p>{t('shell.loading')}</p>}
@@ -72,7 +78,11 @@ export default function Discover({ onSubject, resume, onResume, ...screen }: Dis
     </>}
     {!waiting && current && <SectionFlow {...screen} questionId={current} available={available} title={titleOf}
       focusQuestion={moved} onMove={move} onClose={close}/>}
-    {!waiting && !current && <>
+    {!waiting && view === 'us' && <Us partner={screen} self={selfScreen} selfTitle={selfTitleOf} onAnswerSelf={() => {
+      onView('self')
+      title.current?.focus()
+    }}/>}
+    {!waiting && view !== 'us' && !current && <>
       <p>{t(self ? 'discover.selfIntro' : 'discover.intro')}</p>
       {sections.map(section => {
         const steps = available.filter(question => question.section === section.id)

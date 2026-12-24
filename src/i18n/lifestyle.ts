@@ -18,7 +18,7 @@ const en = {
   'life.travel.cityTrips': 'City trips',
   'life.travel.foodTrips': 'Food trips',
   'life.travel.dayTrips': 'Short day trips',
-  'life.travel.stayHome': 'Prefers to stay home',
+  'life.travel.stayHome': 'Staying home',
   'life.places.title': 'What are {nickname}’s favorite places?',
   'life.places.ask': 'Which places do you love visiting?',
   'life.wantToTry.title': 'What does {nickname} want to try or experience?',

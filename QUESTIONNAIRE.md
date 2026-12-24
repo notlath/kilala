@@ -106,7 +106,7 @@ Notes:
 |---|---|---|---|---|---|
 | `comm.social` | After a long week, what does your partner usually prefer? | single | Time with many people; Time with a few close people; Quiet time alone; It depends | 13 | Yes |
 | `comm.plans` | Does your partner prefer planned or spontaneous activities? | single | Planned; Spontaneous; A mix | 11 | Yes |
-| `comm.directness` | How does your partner usually tell you about a problem? | single | Says it directly; Gives hints; Waits until asked; Writes it in a message | 8 | Yes |
+| `comm.directness` | How does your partner usually tell you about a problem? | single | Saying it directly; Giving hints; Waiting to be asked; Writing it in a message | 8 | Yes |
 | `comm.preferredChannel` | How does your partner prefer to discuss important topics? | single | In person; Voice or video call; Text message; No clear preference | 8 | No |
 | `comm.topics` | Which topics does your partner like to talk about? | list | — | 13 | Yes |
 | `comm.uncomfortable` | Which situations make your partner uncomfortable? | list | — | 12 | No |
@@ -156,7 +156,7 @@ Guess OK for all rows: Observed: yes. Guess: no.
 | `life.wantToTry` | Things your partner wants to try or experience | list | 11 |
 
 Options for `life.social`: One-on-one time; Small group; Large gathering; Family events; Online with friends.
-Options for `life.travel`: Beach; Mountains and nature; City trips; Food trips; Short day trips; Prefers to stay home.
+Options for `life.travel`: Beach; Mountains and nature; City trips; Food trips; Short day trips; Staying home.
 
 `life.wantToTry` supports date ideas that are new to both people. (`RESEARCH.md`, Section 4.5. Moderate or emerging support, short term.)
 
@@ -170,8 +170,8 @@ Options for `life.travel`: Beach; Mountains and nature; City trips; Food trips; 
 | `gift.colors` | Favorite colors | list | 10 | Observed: yes. Guess: no |
 | `gift.surprises` | How does your partner react to surprises? | single | 10 | No |
 
-Options for `gift.types`: Practical items; Experiences; Handmade items; Food and treats; Flowers and plants; Books; Sentimental items; Prefers no gifts.
-Options for `gift.surprises`: Likes surprises; Likes small surprises only; Prefers to know the plan; Not sure.
+Options for `gift.types`: Practical items; Experiences; Handmade items; Food and treats; Flowers and plants; Books; Sentimental items; No gifts.
+Options for `gift.surprises`: Surprises are welcome; Small surprises only; Knowing the plan first; Not sure.
 
 `gift.wishes` always has the source `confirmed`. The application sets it. Basis: Gift receivers value requested gifts more than givers expect. (`RESEARCH.md`, Section 4.9. Moderate or emerging support. See the caution about Gino and Flynn 2011 in `RECOMMENDATION_ENGINE.md`, Section 9.)
 
@@ -180,7 +180,7 @@ Options for `gift.surprises`: Likes surprises; Likes small surprises only; Prefe
 | ID | Question | Type | Options | Factor | Guess OK |
 |---|---|---|---|---|---|
 | `need.underStress` | When your partner has a hard day, what helps most? | multi | Someone who listens; Practical help; Advice, if asked for; Time alone first; Physical comfort; Distraction or fun | 3 | No |
-| `need.asksForSupport` | How does your partner usually ask for support? | single | Asks directly; Gives hints; Becomes quiet; Does not ask | 3 | Yes |
+| `need.asksForSupport` | How does your partner usually ask for support? | single | Asking directly; Giving hints; Becoming quiet; Not asking | 3 | Yes |
 | `need.stressSigns` | How can you tell that your partner is stressed? | list | — | 4 | Yes |
 | `need.currentLoad` | What is demanding for your partner at this time? | multi | Work or study; Family duties; Money pressure; A big change; Nothing unusual | 4 | Yes |
 | `need.appreciated` | What makes your partner feel appreciated? | list | — | 5 | No |
@@ -201,7 +201,7 @@ Notes:
 | ID | Question | Type | Options | Factor | Guess OK |
 |---|---|---|---|---|---|
 | `habit.showsAffection` | How does your partner usually show affection to you? | multi | Same options as `need.caring` | 9 | Yes |
-| `habit.disagreement` | During a disagreement, what does your partner usually do? | single | Wants to discuss it immediately; Needs time before the discussion; Becomes quiet; Changes the topic | 8 | Yes |
+| `habit.disagreement` | During a disagreement, what does your partner usually do? | single | Discussing it immediately; Taking time before the discussion; Becoming quiet; Changing the topic | 8 | Yes |
 | `habit.myPart` | During a disagreement, what do you usually do? | single | I push to discuss it immediately; I need time first; I become quiet; I change the topic | 8 | No source |
 | `habit.afterConflict` | After a disagreement, what does your partner need? | single | Closeness and reassurance; Space first, then closeness; A clear solution; Not sure | 12 | No |
 | `habit.talkTiming` | When does your partner prefer a difficult discussion? | single | Immediately; After some time; At a planned time; Not sure | 8 | No |

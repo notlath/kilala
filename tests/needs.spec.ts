@@ -35,7 +35,7 @@ test('each response type is saved, reopened, edited and cleared', async ({ page 
   await page.getByRole('checkbox', { name: 'Thoughtful gifts' }).check()
   await save(page, 'I noticed it')
   await button(page, 'Next').click()
-  await page.getByRole('radio', { name: 'Becomes quiet' }).check()
+  await page.getByRole('radio', { name: 'Becoming quiet' }).check()
   await save(page, 'They told me')
   await button(page, 'Next').click()
   await expect(page.getByRole('heading', { name: 'During a disagreement, what do you usually do?' })).toBeVisible()
@@ -53,7 +53,7 @@ test('each response type is saved, reopened, edited and cleared', async ({ page 
 
   const edits = [
     { question: /usually show affection/, change: () => page.getByRole('checkbox', { name: 'Undivided attention' }).check(), shown: 'Undivided attention · Thoughtful gifts' },
-    { question: /what does Mika usually do/, change: () => page.getByRole('radio', { name: 'Changes the topic' }).check(), shown: 'Changes the topic' },
+    { question: /what does Mika usually do/, change: () => page.getByRole('radio', { name: 'Changing the topic' }).check(), shown: 'Changing the topic' },
     { question: /Which boundaries/, change: () => page.getByLabel('Your list').fill('Knock first'), shown: 'Knock first' },
   ]
   for (const { question, change, shown } of edits) {

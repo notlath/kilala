@@ -101,7 +101,7 @@ Date ideas use a catalog, not single rules. See Section 7.
 |---|---|---|---|---|
 | `date.match` | One or more interest answers match a catalog activity, and the activity passes the filters. | The activity, with the matched answers. | `confirmFirst` | — (uses stated preferences) |
 | `date.novel` | `life.wantToTry` has an item. | "Plan a time to try {item} together." | `confirmFirst` | Aron et al. 2000. Moderate, short term. |
-| `date.planStyle` | `comm.plans` = Planned, or `gift.surprises` = "Prefers to know the plan". | Adds to each date idea: "Tell {nickname} the plan in advance." | `act` | — |
+| `date.planStyle` | `comm.plans` = Planned, or `gift.surprises` = "Knowing the plan first". | Adds to each date idea: "Tell {nickname} the plan in advance." | `act` | — |
 | `date.lowEnergy` | `need.currentLoad` has an item other than "Nothing unusual". | Low-effort ideas come first. Text: "{nickname} has a demanding period. A simple plan can be better." | `act` | Karney and Bradbury 1995; Neff and Karney 2009. Strong. |
 
 ### 6.2 Gift suggestions
@@ -109,7 +109,7 @@ Date ideas use a catalog, not single rules. See Section 7.
 | Rule | When | Output | Policy | Evidence |
 |---|---|---|---|---|
 | `gift.wish` | `gift.wishes` has an item. | "{nickname} said they want {item}. A requested gift is a good choice." This rule always comes first. | — (confirmed) | Galak et al. 2016; Gino and Flynn 2011 (see Section 9). Moderate. |
-| `gift.noGifts` | `gift.types` includes "Prefers no gifts". | Removes all other gift rules. Suggests time together or a written note. | `confirmFirst` | — |
+| `gift.noGifts` | `gift.types` includes "No gifts". | Removes all other gift rules. Suggests time together or a written note. | `confirmFirst` | — |
 | `gift.byType` | `gift.types` has a value and an interest answer exists. | A gift idea from the catalog that joins the type and the interest. Example: Books + favorite author. | `confirmFirst` | — |
 | `gift.flowers` | `gift.flowers` has an item. | "{item} for the next occasion." | `confirmFirst` | — |
 | `gift.occasion` | A date in S6 is 30 days or less in the future. | Puts gift ideas first and names the occasion. | — | — |
@@ -123,7 +123,7 @@ Date ideas use a catalog, not single rules. See Section 7.
 | `comm.gentleStart` | `habit.myPart` = "I push to discuss it immediately". | "Start with what you feel and what you need. Do not start with what {nickname} did wrong." | — (about the user) | Carrère and Gottman 1999. Moderate. |
 | `comm.pattern` | `habit.myPart` is "push" and `habit.disagreement` is "quiet" or "needs time", or the opposite. | Self-reflection text: "One person pushes and the other steps back. This pattern is common. Each role makes the other stronger. You can change your part." | `act` | Christensen and Heavey 1990; Schrodt et al. 2014. Strong, association only. |
 | `comm.channel` | `comm.preferredChannel` has a value. | "For important topics, use {channel}." | `confirmFirst` | — |
-| `comm.hints` | `comm.directness` = "Gives hints" or "Waits until asked". | "Ask open questions regularly. Do not wait for {nickname} to bring a problem." | `act` | — |
+| `comm.hints` | `comm.directness` = "Giving hints" or "Waiting to be asked". | "Ask open questions regularly. Do not wait for {nickname} to bring a problem." | `act` | — |
 | `comm.goodNews` | `comm.goodNews` has an item. | "Ask {nickname} about {item}. Show interest and ask follow-up questions." | `act` | Gable et al. 2004, 2006. Moderate. |
 
 ### 6.4 Emotional support
@@ -133,7 +133,7 @@ Date ideas use a catalog, not single rules. See Section 7.
 | `support.default` | `need.underStress` is unknown. | "Listen first. Then ask: 'Do you want me to listen, to help, or to give you space?'" | — | Cutrona et al. 2007; Maisel and Gable 2009. Moderate. |
 | `support.matched` | `need.underStress` has a value. | One tip for each selected type. Example for "Time alone first": "Give space, and say that you are available." | `confirmFirst` | Same. |
 | `support.noAdvice` | `need.underStress` does not include "Advice, if asked for". | "Do not give solutions unless {nickname} asks for them." | `confirmFirst` | Same. |
-| `support.quietSignals` | `need.asksForSupport` = "Becomes quiet" or "Does not ask", and `need.stressSigns` has an item. | "When you see {sign}, check in gently. {nickname} does not usually ask." | `act` | — |
+| `support.quietSignals` | `need.asksForSupport` = "Becoming quiet" or "Not asking", and `need.stressSigns` has an item. | "When you see {sign}, check in gently. {nickname} does not usually ask." | `act` | — |
 | `support.load` | `need.currentLoad` has an item other than "Nothing unusual". | "Take one practical task from {nickname} this week. Ask which task helps most." | `act` | Karney and Bradbury 1995. Strong. |
 | `support.referral` | Always shown as a fixed footer in this category. | "This application is not therapy. For serious or repeated distress, a licensed counselor can help." | — | Rathgeber et al. 2019 (therapy evidence is for therapist-delivered treatment). |
 
