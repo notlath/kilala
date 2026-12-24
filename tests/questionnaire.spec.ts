@@ -307,7 +307,7 @@ for (const width of [320, 1280]) {
         expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
       }
       await expectAccessible()
-      for (const section of [0, 1, 2]) {
+      for (const section of [...Array(await starts.count()).keys()]) {
         await starts.nth(section).click()
         while (await page.locator('.answer-form').count()) {
           await page.locator('[type=submit]').click()
@@ -316,7 +316,7 @@ for (const width of [320, 1280]) {
           await page.locator('.answer-actions button').last().click()
         }
       }
-      await starts.nth(2).click()
+      await starts.last().click()
       await page.getByRole('combobox').click()
       await expect(page.getByRole('option')).toHaveCount(12)
       await expectAccessible()

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { questions } from '../catalog'
 import { createTranslator, messages, type MessageKey } from '.'
 import { formatCalendarDate, formatDay, monthNames } from './format'
 
@@ -41,4 +42,31 @@ test('dates follow the language and a missing year stays missing', () => {
   expect(formatDay('en', new Date(2026, 0, 15).getTime())).toBe('January 15, 2026')
   expect(monthNames('en')).toHaveLength(12)
   expect(monthNames('en')[0]).toBe('January')
+})
+
+test('projection and ask prompts keep nickname and ask text verbatim in both locales', () => {
+  for (const locale of ['en', 'fil'] as const) {
+    const t = createTranslator(locale, { nickname: 'Mika {ask}', pronouns: 'she' })
+    const ask = t('food.favorites.ask')
+    expect(t('answer.guessAsk', { ask })).toContain('Mika {ask}')
+    expect(t('answer.guessAsk', { ask })).toContain(ask)
+    expect(t('answer.projection')).toContain('Mika {ask}')
+  }
+})
+
+test('every catalog question renders cleanly in both locales for all pronouns', () => {
+  for (const locale of ['en', 'fil'] as const) {
+    for (const pronouns of ['she', 'he', 'they', null] as const) {
+      const t = createTranslator(locale, { nickname: 'Mika', pronouns })
+      for (const question of questions) {
+        const texts = [
+          t(question.title),
+          t(question.ask),
+          ...(question.noteHint ? [t(question.noteHint)] : []),
+          ...('options' in question ? question.options.map(option => t(option.label)) : []),
+        ]
+        expect(texts.every(text => text.length > 0 && !/\{\w+\}/.test(text))).toBe(true)
+      }
+    }
+  }
 })

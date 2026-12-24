@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AnswerEditor from '../components/AnswerEditor'
 import AnswerSummary from '../components/AnswerSummary'
+import ProjectionPrompt from '../components/ProjectionPrompt'
 import { findQuestion, questions } from '../catalog'
 import { recommend } from '../recommend'
 import type { ScreenProps } from './ScreenProps'
@@ -24,6 +25,7 @@ export default function Insights(screen: ScreenProps) {
           <p>{t(question.title)}</p>
           <AnswerSummary t={t} locale={locale} answer={reason}/>
           <AnswerEditor {...screen} question={question} className="edit">{t('answer.edit')}</AnswerEditor>
+          <ProjectionPrompt t={t} question={question} source={reason.source}/>
         </div>
       })}
     </section>)}

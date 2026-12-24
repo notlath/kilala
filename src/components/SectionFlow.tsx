@@ -4,6 +4,7 @@ import { findQuestion, questions, type QuestionId } from '../catalog'
 import type { AnswerDraft } from '../catalog/validate'
 import type { ScreenProps } from '../screens/ScreenProps'
 import AnswerForm from './AnswerForm'
+import ProjectionPrompt from './ProjectionPrompt'
 
 type SectionFlowProps = ScreenProps & {
   questionId: QuestionId
@@ -39,5 +40,6 @@ export default function SectionFlow({
       onKeep={current => { onKept(questionId, current); heading.current?.focus() }}
       onBack={index > 0 ? unsaved => leave(steps[index - 1].id, unsaved) : undefined}
       onNext={() => leave(steps[index + 1]?.id ?? null)}/>
+    <ProjectionPrompt t={t} question={question} source={guest.answers[questionId]?.source ?? null}/>
   </section>
 }

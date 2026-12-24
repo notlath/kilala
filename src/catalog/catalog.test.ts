@@ -125,3 +125,73 @@ test('a question can limit which sources it accepts', () => {
 test('single, multi, list and date each have a real question', () => {
   expect(questions.map(question => question.type)).toEqual(expect.arrayContaining(['single', 'multi', 'list', 'date']))
 })
+
+test('need.underStress stays the first question in the catalog', () => {
+  expect(questions[0].id).toBe('need.underStress')
+})
+
+test.each<[string, string, string, string, number, boolean, readonly string[] | undefined, readonly string[] | undefined]>([
+  ['food.favorites', 'food', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['food.cuisines', 'food', 'multi', 'confirmFirst', 10, true, undefined, ['filipino', 'japanese', 'korean', 'chinese', 'italian', 'american', 'thai', 'mexican']],
+  ['food.restaurants', 'food', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['food.dislikes', 'food', 'list', 'confirmFirst', 10, false, undefined, undefined],
+  ['food.restrictions', 'food', 'list', 'confirmedOnly', 10, false, ['confirmed'], undefined],
+  ['food.dining', 'food', 'multi', 'confirmFirst', 10, true, undefined, ['homeCooked', 'casual', 'fineDining', 'streetFood', 'cafe', 'delivery']],
+  ['ent.movies', 'entertainment', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['ent.genres', 'entertainment', 'multi', 'confirmFirst', 10, true, undefined, ['comedy', 'romance', 'drama', 'action', 'thriller', 'scifiFantasy', 'documentary', 'anime', 'horror']],
+  ['ent.music', 'entertainment', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['ent.books', 'entertainment', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['ent.games', 'entertainment', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['life.hobbies', 'lifestyle', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['life.weekend', 'lifestyle', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['life.social', 'lifestyle', 'multi', 'confirmFirst', 10, true, undefined, ['oneOnOne', 'smallGroup', 'largeGathering', 'familyEvents', 'onlineFriends']],
+  ['life.travel', 'lifestyle', 'multi', 'confirmFirst', 10, true, undefined, ['beach', 'mountainsNature', 'cityTrips', 'foodTrips', 'dayTrips', 'stayHome']],
+  ['life.places', 'lifestyle', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['life.wantToTry', 'lifestyle', 'list', 'confirmFirst', 11, true, undefined, undefined],
+  ['gift.wishes', 'gifts', 'list', 'confirmedOnly', 2, false, ['confirmed'], undefined],
+  ['gift.types', 'gifts', 'multi', 'confirmFirst', 10, true, undefined, ['practical', 'experiences', 'handmade', 'foodTreats', 'flowersPlants', 'books', 'sentimental', 'noGifts']],
+  ['gift.flowers', 'gifts', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['gift.colors', 'gifts', 'list', 'confirmFirst', 10, true, undefined, undefined],
+  ['gift.surprises', 'gifts', 'single', 'confirmFirst', 10, false, undefined, ['likesSurprises', 'smallOnly', 'knowPlan', 'notSure']],
+])('defines %s with documented section, type, policy, factor and options', (id, section, type, sourcePolicy, factor, projectionCheck, acceptedSources, optionIds) => {
+  const question = questions.find(item => item.id === id)
+  expect(question).toBeDefined()
+  expect(question).toMatchObject({ section, type, sourcePolicy, factor })
+  expect(Boolean(question?.projectionCheck)).toBe(projectionCheck)
+  expect(question?.sources).toEqual(acceptedSources)
+  if (optionIds) {
+    expect(question && 'options' in question ? question.options.map(option => option.id) : []).toEqual(optionIds)
+    expect(question && 'custom' in question ? question.custom : false).toBe(true)
+  }
+})
+
+test('food.restrictions accepts only confirmed answers and uses a restriction-specific note hint', () => {
+  const restrictions = questions.find(item => item.id === 'food.restrictions')!
+  expect(restrictions.noteHint).toBe('food.restrictions.noteHint')
+  const checkSource = (source: 'confirmed' | 'observed' | 'guess') =>
+    validateDraft(restrictions, 'partner', { value: { type: 'list', entries: ['Peanuts'] }, source, note: '' })
+  expect(checkSource('confirmed').valid).toBe(true)
+  expect(checkSource('observed')).toEqual({ valid: false, issues: ['source-not-accepted'] })
+  expect(checkSource('guess')).toEqual({ valid: false, issues: ['source-not-accepted'] })
+})
+
+test('gift.types keeps structured option IDs separate from verbatim custom text', () => {
+  const giftTypes = questions.find(item => item.id === 'gift.types')!
+  expect(validateDraft(giftTypes, 'partner', {
+    value: { type: 'multi', options: ['noGifts', 'books'], custom: ['Prefers no gifts', 'Vinyl records'] },
+    source: 'confirmed',
+    note: '',
+  })).toEqual({
+    valid: true,
+    content: {
+      value: { type: 'multi', options: ['books', 'noGifts'], custom: ['Prefers no gifts', 'Vinyl records'] },
+      source: 'confirmed',
+      note: '',
+    },
+  })
+  expect(validateDraft(giftTypes, 'partner', {
+    value: { type: 'multi', options: ['Prefers no gifts'] },
+    source: 'confirmed',
+    note: '',
+  })).toEqual({ valid: false, issues: ['value-unknown'] })
+})
