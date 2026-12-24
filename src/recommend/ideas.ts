@@ -41,7 +41,7 @@ export function planDates(profile: RecommendationProfile, context: Recommendatio
     demanding.length > 0 && dateIdeas.some(idea => idea.id === item.id && idea.effort === 'low')
 
   const sorted = rankIdeas([
-    ...ideaActions('dates', profile, open, referenceDate),
+    ...ideaActions('dates', open, referenceDate),
     ...writtenActions('dates', 'date.novel', wanted, openNovel, referenceDate, { title: 'plan.novel.title', body: 'plan.novel.body' }),
   ])
   // Added after sorting, so the source of a reminder never changes the rank of an idea.
@@ -77,7 +77,7 @@ export function planGifts(profile: RecommendationProfile, context: Recommendatio
   const actions = [
     ...writtenActions('gifts', 'gift.wish', wishes, openWishes, referenceDate, { title: 'plan.wish.title', body: 'plan.wish.body' }),
     ...rankIdeas([
-      ...ideaActions('gifts', profile, open, referenceDate),
+      ...ideaActions('gifts', open, referenceDate),
       ...writtenActions('gifts', 'gift.flowers', flowers, openFlowers, referenceDate, { title: 'plan.flowers.title', body: 'plan.flowers.body' }),
     ]),
   ]
@@ -207,9 +207,8 @@ function writtenIdeas(profile: RecommendationProfile, answer: Answer | undefined
 }
 
 function ideaActions(
-  category: 'dates' | 'gifts', profile: RecommendationProfile, open: Candidate[], referenceDate: number,
+  category: 'dates' | 'gifts', open: Candidate[], referenceDate: number,
 ): Recommendation[] {
-  const checkFood = !restrictionsUnderstood(profile)
   return open.filter(candidate => !guessesBehind(candidate).length).map(({ idea, needs }) => {
     // Only the reasons and cautions are used. Its weakest-source rule is for answers that are used together.
     const { because, warnings } = evaluatePolicy(needs.flat(), referenceDate)
@@ -220,16 +219,9 @@ function ideaActions(
       title: idea.title,
       body: idea.body,
       because,
-      warnings: [...warnings, ...(idea.foodRelated && checkFood ? ['plan.foodCheck' as const] : [])],
+      warnings: [...warnings, ...(idea.foodRelated ? ['plan.foodCheck' as const] : [])],
     }
   })
-}
-
-// "Allergic to peanuts" equals no food term, so it removes nothing. The reminder to check has to stay then.
-function restrictionsUnderstood(profile: RecommendationProfile) {
-  const restrictions = readAnswer(profile, 'food.restrictions')
-  const foods = [...dateIdeas, ...giftIdeas].flatMap((idea): string[] => [...(idea.cuisines ?? []), ...(idea.foods ?? [])])
-  return restrictions?.source === 'confirmed' && written(restrictions).every(entry => foods.includes(entry))
 }
 
 function writtenActions(

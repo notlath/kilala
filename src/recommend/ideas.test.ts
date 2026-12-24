@@ -44,20 +44,13 @@ test('typed text matches a tag only when it is equal, ignoring case', () => {
   expect(ids('dates', [['life.hobbies', list('pottery at home'), 'confirmed']])).toEqual([])
 })
 
-test.each<[string, string[], Source, boolean]>([
-  ['a known food', ['Shrimp'], 'confirmed', false],
-  ['a known cuisine and food', ['Korean', 'BEEF'], 'confirmed', false],
-  ['a known food that is only a guess', ['Shrimp'], 'guess', true],
-  ['a known food that was only observed', ['Shrimp'], 'observed', true],
-  ['a sentence about a food in the idea', ['Allergic to peanuts'], 'confirmed', true],
-  ['another form of a food in the idea', ['peanut'], 'confirmed', true],
-  ['a known and an unknown entry', ['Shrimp', 'Allergic to peanuts'], 'confirmed', true],
-  ['a food in no idea', ['Okra'], 'confirmed', true],
-  ['a catalog word that is not a food', ['Horror'], 'confirmed', true],
-])('the food check stays until every restriction is confirmed and understood: %s', (_name, entries, source, checked) => {
-  const [item] = pick('dates', [thai, ['food.restrictions', list(...entries), source]])
-  expect(item.id).toBe('date.thaiSpiceDinner')
-  expect(item.warnings).toEqual(checked ? ['plan.foodCheck'] : [])
+test('confirmed, known restrictions remove matching ideas and still leave the food check on the others', () => {
+  const casual: Row = ['food.dining', multi('casual'), 'confirmed']
+  const items = pick('dates', [thai, casual, ['food.restrictions', list('Shrimp', 'Pasta'), 'confirmed']])
+  expect(items.map(item => item.id)).toContain('date.thaiSpiceDinner')
+  expect(items.map(item => item.id)).not.toContain('date.chineseDimSumLunch')
+  expect(items.map(item => item.id)).not.toContain('date.italianPastaEvening')
+  for (const item of items) expect(item.warnings).toEqual(['plan.foodCheck'])
 })
 
 test.each<[RecommendationContext['budget'], string[]]>([

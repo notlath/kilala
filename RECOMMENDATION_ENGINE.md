@@ -175,7 +175,7 @@ Matching procedure:
 4. Order the items by the strongest matched source, then by score, then by catalog order.
 5. Show the top items. Each item lists the matched answers. A guess beside a confirmed or observed answer stays in the list with its source and adds a caution. It does not remove the item.
 
-A food item shows the "Check first" line, unless `food.restrictions` is `confirmed` and each entry in it is equal to a food or cuisine in the catalog.
+Each food item shows the "Check first" line, whatever `food.restrictions` says.
 
 The engine matches a `list` answer to a tag only when the user selected a predefined option, or when the text is equal to a tag (not case-sensitive). Free text that does not match shows on the profile but does not start a rule.
 
@@ -200,7 +200,7 @@ In Relationship mode, the user may request a plan based on an eligible idea. Sen
 | ID | Item |
 |---|---|
 | L1 | Rules give general suggestions. They do not know the real situation of the couple. |
-| L2 | The engine does not interpret free text. A custom dislike does not always remove a conflicting idea. For this reason, food ideas carry the "Check first" line unless restrictions are confirmed and the engine can interpret each entry. "Allergic to peanuts" and "peanut" are not equal to the catalog food "peanuts", so the line stays. |
+| L2 | The engine does not interpret free text. A custom dislike does not always remove a conflicting idea. The food lists in the catalog cannot be complete. For these reasons, each food idea carries the "Check first" line, also when restrictions are confirmed. |
 | L3 | No study was found that tests a one-person partner-understanding application. The effect of these recommendations is unknown. (`RESEARCH.md`, Section 8.2.) |
 | L4 | Most studies use Western samples. No study of Filipino couples was found. (`RESEARCH.md`, Section 1.3.) |
 | L5 | Gino and Flynn 2011: the correction or retraction status was not checked. Do not cite it in user-facing text until it is checked. Rule `gift.wish` also rests on Galak et al. 2016. |
