@@ -71,11 +71,11 @@ test('erase verifies app records and shell, preserves unrelated storage and allo
       const open = indexedDB.open('kilala')
       open.onsuccess = () => {
         const tx = open.result.transaction(['profiles', 'settings', 'askList'], 'readwrite')
-        tx.objectStore('settings').put({ key: 'filters', value: 'sample' })
         const profiles = tx.objectStore('profiles').getAll()
-        profiles.onsuccess = () => tx.objectStore('askList').put({
-          profileId: profiles.result[0].id, questionId: 'need.underStress',
-        })
+        profiles.onsuccess = () => {
+          tx.objectStore('settings').put({ key: `filters:${profiles.result[0].id}`, value: { budget: 'free', time: 'halfDay' } })
+          tx.objectStore('askList').put({ profileId: profiles.result[0].id, questionId: 'need.underStress' })
+        }
         tx.oncomplete = () => { open.result.close(); resolve() }
       }
     })

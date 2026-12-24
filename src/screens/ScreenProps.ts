@@ -1,6 +1,6 @@
 import type { QuestionId, Role } from '../catalog'
 import type { Locale, Translate } from '../i18n'
-import type { Answer, Guest, Profile } from '../store'
+import type { Answer, Guest, PlanFilters, Profile } from '../store'
 import type { AnswerMap } from '../store/records'
 
 // Whose answers Discover shows. Us sets both side by side.
@@ -19,4 +19,5 @@ export type ScreenProps = {
   // Another tab's version was kept in a conflict. Nothing was written.
   onKept: (questionId: QuestionId, current: Answer | null) => void
   onShowInsights: () => void
+  onFiltered: (filters: PlanFilters) => void
 }

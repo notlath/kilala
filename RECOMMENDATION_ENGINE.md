@@ -86,6 +86,8 @@ Each rule has a `guessPolicy`. The values agree with the "Guess OK" column in `Q
 
 `confirmedOnly` applies to food restrictions, boundaries, and expectations.
 
+If a rule uses several answers together, the weakest source decides. Date and gift ideas are different: each matched answer is a reason on its own. See Section 7.
+
 **Old answers.** If an answer is more than 12 months old, the `because` line adds "Saved more than a year ago. It can be out of date." Basis: People prefer stored beliefs about a partner to new information. (`RESEARCH.md`, Sections 4.8 and 7.1.) The 12-month value is a product assumption. No study supports this specific value.
 
 ## 6. Categories and rules
@@ -99,7 +101,7 @@ Date ideas use a catalog, not single rules. See Section 7.
 
 | Rule | When | Output | Policy | Evidence |
 |---|---|---|---|---|
-| `date.match` | One or more interest answers match a catalog activity, and the activity passes the filters. | The activity, with the matched answers. | `confirmFirst` | — (uses stated preferences) |
+| `date.match` | One or more interest answers match a catalog activity, and the activity passes the filters. | The activity, with the matched answers. An `ask` only when every matched answer is a guess. | `confirmFirst` | — (uses stated preferences) |
 | `date.novel` | `life.wantToTry` has an item. | "Plan a time to try {item} together." | `confirmFirst` | Aron et al. 2000. Moderate, short term. |
 | `date.planStyle` | `comm.plans` = Planned, or `gift.surprises` = "Knowing the plan first". | Adds to each date idea: "Tell {nickname} the plan in advance." | `act` | — |
 | `date.lowEnergy` | `need.currentLoad` has an item other than "Nothing unusual". | Low-effort ideas come first. Text: "{nickname} has a demanding period. A simple plan can be better." | `act` | Karney and Bradbury 1995; Neff and Karney 2009. Strong. |
@@ -110,7 +112,7 @@ Date ideas use a catalog, not single rules. See Section 7.
 |---|---|---|---|---|
 | `gift.wish` | `gift.wishes` has an item. | "{nickname} said they want {item}. A requested gift is a good choice." This rule always comes first. | — (confirmed) | Galak et al. 2016; Gino and Flynn 2011 (see Section 9). Moderate. |
 | `gift.noGifts` | `gift.types` includes "No gifts". | Removes all other gift rules. Suggests time together or a written note. | `confirmFirst` | — |
-| `gift.byType` | `gift.types` has a value and an interest answer exists. | A gift idea from the catalog that joins the type and the interest. Example: Books + favorite author. | `confirmFirst` | — |
+| `gift.byType` | `gift.types` has a value and an interest answer exists. | A gift idea from the catalog that joins the type and the interest. Example: Books + favorite author. An `ask` when the type is a guess, or when every matched interest is a guess. | `confirmFirst` | — |
 | `gift.flowers` | `gift.flowers` has an item. | "{item} for the next occasion." | `confirmFirst` | — |
 | `gift.occasion` | A date in S6 is 30 days or less in the future. | Puts gift ideas first and names the occasion. | — | — |
 | `gift.unknown` | No gift answers exist. | `ask`: "Is there something you want but did not buy for yourself?" | — | Galak et al. 2016. |
@@ -170,7 +172,10 @@ Matching procedure:
 1. Remove items that do not pass `ctx.budget`, `ctx.time`, and `basic.distance`.
 2. Remove items that conflict with `food.dislikes`, `food.restrictions`, `comm.uncomfortable`, or `habit.boundaries`. The engine compares option values and catalog tags. It does not interpret free text. See Limitation L2.
 3. Give each remaining item a score: 3 for each matched `confirmed` answer, 2 for each `observed` answer, 1 for each `guess` answer.
-4. Show the top items. Each item lists the matched answers.
+4. Order the items by the strongest matched source, then by score, then by catalog order.
+5. Show the top items. Each item lists the matched answers. A guess beside a confirmed or observed answer stays in the list with its source and adds a caution. It does not remove the item.
+
+A food item shows the "Check first" line, unless `food.restrictions` is `confirmed` and each entry in it is equal to a food or cuisine in the catalog.
 
 The engine matches a `list` answer to a tag only when the user selected a predefined option, or when the text is equal to a tag (not case-sensitive). Free text that does not match shows on the profile but does not start a rule.
 
@@ -179,7 +184,7 @@ Initial catalog size: approximately 40 date ideas and 25 gift ideas. This is an 
 ## 8. Order and limits
 
 1. Each category shows 3 recommendations maximum. A "Show more" control shows the remainder.
-2. Order in a category: rules with confirmed answers, then observed, then guess. Then by the factor rank in `RESEARCH.md`, Section 5.
+2. Order in a category: rules with confirmed answers, then observed, then guess. Then by the factor rank in `RESEARCH.md`, Section 5. Date and gift ideas use the order in Section 7.
 3. A category with no matched rule shows 1 to 3 discovery questions for that category.
 4. An empty profile shows only `ask.starter` and a link to the questionnaire. (`PRD.md`, AC10.)
 5. The engine is a pure function: `recommend(profile, context) → Recommendation[]`. The same input gives the same output.
@@ -195,7 +200,7 @@ In Relationship mode, the user may request a plan based on an eligible idea. Sen
 | ID | Item |
 |---|---|
 | L1 | Rules give general suggestions. They do not know the real situation of the couple. |
-| L2 | The engine does not interpret free text. A custom dislike does not always remove a conflicting idea. For this reason, food ideas always carry the "Check first" line unless restrictions are confirmed. |
+| L2 | The engine does not interpret free text. A custom dislike does not always remove a conflicting idea. For this reason, food ideas carry the "Check first" line unless restrictions are confirmed and the engine can interpret each entry. "Allergic to peanuts" and "peanut" are not equal to the catalog food "peanuts", so the line stays. |
 | L3 | No study was found that tests a one-person partner-understanding application. The effect of these recommendations is unknown. (`RESEARCH.md`, Section 8.2.) |
 | L4 | Most studies use Western samples. No study of Filipino couples was found. (`RESEARCH.md`, Section 1.3.) |
 | L5 | Gino and Flynn 2011: the correction or retraction status was not checked. Do not cite it in user-facing text until it is checked. Rule `gift.wish` also rests on Galak et al. 2016. |

@@ -3,11 +3,11 @@ import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/val
 import type { Locale } from '../i18n'
 import { request, transact, writeForProfile } from './database'
 import {
-  clearedKey, nicknameLimit, selfProfile, workspaceProfileId, type Answer, type AnswerMap, type AskListItem, type ClearedSetting, type Guest,
-  type LocaleSetting, type Profile, type ResumeSetting, type Workspace,
+  clearedKey, filtersKey, nicknameLimit, noFilters, selfProfile, validFilters, workspaceProfileId, type Answer, type AnswerMap,
+  type AskListItem, type ClearedSetting, type FiltersSetting, type Guest, type LocaleSetting, type PlanFilters, type Profile, type ResumeSetting, type Workspace,
 } from './records'
 
-export type { Answer, Guest, Profile } from './records'
+export type { Answer, Guest, PlanFilters, Profile } from './records'
 
 export { nicknameLimit, selfProfile }
 
@@ -50,8 +50,8 @@ export async function createGuest(draft: ProfileDetails, temporary = false) {
   const nickname = draft.nickname.trim()
   if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' as const }
   const profile: Profile = { id: crypto.randomUUID(), role: 'partner', nickname, pronouns: draft.pronouns }
-  if (temporary) return { status: 'temporary' as const, guest: { partner: profile, answers: {}, self: {}, flags: [] } satisfies Guest }
-  return transact(['workspace', 'profiles', 'answers', 'askList'], 'readwrite', async transaction => {
+  if (temporary) return { status: 'temporary' as const, guest: { partner: profile, answers: {}, self: {}, flags: [], filters: noFilters } satisfies Guest }
+  return transact(['workspace', 'profiles', 'answers', 'askList', 'settings'], 'readwrite', async transaction => {
     const existing = await findPartner(transaction)
     const workspace: Workspace = { id: crypto.randomUUID(), createdAt: Date.now() }
     const partner = existing ?? profile
@@ -93,6 +93,14 @@ export function saveResume(value: QuestionId | null, profileId: string, role: Ro
     const settings = transaction.objectStore('settings')
     if (value) await request(settings.put({ key, value } satisfies ResumeSetting))
     if (!value) await request(settings.delete(key))
+  }).catch(storageFailure)
+}
+
+export async function saveFilters(value: PlanFilters, profileId: string, temporary = false) {
+  if (temporary) return { status: 'temporary' as const }
+  return writeForProfile(profileId, ['settings'], async transaction => {
+    await request(transaction.objectStore('settings').put({ key: filtersKey(profileId), value } satisfies FiltersSetting))
+    return { status: 'committed' as const }
   }).catch(storageFailure)
 }
 
@@ -165,11 +173,13 @@ function findPartner(transaction: IDBTransaction): Promise<Profile | undefined> 
 
 async function readGuest(transaction: IDBTransaction, partner: Profile): Promise<Guest> {
   const flags: AskListItem[] = await request(transaction.objectStore('askList').getAll(IDBKeyRange.bound([partner.id], [partner.id, []])))
+  const filters: FiltersSetting | undefined = await request(transaction.objectStore('settings').get(filtersKey(partner.id)))
   return {
     partner,
     answers: await readAnswers(transaction, partner),
     self: await readAnswers(transaction, selfProfile(partner.id)),
     flags: flags.map(flag => flag.questionId),
+    filters: filters && validFilters(filters.value) ? filters.value : noFilters,
   }
 }
 

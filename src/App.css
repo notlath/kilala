@@ -56,6 +56,9 @@ blockquote { margin: 4px 0 24px; font-style: italic }
 .because { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:18px; padding:14px 16px; border-radius:12px; background:#f1f4ea }
 .because :is(h3,h4) { margin:0; font-size:.8rem; font-weight:620; color:var(--muted) }
 .because :is(h3,h4),.because p,.because .answer-prompt { flex-basis:100%; max-width:none; margin:0 }
+.category > p { max-width:60ch }
+.plan-filters { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:18px 24px; margin-bottom:14px }
+.occasion { font-weight:600; overflow-wrap:anywhere }
 .support-notes { display:grid; gap:14px; margin-top:24px }
 .support-guide,.support-footer { padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:#f6f7f1 }
 .support-guide h3,.support-footer h3 { margin:0 0 6px; font:620 .95rem/1.3 system-ui,sans-serif; color:var(--pine) }

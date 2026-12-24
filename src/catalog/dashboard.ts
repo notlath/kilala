@@ -66,7 +66,7 @@ function nextQuestion({ answers, flags, resume }: DashboardProfile) {
   return unconfirmed.length ? { question: unconfirmed[0], reason: 'confirm' as const } : null
 }
 
-function upcomingDates({ answers }: DashboardProfile, today: Date) {
+export function upcomingDates({ answers }: Pick<DashboardProfile, 'answers'>, today: Date) {
   const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())
   const upcoming = (questionId: QuestionId, label: string | null, date: CalendarDate) => {
     const on = nextOccurrence(date, today)

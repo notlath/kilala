@@ -1,10 +1,11 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import AnswerEditor from '../components/AnswerEditor'
 import AnswerPrompt from '../components/AnswerPrompt'
 import AnswerSummary from '../components/AnswerSummary'
+import PlanIdeas from '../components/PlanIdeas'
 import { findQuestion, questions } from '../catalog'
 import { createTranslator } from '../i18n'
-import { insightsMessages, recommend, supportDefault, supportReferral, type Recommendation } from '../recommend'
+import { giftOccasion, insightsMessages, recommend, supportDefault, supportReferral, type Recommendation } from '../recommend'
 import type { ScreenProps } from './ScreenProps'
 
 const matchedCategories = ['communication', 'support', 'activities', 'discovery'] as const
@@ -14,7 +15,7 @@ export default function Insights(screen: ScreenProps) {
   const t = createTranslator(locale, guest.partner, insightsMessages)
   const [referenceDate] = useState(() => Date.now())
   const profile = { answers: guest.answers, flags: guest.flags }
-  const suggestions = recommend(profile, { referenceDate })
+  const suggestions = recommend(profile, { referenceDate, ...guest.filters })
   const empty = suggestions.every(item => !item.because.length && (item.kind !== 'ask' || !item.questionId))
   const genericSupport = supportDefault(profile)
 
@@ -55,9 +56,13 @@ export default function Insights(screen: ScreenProps) {
     </footer>
   </div>
 
+  const occasion = giftOccasion(profile, referenceDate)
+  const plan = <PlanIdeas {...screen} referenceDate={referenceDate} suggestions={suggestions} occasion={occasion} renderCard={renderCard}/>
+
   return <>
     <h1>{t('insights.title')}</h1>
     <p>{t(empty ? 'insights.empty' : 'insights.intro')}</p>
+    {occasion && plan}
     {empty ? <>
       <section className="category">
         <h2>{t('insights.category.starters')}</h2>
@@ -71,13 +76,16 @@ export default function Insights(screen: ScreenProps) {
     </> : <>
       {matchedCategories.map(category => {
         const items = suggestions.filter(item => item.category === category)
-        if (!items.length && category !== 'support') return null
-        return <section className="category" key={category}>
-          <h2>{t(`insights.category.${category}`)}</h2>
-          {items.map(renderCard)}
-          {category === 'support' && supportNotices}
-        </section>
+        return <Fragment key={category}>
+          {category === 'discovery' && !occasion && plan}
+          {(items.length > 0 || category === 'support') && <section className="category">
+            <h2>{t(`insights.category.${category}`)}</h2>
+            {items.map(renderCard)}
+            {category === 'support' && supportNotices}
+          </section>}
+        </Fragment>
       })}
     </>}
+    {empty && !occasion && plan}
   </>
 }

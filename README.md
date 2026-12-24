@@ -24,6 +24,8 @@ Playwright needs its browser once: `npx playwright install chromium --only-shell
 | `src/i18n` | English and Taglish messages | Add one file per area with both locales. A key missing from either locale fails the build, and a key defined in two areas fails the tests. `t(key, { name: value })` fills named placeholders. Dates are formatted in `format.ts`. |
 | `src/screens` | One file per destination | Shared controls are in `src/components`. `App.tsx` is only the shell and navigation. |
 
+Date and gift ideas are matched in `src/recommend/ideas.ts`: filters and exclusions first, then scores, then order. An exclusion counts whatever its source. The budget and time selections are a setting of the partner profile (`Guest.filters`).
+
 The nickname and pronouns are stored on the profile, not as answers, so recommendations cannot read them. Settings edits them through `saveProfile`. The Taglish text is a draft that still needs review by Philippine speakers.
 
 Self-reports use the partner question's ID under a separate self profile, which is stored with the first one. `Guest.self` keeps them out of `Guest.answers`, the only answers `recommend` receives. Us pairs the two by question ID through the pure `compare` in `src/catalog/compare.ts`. It never judges a guess, or the sensitive questions listed there.

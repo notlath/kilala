@@ -42,7 +42,7 @@ export function compare(questionId: QuestionId, partner?: Compared, self?: Compa
   }
 }
 
-function parts(value: AnswerValue): { options: string[]; written: string[] } {
+export function parts(value: AnswerValue): { options: string[]; written: string[] } {
   if (value.type === 'multi') return { options: value.options, written: value.custom ?? [] }
   if (value.type === 'list') return { options: [], written: value.entries }
   if (value.type === 'text') return { options: [], written: [value.text] }

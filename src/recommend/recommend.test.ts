@@ -375,7 +375,7 @@ test('discovery prioritizes flagged, then guesses, then stale, then gaps, by fac
       // Flagged + guessed -> stays in ask.flagged once (not duplicated in ask.guess or ask.stale)
       'comm.goodNews': answer('comm.goodNews', { type: 'list', entries: ['Promotion'] }, 'guess', staleDate),
       // Unflagged guesses (act policy and non-matching confirmFirst) -> ask.guess sorted by factor then questionnaire order
-      'food.favorites': answer('food.favorites', { type: 'list', entries: ['Sinigang'] }, 'guess', staleDate),
+      'food.favorites': answer('food.favorites', { type: 'list', entries: ['Kare-kare'] }, 'guess', staleDate),
       'need.thanksFor': answer('need.thanksFor', { type: 'list', entries: ['Cooking'] }, 'guess'),
       'need.caring': answer('need.caring', { type: 'multi', options: ['words'] }, 'guess'),
       'habit.boundaries': answer('habit.boundaries', { type: 'list', entries: ['No surprise visits'] }, 'observed'),
