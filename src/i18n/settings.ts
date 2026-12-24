@@ -12,7 +12,7 @@ const fil: Record<keyof typeof en, string> = {
   'settings.close': 'Isara ang settings',
   'settings.save': 'I-save ang detalye',
   'settings.conflict': 'Nabago ang mga detalyeng ito sa ibang tab. Nandito pa ang draft mo at hindi ito na-save.',
-  'settings.compare': 'Ihambing ang mga detalye',
+  'settings.compare': 'Ikumpara ang mga detalye',
   'settings.keep': 'Panatilihin ang naka-save na detalye',
 }
 

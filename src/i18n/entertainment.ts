@@ -41,7 +41,7 @@ const fil: Record<keyof typeof en, string> = {
   'ent.books.title': 'Ano ang mga paboritong libro o author ni {nickname}?',
   'ent.books.ask': 'May mga libro o author ka bang mairerekomenda?',
   'ent.games.title': 'Anong mga laro ang gusto ni {nickname}?',
-  'ent.games.ask': 'Anong mga laro ang nag-e-enjoy kang laruin?',
+  'ent.games.ask': 'Anong mga laro ang gustong-gusto mong laruin?',
 }
 
 export const entertainment = { en, fil }

@@ -65,14 +65,14 @@ const fil: Record<keyof typeof en, string> = {
   'plan.noGifts.title': 'Mag-alok ng oras na magkasama o isang sulat',
   'plan.noGifts.body': 'Ayon sa sagot mo, walang regalo. Puwedeng ipalit ang oras na magkasama nang hindi nagmamadali o ilang tapat na linya sa papel.',
   'plan.flowers.title': '“{item}” para sa susunod na okasyon',
-  'plan.flowers.body': 'I-check ang presyo at kung ano ang napapanahon malapit sa inyo.',
+  'plan.flowers.body': 'I-check ang presyo at kung ano ang in season malapit sa inyo.',
   'plan.occasion.birthday': 'Birthday ni {nickname}: {when}, {date}.',
   'plan.occasion.anniversary': 'Anniversary ninyo ni {nickname}: {when}, {date}.',
   'plan.occasion.other': '{label}: {when}, {date}.',
   'plan.empty': 'May mga ideang tugma sa mga sagot mo, pero inalis ng mga ito ang lahat:',
   'plan.empty.anyBudget': 'Ipakita ang kahit anong budget',
   'plan.empty.anyTime': 'Ipakita ang kahit gaano katagal',
-  'plan.uninterpreted.title': 'Mga salitang hindi binigyang-kahulugan ng Kilala',
+  'plan.uninterpreted.title': 'Mga salitang hindi na-interpret ng Kilala',
   'plan.uninterpreted.body': 'Walang katugma ang mga ito sa listahan ng mga idea, kaya wala silang naidagdag o naalis. Ikaw muna ang mag-check ng anumang limitasyon bago magplano.',
 }
 

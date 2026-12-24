@@ -1,21 +1,21 @@
 import { useContext, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Dialog, DialogBackdrop, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
-import type { Translate } from '../i18n'
+import type { Locale, MessageKey, Translate } from '../i18n'
 import { Session } from '../session'
 import { erase } from '../store/erase'
 
-export type DeleteProps = { profileId: string; restart: (message: string) => void }
+export type DeleteProps = { profileId: string; restart: (message: MessageKey | null, locale?: Locale | null) => void }
 
-export default function DeleteData({ t, profileId, restart }: DeleteProps & { t: Translate }) {
+export default function DeleteData({ t, locale, profileId, restart }: DeleteProps & { t: Translate; locale: Locale }) {
   const { temporary } = useContext(Session)
   const [open, setOpen] = useState(false)
   const [state, setState] = useState<'ready' | 'working' | 'failed' | 'partial'>('ready')
   const confirm = async () => {
-    if (temporary) return restart(t('privacy.ended'))
+    if (temporary) return restart('privacy.ended', locale)
     setState('working')
     const result = await erase(profileId, state === 'partial')
-    if (result === 'deleted') return restart(t('privacy.deleted'))
+    if (result === 'deleted') return restart('privacy.deleted', locale)
     setState(result)
   }
   const locked = state === 'working' || state === 'partial'
