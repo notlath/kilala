@@ -96,7 +96,7 @@ test('a guess shows its question beside the answer until it is confirmed', async
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('radio', { name: 'English' }).click()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: /Personality and communication/ }).click()
+  await page.getByRole('button', { name: /Quiet time alone/ }).click()
   await save(page, 'They told me')
   await page.getByRole('tab', { name: 'Today' }).click()
   await expect(panel(page)).toContainText('Quiet time alone')

@@ -1,6 +1,6 @@
 import { production } from './production'
 import { expect, test } from '@playwright/test'
-import { answer, denyNextWrite, onboard } from './journey'
+import { answer, denyNextWrite, hardDayEntry, onboard } from './journey'
 
 test.use({ baseURL: production, viewport: { width: 320, height: 680 } })
 
@@ -14,7 +14,7 @@ test('a competing commit preserves an Insights draft and requires a fresh compar
   await page.getByRole('radio', { name: 'I noticed it' }).check()
   const other = await context.newPage()
   await other.goto('/')
-  await other.getByRole('button', { name: 'Edit answer' }).click()
+  await other.getByRole('button', { name: hardDayEntry }).click()
   await other.getByRole('checkbox', { name: /Advice/ }).uncheck()
   await answer(other, 'Time alone first', 'They told me')
   await expect(other.getByText('Give Mika a little room')).toBeVisible()
@@ -49,7 +49,7 @@ for (const temporary of [false, true]) {
     await expect(page.getByText('Give Mika a little room')).toBeVisible()
     await expect(page.getByRole('status')).toContainText(temporary ? 'Temporary session' : 'Saved on this device')
     await page.reload()
-    await expect(page.getByRole('button', { name: temporary ? 'Answer this question' : 'Edit answer' })).toBeVisible()
+    await expect(temporary ? page.getByText('Nothing saved yet.') : page.getByRole('button', { name: hardDayEntry })).toBeVisible()
   })
 }
 

@@ -68,6 +68,11 @@ export function needsAsking(question: QuestionDefinition, source: Source | null)
   return source === 'guess' || (source === 'observed' && question.sourcePolicy === 'confirmedOnly')
 }
 
+// The guest answered, but the answer says nothing about the person.
+export function isUnsure(value: AnswerValue) {
+  return value.type === 'single' && value.option === 'notSure'
+}
+
 export function isEntryTooLong(entry: string) {
   return entry.trim().length > entryLimit
 }

@@ -52,7 +52,7 @@ test('a self-report is saved, reopened, edited and cleared without touching the 
   await expect(panel(page)).not.toContainText('Physical comfort')
   await openTab(page, 'Today')
   await expect(panel(page)).not.toContainText('Physical comfort')
-  await expect(button(page, 'Answer this question')).toBeVisible()
+  await expect(page.getByText('Nothing saved yet.')).toBeVisible()
   await openTab(page, 'Insights')
   await expect(panel(page)).toContainText('No suggestions about Mika yet.')
 
