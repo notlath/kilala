@@ -44,9 +44,20 @@ test('typed text matches a tag only when it is equal, ignoring case', () => {
   expect(ids('dates', [['life.hobbies', list('pottery at home'), 'confirmed']])).toEqual([])
 })
 
-test('only confirmed restrictions remove the food check', () => {
-  expect(pick('dates', [thai, ['food.restrictions', list('Okra'), 'confirmed']])[0].warnings).toEqual([])
-  expect(pick('dates', [thai, ['food.restrictions', list('Okra'), 'guess']])[0].warnings).toEqual(['plan.foodCheck'])
+test.each<[string, string[], Source, boolean]>([
+  ['a known food', ['Shrimp'], 'confirmed', false],
+  ['a known cuisine and food', ['Korean', 'BEEF'], 'confirmed', false],
+  ['a known food that is only a guess', ['Shrimp'], 'guess', true],
+  ['a known food that was only observed', ['Shrimp'], 'observed', true],
+  ['a sentence about a food in the idea', ['Allergic to peanuts'], 'confirmed', true],
+  ['another form of a food in the idea', ['peanut'], 'confirmed', true],
+  ['a known and an unknown entry', ['Shrimp', 'Allergic to peanuts'], 'confirmed', true],
+  ['a food in no idea', ['Okra'], 'confirmed', true],
+  ['a catalog word that is not a food', ['Horror'], 'confirmed', true],
+])('the food check stays until every restriction is confirmed and understood: %s', (_name, entries, source, checked) => {
+  const [item] = pick('dates', [thai, ['food.restrictions', list(...entries), source]])
+  expect(item.id).toBe('date.thaiSpiceDinner')
+  expect(item.warnings).toEqual(checked ? ['plan.foodCheck'] : [])
 })
 
 test.each<[RecommendationContext['budget'], string[]]>([
@@ -125,8 +136,24 @@ test('one guess behind many ideas becomes one question', () => {
   }])
 })
 
-test('a guess beside a confirmed match turns that idea into a question', () => {
-  expect(ids('dates', [thai, ['food.dining', multi('casual'), 'guess']])).toEqual(['date.ask.food.dining'])
+test.each<Source>(['confirmed', 'observed'])('a guess beside a match that is %s adds a reason and a caution, and removes nothing', source => {
+  const [item] = pick('dates', [['food.cuisines', multi('thai'), source], ['food.dining', multi('casual'), 'guess']])
+  expect(item).toMatchObject({
+    id: 'date.thaiSpiceDinner',
+    kind: 'action',
+    because: [{ questionId: 'food.cuisines', source }, { questionId: 'food.dining', source: 'guess' }],
+    warnings: ['recommendation.warning.guess', 'plan.foodCheck'],
+  })
+})
+
+test('the strongest matched source ranks first, then the score', () => {
+  // The picnic scores 4 from two observed answers and the dinner 3 from one confirmed answer.
+  const seen: Row[] = [['life.travel', multi('beach'), 'observed'], ['life.weekend', list('beach', 'picnic'), 'observed']]
+  expect(ids('dates', [...seen, thai])).toEqual(['date.thaiSpiceDinner', 'date.sunsetBeachPicnic', 'date.beachDayGetaway'])
+  // Korean comes first in the catalog. A guess that also matches lifts Thai above it.
+  const cuisines: Row = ['food.cuisines', multi('korean', 'thai'), 'confirmed']
+  expect(ids('dates', [cuisines]).slice(0, 2)).toEqual(['date.koreanGrillNight', 'date.thaiSpiceDinner'])
+  expect(ids('dates', [cuisines, ['food.favorites', list('Pad Thai'), 'guess']]).slice(0, 2)).toEqual(['date.thaiSpiceDinner', 'date.koreanGrillNight'])
 })
 
 test('no idea appears without a matched answer', () => {
@@ -154,13 +181,13 @@ test('the source of a reminder is stated after the reminder, not after the match
 test('a demanding period puts low-effort ideas first and explains why', () => {
   const cook: Row = ['food.dining', multi('homeCooked'), 'confirmed']
   const streetFood: Row = ['life.travel', multi('foodTrips'), 'observed']
-  expect(ids('dates', [cook, streetFood])[0]).toBe('date.homeCookedFilipino')
+  expect(ids('dates', [cook, streetFood])[0]).toBe('date.marketToKitchen')
   const [first, second] = pick('dates', [cook, streetFood, ['need.currentLoad', multi('work'), 'observed']])
   expect(first).toMatchObject({ id: 'date.streetFoodCrawl', kind: 'action' })
   expect(first.warnings).toContain('plan.lowEnergy')
   expect(first.because.map(reason => reason.questionId)).toEqual(['life.travel', 'need.currentLoad'])
   expect(second.id).toBe('date.thaiSpiceDinner')
-  expect(ids('dates', [cook, streetFood, ['need.currentLoad', multi('nothingUnusual'), 'confirmed']])[0]).toBe('date.homeCookedFilipino')
+  expect(ids('dates', [cook, streetFood, ['need.currentLoad', multi('nothingUnusual'), 'confirmed']])[0]).toBe('date.marketToKitchen')
 })
 
 test('something to try becomes a plan in the partner’s own words, or a question when guessed', () => {
@@ -190,6 +217,24 @@ test('a gift idea joins a kind of gift with an interest', () => {
   expect(ids('gifts', [anime])).toEqual([])
   expect(ids('gifts', [books, anime], { budget: '500To2000' })).toEqual([])
   expect(ids('gifts', [books, anime], { time: 'oneHour' })).toEqual(['gift.hardcoverCollectorBook'])
+})
+
+test.each<[string, Source, Source, 'action' | 'ask', string | null]>([
+  ['a known type and interest', 'confirmed', 'observed', 'action', null],
+  ['a guessed type', 'guess', 'confirmed', 'ask', 'gift.types.ask'],
+  ['a guessed interest', 'confirmed', 'guess', 'ask', 'ent.genres.ask'],
+])('a gift needs a type and an interest that are more than guesses: %s', (_name, type, interest, kind, prompt) => {
+  const items = recommend(profile(['gift.types', multi('books'), type], ['ent.genres', multi('anime'), interest]), { referenceDate: now })
+  expect(items.some(item => item.id === 'gift.hardcoverCollectorBook')).toBe(kind === 'action')
+  if (prompt) expect(items.filter(item => item.kind === 'ask' && item.prompt === prompt)).toHaveLength(1)
+})
+
+test('a guessed interest beside a known one leaves the gift as an action with a caution', () => {
+  const items = pick('gifts', [books, anime, ['life.hobbies', list('collecting'), 'guess']])
+  expect(items[0]).toMatchObject({
+    id: 'gift.hardcoverCollectorBook', kind: 'action', warnings: ['recommendation.warning.guess'],
+  })
+  expect(items.some(item => item.kind === 'ask')).toBe(false)
 })
 
 test('food gifts carry the food check and respect exclusions', () => {

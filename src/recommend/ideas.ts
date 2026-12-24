@@ -21,11 +21,12 @@ export type Blocker = 'budget' | 'time' | AllowedQuestionId
 export type IdeaPlan = { items: Recommendation[]; blockers: Blocker[] }
 
 type Idea = DateIdea | GiftIdea
-type Candidate = { idea: Idea; matched: Answer[] }
+// Every group in needs has to be known. Within a group the answers are alternatives: each is a reason on its own.
+type Candidate = { idea: Idea; needs: Answer[][] }
 
 export function planDates(profile: RecommendationProfile, context: RecommendationContext): IdeaPlan {
   const { referenceDate } = context
-  const { open, blockers } = filterIdeas(profile, context, dateIdeas.map(idea => ({ idea, matched: matchedAnswers(profile, idea) })))
+  const { open, blockers } = filterIdeas(profile, context, dateIdeas.map(idea => ({ idea, needs: [matchedAnswers(profile, idea)] })))
 
   const wanted = readAnswer(profile, 'life.wantToTry')
   // Nobody can tell whether the partner's own words describe something that works remotely.
@@ -39,7 +40,7 @@ export function planDates(profile: RecommendationProfile, context: Recommendatio
   const easy = (item: Recommendation) =>
     demanding.length > 0 && dateIdeas.some(idea => idea.id === item.id && idea.effort === 'low')
 
-  const sorted = sortRecommendations([
+  const sorted = rankIdeas([
     ...ideaActions('dates', profile, open, referenceDate),
     ...writtenActions('dates', 'date.novel', wanted, openNovel, referenceDate, { title: 'plan.novel.title', body: 'plan.novel.body' }),
   ])
@@ -47,7 +48,7 @@ export function planDates(profile: RecommendationProfile, context: Recommendatio
   const actions = [...sorted.filter(easy), ...sorted.filter(item => !easy(item))]
     .map(item => addNote(item, planned, 'plan.tellPlan', referenceDate))
     .map(item => addNote(item, easy(item) ? demanding : [], 'plan.lowEnergy', referenceDate))
-  const asks = questionsFor('dates', [...open.flatMap(({ matched }) => matched), ...(wanted && openNovel.length ? [wanted] : [])], referenceDate)
+  const asks = questionsFor('dates', [...open.flatMap(guessesBehind), ...(wanted && openNovel.length ? [wanted] : [])], referenceDate)
   return finish([...actions, ...asks], [...blockers, ...novel.flatMap(entry => entry.blockers)])
 }
 
@@ -63,8 +64,7 @@ export function planGifts(profile: RecommendationProfile, context: Recommendatio
 
   const types = readAnswer(profile, 'gift.types')
   const { open, blockers } = filterIdeas(profile, context, giftIdeas.map(idea => {
-    const interest = matchedAnswers(profile, idea)
-    return { idea, matched: types && matches(types, idea) && interest.length ? [types, ...interest] : [] }
+    return { idea, needs: [types && matches(types, idea) ? [types] : [], matchedAnswers(profile, idea)] }
   }))
   const wishes = readAnswer(profile, 'gift.wishes')
   const wished = writtenIdeas(profile, wishes, [])
@@ -73,15 +73,17 @@ export function planGifts(profile: RecommendationProfile, context: Recommendatio
   const named = writtenIdeas(profile, flowers, ['flowers'])
   const openFlowers = named.filter(entry => !entry.blockers.length)
 
-  // A confirmed wish has the strongest source and factor rank, so sorting keeps it first.
-  const actions = sortRecommendations([
+  // A confirmed wish comes first, whatever the other ideas score.
+  const actions = [
     ...writtenActions('gifts', 'gift.wish', wishes, openWishes, referenceDate, { title: 'plan.wish.title', body: 'plan.wish.body' }),
-    ...ideaActions('gifts', profile, open, referenceDate),
-    ...writtenActions('gifts', 'gift.flowers', flowers, openFlowers, referenceDate, { title: 'plan.flowers.title', body: 'plan.flowers.body' }),
-  ])
+    ...rankIdeas([
+      ...ideaActions('gifts', profile, open, referenceDate),
+      ...writtenActions('gifts', 'gift.flowers', flowers, openFlowers, referenceDate, { title: 'plan.flowers.title', body: 'plan.flowers.body' }),
+    ]),
+  ]
   const asks = questionsFor('gifts', [
     ...(wishes && openWishes.length ? [wishes] : []),
-    ...open.flatMap(({ matched }) => matched),
+    ...open.flatMap(guessesBehind),
     ...(flowers && openFlowers.length ? [flowers] : []),
   ], referenceDate)
   return finish([...actions, ...asks], [...blockers, ...[...wished, ...named].flatMap(entry => entry.blockers)])
@@ -127,13 +129,25 @@ function finish(items: Recommendation[], blockers: Blocker[]): IdeaPlan {
   return { items, blockers: items.length ? [] : [...new Set(blockers)] }
 }
 
+// The strongest source decides first, then the score. Ties keep the order given.
+function rankIdeas(items: Recommendation[]) {
+  const scores = ({ because }: Recommendation) => because.map(({ source }) => source ? points[source] : 0)
+  const strongest = (item: Recommendation) => Math.max(...scores(item))
+  const total = (item: Recommendation) => scores(item).reduce((sum, score) => sum + score, 0)
+  return [...items].sort((left, right) => strongest(right) - strongest(left) || total(right) - total(left))
+}
+
+// The guesses that keep an idea from being an action: groups with nothing better than a guess.
+function guessesBehind({ needs }: Candidate) {
+  return needs.filter(group => group.every(({ source }) => source === 'guess')).flat()
+}
+
 // Filters and exclusions run before any score, so a score cannot bring an idea back.
 function filterIdeas(profile: RecommendationProfile, context: RecommendationContext, candidates: Candidate[]) {
-  const checked = candidates.filter(({ matched }) => matched.length)
+  const checked = candidates.filter(({ needs }) => needs.every(group => group.length))
     .map(candidate => ({ ...candidate, blockers: blockersOf(candidate.idea, profile, context) }))
-  const score = ({ matched }: Candidate) => matched.reduce((sum, { source }) => sum + (source ? points[source] : 0), 0)
   return {
-    open: checked.filter(({ blockers }) => !blockers.length).sort((left, right) => score(right) - score(left)),
+    open: checked.filter(({ blockers }) => !blockers.length),
     blockers: checked.flatMap(({ blockers }) => blockers),
   }
 }
@@ -195,20 +209,27 @@ function writtenIdeas(profile: RecommendationProfile, answer: Answer | undefined
 function ideaActions(
   category: 'dates' | 'gifts', profile: RecommendationProfile, open: Candidate[], referenceDate: number,
 ): Recommendation[] {
-  const unchecked = readAnswer(profile, 'food.restrictions')?.source !== 'confirmed'
-  return open.flatMap(({ idea, matched }) => {
-    const decision = evaluatePolicy(matched, referenceDate, 'confirmFirst')
-    if (decision.kind === 'ask') return []
-    return [{
+  const checkFood = !restrictionsUnderstood(profile)
+  return open.filter(candidate => !guessesBehind(candidate).length).map(({ idea, needs }) => {
+    // Only the reasons and cautions are used. Its weakest-source rule is for answers that are used together.
+    const { because, warnings } = evaluatePolicy(needs.flat(), referenceDate)
+    return {
       id: idea.id,
       category,
       kind: 'action',
       title: idea.title,
       body: idea.body,
-      because: decision.because,
-      warnings: [...decision.warnings, ...(idea.foodRelated && unchecked ? ['plan.foodCheck' as const] : [])],
-    }]
+      because,
+      warnings: [...warnings, ...(idea.foodRelated && checkFood ? ['plan.foodCheck' as const] : [])],
+    }
   })
+}
+
+// "Allergic to peanuts" equals no food term, so it removes nothing. The reminder to check has to stay then.
+function restrictionsUnderstood(profile: RecommendationProfile) {
+  const restrictions = readAnswer(profile, 'food.restrictions')
+  const foods = [...dateIdeas, ...giftIdeas].flatMap((idea): string[] => [...(idea.cuisines ?? []), ...(idea.foods ?? [])])
+  return restrictions?.source === 'confirmed' && written(restrictions).every(entry => foods.includes(entry))
 }
 
 function writtenActions(
