@@ -4,7 +4,7 @@ import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import Icon from './components/Icon'
 import type { QuestionId } from './catalog'
 import type { MessageKey } from './i18n'
-import { Session, useGuestSession } from './session'
+import { Session, useGuestSession, useWorkspaceReset } from './session'
 import Discover from './screens/Discover'
 import Insights from './screens/Insights'
 import Settings from './screens/Settings'
@@ -16,30 +16,48 @@ import './App.css'
 const destinations = ['today', 'discover', 'insights'] as const
 
 export default function App() {
+  const { reset, restart } = useWorkspaceReset()
+  return <Workspace key={reset.key} message={reset.message} restart={restart}/>
+}
+
+function Workspace({ message, restart }: { message: string; restart: (message: string) => void }) {
   const { status, guest, setGuest, resume, setResume, language, session, retry } = useGuestSession()
   const { t } = language
   const [onboarded, setOnboarded] = useState(false)
   const [tab, setTab] = useState<(typeof destinations)[number]>('today')
   const [notice, setNotice] = useState<{ id: number; message: MessageKey } | null>(null)
+  const [announcement, setAnnouncement] = useState(message)
   const main = useRef<HTMLElement>(null)
   // A change can remove the suggestion that held the open editor, which leaves focus nowhere.
   useEffect(() => { if (notice && document.activeElement === document.body) main.current?.focus() }, [notice])
+  useEffect(() => {
+    document.documentElement.hidden = false
+    if (message && status !== 'loading') main.current?.focus()
+  }, [message, status])
   const brand = <div className="brand"><img alt="" src="/mark.svg" width="32" height="32"/>Kilala</div>
 
   if (status !== 'ready' || !guest) return <Session value={session}>
     <header><div className="wrap bar">{brand}</div></header>
-    <main className="wrap">
+    <main className="wrap" tabIndex={-1} ref={main}>
+      <p className="saved" role="status">{status !== 'loading' && announcement}</p>
       <StorageNotice t={t}/>
       {status === 'loading' && <p>{t('shell.loading')}</p>}
       {status === 'failed' && <>
         <p role="alert" className="failure">{t('shell.loadFailed')}</p>
         <Recovery t={t} retry={retry} loading/>
       </>}
-      {status === 'ready' && <Welcome {...language} onCreated={created => { setGuest(created); setOnboarded(true) }}/>}
+      {status === 'ready' && <Welcome {...language} onCreated={created => {
+        setAnnouncement('')
+        setGuest(created)
+        setOnboarded(true)
+      }}/>}
     </main>
   </Session>
 
-  const announce = (message: MessageKey) => setNotice(current => ({ id: (current?.id ?? 0) + 1, message }))
+  const announce = (message: MessageKey) => {
+    setAnnouncement('')
+    setNotice(current => ({ id: (current?.id ?? 0) + 1, message }))
+  }
   const show = (questionId: QuestionId, answer: Answer | null) => setGuest(current => {
     if (!current) return current
     const others = Object.fromEntries(Object.entries(current.answers).filter(([id]) => id !== questionId))
@@ -67,6 +85,7 @@ export default function App() {
     if (!value) return
     setTab(value)
     setOnboarded(false)
+    setAnnouncement('')
     setNotice(null)
   }}>
     <header><div className="wrap bar">
@@ -74,20 +93,24 @@ export default function App() {
       <TabsList aria-label={t('nav.label')}>
         {destinations.map(name => <TabsTab key={name} value={name}><Icon name={name}/>{t(`nav.${name}`)}</TabsTab>)}
       </TabsList>
-      <Settings {...language} partner={guest.partner} onPartnerSaved={partner => {
+      <Settings {...language} partner={guest.partner} restart={restart} onPartnerSaved={partner => {
         setGuest(current => current && { ...current, partner })
         announce('answer.saved')
       }}/>
     </div></header>
     <main className="wrap" tabIndex={-1} ref={main}>
       <StorageNotice t={t}/>
-      <p role="status" className="saved">{session.temporary ? t('recovery.active') : notice && <span key={notice.id}>{t(notice.message)}</span>}</p>
+      <p role="status" className="saved">
+        {announcement}
+        {session.temporary ? t('recovery.active') : notice && <span key={notice.id}>{t(notice.message)}</span>}
+      </p>
       <TabsPanel value="today"><Today {...screen} editorOpen={onboarded}/></TabsPanel>
       <TabsPanel value="discover"><Discover {...screen} resume={resume} onResume={next => {
         setResume(next)
+        setAnnouncement('')
         setNotice(null)
         // Losing the position is harmless: the section still opens at its first unanswered question.
-        if (!session.temporary) saveResume(next)
+        if (!session.temporary) saveResume(next, guest.partner.id)
       }}/></TabsPanel>
       <TabsPanel value="insights"><Insights {...screen}/></TabsPanel>
     </main>

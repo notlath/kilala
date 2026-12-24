@@ -1,14 +1,18 @@
 import { useContext, useState } from 'react'
 import { Session } from '../session'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
+import DeleteData, { type DeleteProps } from '../components/DeleteData'
 import Icon from '../components/Icon'
 import LanguageControl, { type LanguageProps } from '../components/LanguageControl'
 import ProfileForm from '../components/ProfileForm'
 import type { Profile } from '../store'
 
-type SettingsProps = LanguageProps & { partner: Profile; onPartnerSaved: (partner: Profile) => void }
+type SettingsProps = LanguageProps & Pick<DeleteProps, 'restart'> & {
+  partner: Profile
+  onPartnerSaved: (partner: Profile) => void
+}
 
-export default function Settings({ partner, onPartnerSaved, ...language }: SettingsProps) {
+export default function Settings({ partner, onPartnerSaved, restart, ...language }: SettingsProps) {
   const session = useContext(Session)
   const [open, setOpen] = useState(false)
   const { t } = language
@@ -22,10 +26,11 @@ export default function Settings({ partner, onPartnerSaved, ...language }: Setti
       {open && <ProfileForm t={t} profile={partner} onKeep={() => setOpen(false)}
         onSaved={next => { setOpen(false); onPartnerSaved(next) }}/>}
       {session.temporary ? <p>{t('recovery.active')}</p> : <>
-        <p>{t('settings.storage')}</p>
-        <p>{t('welcome.visibility')}</p>
-        <p>{t('welcome.loss')}</p>
+        <p>{t('privacy.scope')}</p>
+        <p>{t('privacy.loss')}</p>
       </>}
+      <p>{t('privacy.processing')}</p>
+      <DeleteData t={t} profileId={partner.id} restart={restart}/>
     </DialogContent>
   </Dialog>
 }

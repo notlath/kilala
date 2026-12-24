@@ -12,3 +12,8 @@ test('the UI SDK agent finds both recovery actions and retries the draft', async
   await page.goto('/tests/design-agent.html?retry')
   await expect(page.locator('#result')).toHaveText('PASS')
 })
+
+test('the UI SDK agent finds Cancel and confirms deletion', async ({ page }) => {
+  await page.goto('/tests/design-agent.html?erase')
+  await expect(page.locator('#result')).toHaveText('PASS')
+})

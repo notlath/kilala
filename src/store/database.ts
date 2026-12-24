@@ -104,6 +104,25 @@ export function request<T>(pending: IDBRequest<T>) {
   })
 }
 
+// The profile ID is fresh for each workspace. Check it under the same lock as the write.
+export function writeForProfile<T>(
+  profileId: string | null,
+  stores: StoreName[],
+  run: (transaction: IDBTransaction) => Promise<T>,
+) {
+  return transact(['profiles', ...stores], 'readwrite', async transaction => {
+    const profiles = transaction.objectStore('profiles')
+    const current = profileId === null
+      ? await request(profiles.index('role').getKey('partner'))
+      : await request(profiles.getKey(profileId))
+    if ((current ?? null) !== profileId) {
+      databaseEvents.dispatchEvent(new Event('invalidated'))
+      throw new DOMException('Workspace changed', 'AbortError')
+    }
+    return run(transaction)
+  })
+}
+
 // Resolves only after the transaction completes. The connection closes each time so no idle tab blocks an upgrade.
 export async function transact<T>(
   stores: StoreName[],

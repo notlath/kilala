@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import AnswerEditor from '../components/AnswerEditor'
+import AnswerPrompt from '../components/AnswerPrompt'
 import AnswerSummary from '../components/AnswerSummary'
 import { findQuestion, questions } from '../catalog'
 import { recommend } from '../recommend'
@@ -24,6 +25,7 @@ export default function Insights(screen: ScreenProps) {
           <p>{t(question.title)}</p>
           <AnswerSummary t={t} locale={locale} answer={reason}/>
           <AnswerEditor {...screen} question={question} className="edit">{t('answer.edit')}</AnswerEditor>
+          <AnswerPrompt t={t} question={question} source={reason.source} asked={item.kind === 'ask'}/>
         </div>
       })}
     </section>)}

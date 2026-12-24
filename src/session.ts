@@ -87,9 +87,38 @@ export function useGuestSession() {
     t,
     locale,
     onLocaleChange: async (next: Locale) => {
-      if (!temporary) setLocaleFailed((await saveLocale(next)).status !== 'committed')
+      if (!temporary) setLocaleFailed((await saveLocale(next, guest?.partner.id ?? null)).status !== 'committed')
       setLocale(next)
     },
   }
   return { status, guest, setGuest, resume: resume ?? null, setResume, language, session, retry: () => setRefresh(count => count + 1) }
+}
+
+// Remount the whole workspace so delayed callbacks can only update an unmounted tree.
+export function useWorkspaceReset() {
+  const [reset, setReset] = useState({ key: 0, message: '' })
+  const restart = (message: string) => setReset(previous => ({ key: previous.key + 1, message }))
+  useEffect(() => {
+    const invalidate = () => restart('')
+    const changed = (event: MessageEvent) => {
+      if (event.data?.type === 'erased') invalidate()
+    }
+    const hide = (event: PageTransitionEvent) => {
+      if (event.persisted) document.documentElement.hidden = true
+    }
+    const restore = (event: PageTransitionEvent) => {
+      if (event.persisted) invalidate()
+    }
+    databaseEvents.addEventListener('invalidated', invalidate)
+    changes?.addEventListener('message', changed)
+    window.addEventListener('pagehide', hide)
+    window.addEventListener('pageshow', restore)
+    return () => {
+      databaseEvents.removeEventListener('invalidated', invalidate)
+      changes?.removeEventListener('message', changed)
+      window.removeEventListener('pagehide', hide)
+      window.removeEventListener('pageshow', restore)
+    }
+  }, [])
+  return { reset, restart }
 }

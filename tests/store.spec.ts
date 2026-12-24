@@ -104,16 +104,52 @@ test('a cleared answer stays cleared, and a stale tab cannot overwrite what repl
 
 test('the resume position is stored apart from answers and can be removed', async ({ page }) => {
   const positions = await page.evaluate(async () => {
-    const { loadGuest, saveResume } = await import('/src/store/index.ts')
+    const { createGuest, loadGuest, saveResume } = await import('/src/store/index.ts')
+    const created = await createGuest({ nickname: 'Mika', pronouns: null })
+    if (created.status !== 'committed') throw Error(created.status)
+    const partnerId = created.guest.partner.id
     const read = async () => {
       const loaded = await loadGuest()
       return loaded.status === 'loaded' && loaded.resume
     }
     const before = await read()
-    await saveResume('need.stressSigns')
+    await saveResume('need.stressSigns', partnerId)
     const during = await read()
-    await saveResume(null)
+    await saveResume(null, partnerId)
     return [before, during, await read()]
   })
   expect(positions).toEqual([null, 'need.stressSigns', null])
+})
+
+test('every write for an erased profile is refused and leaves storage empty', async ({ page }) => {
+  const outcome = await page.evaluate(async () => {
+    const { clearAnswer, createGuest, loadGuest, saveAnswer, saveLocale, saveResume } = await import('/src/store/index.ts')
+    const { erase } = await import('/src/store/erase.ts')
+    const { request, transact } = await import('/src/store/database.ts')
+    const { findQuestion } = await import('/src/catalog/index.ts')
+    const created = await createGuest({ nickname: 'Mika', pronouns: null })
+    if (created.status !== 'committed') throw Error(created.status)
+    const partner = created.guest.partner
+    const question = findQuestion('need.underStress')
+    const save = (revision: number) =>
+      saveAnswer(partner, question, { value: { type: 'multi', options: ['advice'] }, source: 'guess', note: '' }, revision)
+    await save(0)
+    const erased = await erase(partner.id, false)
+    const late = await Promise.all([
+      save(1),
+      save(0),
+      clearAnswer(partner, question, 1),
+      saveResume('need.stressSigns', partner.id),
+      saveResume(null, partner.id),
+      saveLocale('fil', partner.id),
+    ])
+    const settings = await transact(['settings'], 'readonly', transaction => request(transaction.objectStore('settings').count()))
+    return { erased, late: late.map(result => result?.status), settings, loaded: await loadGuest() }
+  })
+  expect(outcome).toMatchObject({
+    erased: 'deleted',
+    late: Array.from({ length: 6 }, () => 'storage-failure'),
+    settings: 0,
+    loaded: { guest: null, locale: null, resume: null },
+  })
 })

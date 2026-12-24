@@ -3,11 +3,15 @@ import { basics } from './basics'
 import { communication } from './communication'
 import { dates } from './dates'
 import { discover } from './discover'
+import { entertainment } from './entertainment'
 import { flow } from './flow'
+import { food } from './food'
 import { gifts } from './gifts'
 import { habits } from './habits'
 import { insights } from './insights'
+import { lifestyle } from './lifestyle'
 import { needs } from './needs'
+import { privacy } from './privacy'
 import { recovery } from './recovery'
 import { settings } from './settings'
 import { shell } from './shell'
@@ -22,11 +26,15 @@ const en = {
   ...communication.en,
   ...dates.en,
   ...discover.en,
+  ...entertainment.en,
   ...flow.en,
+  ...food.en,
   ...gifts.en,
   ...habits.en,
   ...insights.en,
+  ...lifestyle.en,
   ...needs.en,
+  ...privacy.en,
   ...recovery.en,
   ...settings.en,
   ...shell.en,
@@ -49,11 +57,15 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     ...communication.fil,
     ...dates.fil,
     ...discover.fil,
+    ...entertainment.fil,
     ...flow.fil,
+    ...food.fil,
     ...gifts.fil,
     ...habits.fil,
     ...insights.fil,
+    ...lifestyle.fil,
     ...needs.fil,
+    ...privacy.fil,
     ...recovery.fil,
     ...settings.fil,
     ...shell.fil,

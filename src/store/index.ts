@@ -1,7 +1,7 @@
 import { questions, type Question, type QuestionId } from '../catalog'
 import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/validate'
 import type { Locale } from '../i18n'
-import { request, transact } from './database'
+import { request, transact, writeForProfile } from './database'
 import {
   clearedKey, nicknameLimit, type Answer, type AnswerMap, type ClearedSetting, type Guest, type LocaleSetting,
   type Profile, type ResumeSetting, type Workspace,
@@ -68,28 +68,26 @@ export async function saveProfile(started: Profile, draft: ProfileDetails, tempo
   if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' }
   const profile: Profile = { ...started, nickname, pronouns: draft.pronouns }
   if (temporary) return { status: 'temporary', profile }
-  return transact(['profiles'], 'readwrite', async (transaction): Promise<SaveProfileResult> => {
+  return writeForProfile(started.id, [], async (transaction): Promise<SaveProfileResult> => {
     const profiles = transaction.objectStore('profiles')
-    const current: Profile | undefined = await request(profiles.get(started.id))
-    // Never bring back a profile that was removed.
-    if (!current) throw new DOMException('Profile not found', 'NotFoundError')
+    const current: Profile = await request(profiles.get(started.id))
     if (current.nickname !== started.nickname || current.pronouns !== started.pronouns) return { status: 'conflict', current }
     await request(profiles.put(profile))
     return { status: 'committed', profile }
   }).catch(storageFailure)
 }
 
-export function saveLocale(value: Locale) {
+export function saveLocale(value: Locale, profileId: string | null) {
   const setting: LocaleSetting = { key: 'locale', value }
-  return transact(['settings'], 'readwrite', async transaction => {
+  return writeForProfile(profileId, ['settings'], async transaction => {
     await request(transaction.objectStore('settings').put(setting))
     return { status: 'committed' as const }
   }).catch(storageFailure)
 }
 
 // Each tab keeps its own place, so this reports no committed status and other tabs do not refresh.
-export function saveResume(value: QuestionId | null) {
-  return transact(['settings'], 'readwrite', async transaction => {
+export function saveResume(value: QuestionId | null, profileId: string) {
+  return writeForProfile(profileId, ['settings'], async transaction => {
     const settings = transaction.objectStore('settings')
     if (value) await request(settings.put({ key: 'resume', value } satisfies ResumeSetting))
     if (!value) await request(settings.delete('resume'))
@@ -114,7 +112,7 @@ export async function saveAnswer(
     updatedAt: Date.now(),
   }
   if (temporary) return { status: 'temporary', answer }
-  return transact(['answers', 'settings'], 'readwrite', async (transaction): Promise<SaveResult> => {
+  return writeForProfile(subject.id, ['answers', 'settings'], async (transaction): Promise<SaveResult> => {
     const answers = transaction.objectStore('answers')
     const current: Answer | undefined = await request(answers.get([subject.id, question.id]))
     if ((current?.revision ?? 0) !== expectedRevision) return { status: 'conflict', current: current ?? null }
@@ -134,7 +132,7 @@ export async function clearAnswer(
   temporary = false,
 ): Promise<ClearResult> {
   if (temporary) return { status: 'temporary' }
-  return transact(['answers', 'settings'], 'readwrite', async (transaction): Promise<ClearResult> => {
+  return writeForProfile(subject.id, ['answers', 'settings'], async (transaction): Promise<ClearResult> => {
     const answers = transaction.objectStore('answers')
     const current: Answer | undefined = await request(answers.get([subject.id, question.id]))
     if (!current) return { status: 'committed' }

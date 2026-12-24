@@ -68,6 +68,21 @@ async function run() {
   await act({ref: 'Main navigation', action: 'setValue', args: ['Today']})
   await waitFor('Emotional needs Time alone first They told me')
   checkNames('Main navigation', 'Settings', 'Edit answer')
+  if (location.search === '?erase') {
+    await act({ref: 'Settings', action: 'press'})
+    await waitFor('Delete all data')
+    await act({ref: 'Delete all data', action: 'press'})
+    await waitFor('Cancel')
+    checkNames('Cancel', 'Delete permanently')
+    await act({ref: 'Cancel', action: 'press'})
+    await waitFor('Delete all data')
+    await act({ref: 'Delete all data', action: 'press'})
+    await waitFor('Delete permanently')
+    await act({ref: 'Delete permanently', action: 'press'})
+    await waitFor('Start')
+    checkText('All Kilala data deleted.')
+    return
+  }
 
   await act({ref: 'Main navigation', action: 'setValue', args: ['Discover']})
   await waitFor('Start: Important dates')
@@ -84,6 +99,20 @@ async function run() {
   await waitFor('Review: Important dates')
   checkText('February 29')
 
+  await act({ref: 'Start: Food and dining', action: 'press'})
+  await waitFor('Your list')
+  checkNames('Your list', 'How do you know?', 'Note (optional)', 'All sections', 'Save answer', 'Skip')
+  await act(
+    {ref: 'Your list', action: 'setValue', args: ['Sinigang']},
+    {ref: 'How do you know', action: 'setValue', args: ['It is my guess']},
+    {ref: 'Save answer', action: 'press'},
+  )
+  await waitFor('Next')
+  checkText('What are your favorite foods or comfort dishes?', 'Is this what Mika likes, or what you like?')
+  await act({ref: 'All sections', action: 'press'})
+  await waitFor('Continue: Food and dining')
+  checkText('Sinigang', 'What are your favorite foods or comfort dishes?', 'Is this what Mika likes, or what you like?')
+
   await act({ref: 'Settings', action: 'press'})
   await waitFor('Save details')
   checkNames('Nickname', 'Pronouns (optional)', 'Language', 'Save details')
@@ -92,7 +121,7 @@ async function run() {
     {ref: 'Pronouns (optional)', action: 'setValue', args: ['She / her']},
     {ref: 'Save details', action: 'press'},
   )
-  await waitFor('Review: Important dates')
+  await waitFor('Continue: Food and dining')
   checkText('Discover Miks')
 }
 

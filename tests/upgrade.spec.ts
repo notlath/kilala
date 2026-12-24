@@ -97,7 +97,7 @@ for (const damaged of [false, true]) {
         await saveAnswer(partner, findQuestion('date.birthday'), { value: { type: 'date', month: '2', day: '29', year: '' }, source: null, note: '' }, 0),
         await clearAnswer(partner, findQuestion('need.underStress'), 1),
       ]
-      await saveResume('need.stressSigns')
+      await saveResume('need.stressSigns', partner.id)
       const db = await openDatabase()
       if (damaged) await request(db.transaction('settings', 'readwrite').objectStore('settings')
         .put({ key: `cleared:${partner.id}:need.underStress`, value: -1 }))

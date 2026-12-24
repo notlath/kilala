@@ -15,6 +15,16 @@ async function install() {
 
 self.addEventListener('install', event => event.waitUntil(install()))
 
+async function restore() {
+  if (!await caches.match('/index.html', { cacheName })) await install()
+}
+
+// A page asks on load, and waits for the reply so an erase cannot race the refill.
+self.addEventListener('message', event => {
+  if (event.data !== 'restore') return
+  event.waitUntil(restore().catch(() => {}).finally(() => event.ports[0].postMessage('settled')))
+})
+
 // Default waiting keeps the old worker and its assets alive until its tabs close.
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(names => Promise.all(
