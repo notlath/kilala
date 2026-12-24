@@ -193,7 +193,7 @@ Initial catalog size: approximately 40 date ideas and 25 gift ideas. This is an 
 
 Proposed ranking for the first release: within equal source and factor ranks, prefer “Loved it” over “Enjoyed it”, followed by unrated, “Neutral” and “Haven’t tried it” together, then “Didn’t enjoy it”. Preserve catalog order for ties. Editing replaces the previous rating. Clearing restores the unrated state. A rating never establishes a partner preference.
 
-In Relationship mode, the user may request a plan based on an eligible idea. Send only approved confirmed preferences and necessary authorized constraints. Keep ratings local. Preserve the base recommendation ID, reasons, warnings and sources. Check suggested activities against budget, time, distance and exclusions before display. Fall back to the original idea if constraints cannot be verified or AI is unavailable. Never expand a question about a guess into an action plan.
+The user may request an AI plan based on an eligible date idea from the catalog. Gift ideas follow later. Ideas in the partner's own words have no budget or food data to recheck, so they get no AI plan. Send only the approved details in [ADR 0003](docs/adr/0003-limit-what-ai-plans-send.md). Keep ratings local. Preserve the base recommendation ID, reasons, warnings and sources. Check suggested activities against budget, time, distance and exclusions before display. Fall back to the original idea if constraints cannot be verified or AI is unavailable. Never expand a question about a guess into an action plan.
 
 ## 9. Limitations and cautions
 

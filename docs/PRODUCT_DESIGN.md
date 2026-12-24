@@ -38,13 +38,19 @@ Use labeled bottom navigation for Today, Discover, Insights and, from phase 4, J
 | Draft | Select “Advice, if asked for”. Ask “How do you know?” with three unselected source options. | Keep incomplete choices in the draft. Save the complete value and source together. |
 | Guess | Label “It is my guess”. Offer “When you’ve had a rough day, what helps you most?” | Show a question only. Do not advise offering solutions. |
 | Reviewed | Edit the value to “Time alone first” and explicitly select “They told me”. | Save on confirmation of the edit. Remove the resolved prompt if requested. Keep the same question ID and coverage count. |
-| Explained | “Give Mika a little room.” Show the answer, source and Edit link immediately below the suggestion. | Recompute support.matched. Stale suggestions disappear, including cached plans. |
+| Explained | “Give Mika a little room.” Show the answer, source and Edit link immediately below the suggestion. | Recompute support.matched. Stale suggestions disappear. A saved AI plan stays, marked as out of date, when a preference it used changes. It is deleted with an explanation when an answer change makes its idea ineligible or when a food restriction, dislike or boundary changes. |
 
 The board shows a condensed edit state. Use checkboxes for multiple choices and a radio group for one source. If selected preferences have different evidence, ask the user to save only choices supported by the selected source. The current questionnaire stores one source per answer.
 
 ## Optional experiences
 
 - **Charts.** Place “For entertainment only” and uncertainty above the reading. Provide an equivalent navigable list for the wheel. Explain missing angles in plain language. A reflection opens an unanswered question. Never preselect an answer or show a compatibility score.
+- **AI plans.** Follow PRD J12. The review screen shows each detail with a checkbox, then **Send** and **Keep original suggestion**. The Taglish version needs review by fluent speakers. Draft wording, pending legal review:
+
+  > **Review what will be sent**
+  > Kilala will send only the details below to Cloudflare, which runs the AI that writes your plan. Cloudflare says it doesn't use them to train AI or keep them afterward, except in limited legal cases.
+  > These details are about your partner. Consider asking if they're okay with this.
+  > We left out the nickname you saved, but we can't detect every name. Untick anything you don't want to send. Once sent, it can't be taken back.
 - **Ask CMPTBL.** Show the mode and a “Review what will be sent” sheet with provider, editable selections, purpose and retention information. Separate chart, answer, history and journal permissions. “Use local reading” or “Keep original suggestion” remains available. On a mode switch start a clean context.
 - **Journal and reminders.** Preview the next occurrence, time zone and delivery behavior before confirmation. Say “Shown when you open CMPTBL” for in-app reminders. Offer neutral wording on shared devices. Never turn a journal entry into a preference on its own.
 - **Accounts.** Keep guest access visible. Preview what sync will copy. In partner sharing, preview recipient and exact answers and offer revocation. Exclude journal text, private notes and chat history.

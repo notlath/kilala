@@ -20,7 +20,7 @@ flowchart TD
     UI --> Review[Consent and payload preview]
     Review --> Store
   end
-  Review -->|Approved projection only · phase 3| Gateway[AI gateway]
+  Review -->|Approved projection only · phase 3a| Gateway[AI gateway]
   Gateway --> Limits[(Expiring quota and request records)]
   Gateway --> Provider[One approved AI provider]
   Store -.->|Explicit enrollment · phase 5| Sync[Account and sync module]
@@ -32,7 +32,7 @@ flowchart TD
 | Web client | Strict TypeScript, React, Vite, semantic HTML and CSS variables | Share domain types and translation IDs. Keep rendering separate from persistence. Budget for JavaScript and test low-end phones. No server rendering needed for private screens. |
 | Distribution | Static HTTPS hosting behind a CDN, first-party assets, manifest and service worker | Serve identical immutable bundles to guests. Keep the entry document revalidatable. Offline upgrades require explicit version handling. |
 | Local data | IndexedDB for records, Cache Storage for public assets only | Atomic edits across related stores. Browser data remains vulnerable to deletion, eviction and access by someone using the same browser profile. |
-| Backend from phase 3 | TypeScript on a supported Node.js LTS runtime, managed containers, shared atomic quota store | One deployment for inference and later accounts. Scale replicas by concurrent work. Shared limits add an operational dependency. |
+| Backend from phase 3a | TypeScript on Cloudflare Workers with a Durable Object for limits | One deployment serves the app and the AI endpoint. See [ADR 0002](adr/0002-cloudflare-for-app-and-ai.md). Phase 5 account needs are not decided. |
 | Account data from phase 5 | Managed PostgreSQL, managed identity, hosted billing | Transactions for ownership, sharing and changes. Delay provisioning until those features ship. |
 | Verification | Vitest for deterministic behavior, Playwright for browser journeys, axe plus manual review | Run fixture and migration tests without a live model. Check real phones before release. |
 
@@ -59,6 +59,7 @@ Use one workspace with a lockfile. Start with web, schema and core. Add director
 | Ask-list | Partner ID + question ID. Independent membership allows an unanswered question. Present membership as the questionnaire's askPartner flag. |
 | Birth input and chart | Profile ID. Separate from birthday. Version by input revision, timezone data, calculation engine and house method. Recompute derived chart on mismatch. |
 | Permissions, readings and memory | Scope, mode, opaque record ID and dependency references with revisions. Include locale, model, prompt, catalog and schema versions in result identity. Exclude raw prompts from cache keys. |
+| AI plan | Partner ID + idea ID. One validated plan with its locale, model and prompt version, and the revisions of the answers it used. Included in delete-all. |
 | Journal, milestones and feedback | Stable entry IDs. Events store local calendar date, recurrence and zone. Feedback scoped to partner and suggestion ID. Never store a duplicate current profile in a journal. |
 
 **Write sequence.** Validate a complete draft before opening a transaction. Compare current revision, save answer and ask-list change, increment revision and invalidate dependent results in one transaction. Announce “Saved on this device” only after [transaction completion](https://developer.mozilla.org/en-US/docs/Web/API/IndexedDB_API/Using_IndexedDB). Refresh other tabs after commit. On conflict show both revisions for explicit choice. On quota failure retain the draft in memory, offer retry and let the user remove regenerable readings first. If storage is unavailable, explicitly offer a temporary session with no persistence promise.
@@ -75,13 +76,27 @@ Evaluate [Swiss Ephemeris](https://www.astro.com/swisseph/swephinfo_e.htm) as a 
 
 ## Phase 3 inference
 
-Follow [ADR 0001](adr/0001-hybrid-astrology.md). Use a single synchronous request per explicit action. Separate modes in request validation, retrieval and caches. Choose a provider using redacted English and Taglish fixtures, constraint adherence, latency, cost, retention terms and deletion support. Keep live provider access disabled until the partner-data review in PRD O5 is resolved.
+Follow [ADR 0001](adr/0001-hybrid-astrology.md). Use a single synchronous request per explicit action. Separate modes in request validation, retrieval and caches. Choose a provider using redacted English and Taglish fixtures, constraint adherence, latency, cost, retention terms and deletion support. Keep live provider access limited to made-up profiles until the partner-data review in PRD O5 is resolved. AI plans use [Cloudflare Workers AI](adr/0002-cloudflare-for-app-and-ai.md) for the pilot and send only what [ADR 0003](adr/0003-limit-what-ai-plans-send.md) allows.
 
 1. Build a minimal projection. Show every selected excerpt. Omit identifiers, birth inputs and unrelated history. Relationship plans use eligible suggestion IDs and approved constraints. Astrology uses compact derived chart facts and explicit uncertainty. Never silently trim essential facts. Ask to narrow scope if over budget.
 2. POST to a same-origin endpoint with a random request ID, mode, locale, schema version and allowed fields. Check origin, session, size, schema and quotas server-side. Treat excerpts as untrusted data. No model tools or external actions. Limit guest usage with short-lived server sessions, network-level limits and a global spend cap.
 3. Atomically reserve quota before dispatch. Deduplicate by session and request ID with a short expiry. On ambiguous timeout do not automatically resubmit a billed request. Reject saturation with a retry window. On quota-store failure suspend AI only.
 4. Validate structured outputs and referenced facts. Render plain text. For plans, restrict activities to eligible IDs and recheck timing, budget, sources and exclusions locally. Reject unsafe or unverifiable expansions. Retain deterministic suggestions. A validator cannot guarantee narrative accuracy. Review samples using synthetic profiles.
 5. Send private responses with no-store. Disable body logging at proxy, application and tracing layers. Keep secrets server-side, restrict outbound destinations, use HTTPS, a restrictive content security policy, same-origin requests and no third-party scripts. Only collect operational counts, timing, error classes and cost totals. No client analytics.
+
+### AI plan limits and checks
+
+The server allows three plans per guest per day through a short-lived anonymous session, limits rapid requests, and stops at 100 attempts per day for the whole application. Failed and rejected attempts count only toward the application limit. Clearing browser data can reset a guest's allowance, so the application limit is the real protection. The pilot spends $0: the free Cloudflare plan rejects requests past its own limit. An off switch stops AI plans without affecting the rest of the application. Turn Workers request logs off. Load no third-party bot check unless abuse occurs.
+
+Reject a plan, without an automatic retry, if any of these is true:
+
+- It is malformed, too long or takes over 15 seconds.
+- Its steps exceed the idea's time: 1 hour, 5 hours for half a day, 10 hours for a full day. These values are product assumptions.
+- It includes a price, link, phone number, clock time or calendar date.
+- It adds food to an idea that is not food related.
+- It mentions a restricted food, a dislike, a boundary or an uncomfortable topic, in English or Tagalog. Boundaries and uncomfortable topics are checked on the device because they are never sent.
+
+The AI may name a place only if the approved details include it. Word checks cannot catch every unsafe dish or invented place, so the visible warnings remain. The plan says "your partner" and never uses the nickname. Hold back any typed entry that contains the saved nickname.
 
 ## Phase 4 and beyond
 

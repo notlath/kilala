@@ -34,6 +34,18 @@ A view of both people's responses and optional synastry, operated by the user al
 The share of applicable questionnaire items answered for a person.
 _Avoid_: Compatibility score, relationship quality
 
+**Original suggestion**:
+An idea the fixed rules chose, with its reasons, sources and warnings. It remains usable without AI.
+_Avoid_: Fallback, basic plan
+
+**AI plan**:
+A step-by-step expansion of one original suggestion, written by AI at the user's request. It never changes the suggestion, its rank or any answer.
+_Avoid_: Recommendation, AI recommendation
+
+**Sharing approval**:
+The user's permission to send one exact set of details for one AI request.
+_Avoid_: Partner consent
+
 **Conversation memory**:
 Prior exchanges the user chooses to retain locally for future conversations.
 

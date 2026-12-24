@@ -1,0 +1,5 @@
+# Serve the app and AI plans from Cloudflare
+
+Host the static app and one same-origin AI endpoint on Cloudflare Workers, count usage in a Durable Object, and use Workers AI on the free plan for the pilot. This replaces the earlier proposal of Node.js containers: it costs nothing at pilot size, stops at the free limit instead of adding charges, and Workers AI [does not train on or keep standard requests](https://developers.cloudflare.com/workers-ai/platform/data-usage/), with limited legal exceptions. We accept less choice of models and no guarantee that output matches the requested format. Claude and GPT are the paid alternatives if no free model passes the blind test. Changing provider requires a new consent screen and new approval from guests.
+
+The web address is the part that is hard to reverse. Browsers tie saved answers to it, so guests' data does not follow a move. The free `workers.dev` address is for made-up profiles only. Choose the permanent domain before any real guest uses Kilala.
