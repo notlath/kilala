@@ -5,9 +5,11 @@ const en = {
   'insights.because': 'Because',
   'insights.category.communication': 'Communication tips',
   'insights.category.support': 'Emotional support',
+  'insights.category.activities': 'Relationship activities',
   'insights.category.dates': 'Date ideas',
   'insights.category.gifts': 'Gift suggestions',
-  'insights.category.discovery': 'Questions to start with',
+  'insights.category.discovery': 'Questions to ask',
+  'insights.category.starters': 'Questions to start with',
 }
 
 const fil: Record<keyof typeof en, string> = {
@@ -17,9 +19,11 @@ const fil: Record<keyof typeof en, string> = {
   'insights.because': 'Dahil sa sagot mo',
   'insights.category.communication': 'Mga gabay sa komunikasyon',
   'insights.category.support': 'Emosyonal na suporta',
+  'insights.category.activities': 'Mga gawaing pang-relasyon',
   'insights.category.dates': 'Mga date idea',
   'insights.category.gifts': 'Mga mungkahing regalo',
-  'insights.category.discovery': 'Mga panimulang tanong',
+  'insights.category.discovery': 'Mga tanong na puwedeng itanong',
+  'insights.category.starters': 'Mga panimulang tanong',
 }
 
 export const insights = { en, fil }

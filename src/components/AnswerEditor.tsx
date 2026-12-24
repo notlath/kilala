@@ -9,6 +9,7 @@ import Icon from './Icon'
 type AnswerEditorProps = ScreenProps & {
   question: Question
   title?: string
+  ariaLabel?: string
   className: string
   children: ReactNode
   defaultOpen?: boolean
@@ -19,7 +20,7 @@ type AnswerEditorProps = ScreenProps & {
 }
 
 export default function AnswerEditor({
-  t, locale, guest, subject, answers, onSaved, onCleared, onFlagged, onShowInsights, question: offered, title, className, children,
+  t, locale, guest, subject, answers, onSaved, onCleared, onFlagged, onShowInsights, question: offered, title, ariaLabel, className, children,
   defaultOpen = false, stay = false, returnFocus = false,
 }: AnswerEditorProps) {
   const [open, setOpen] = useState(defaultOpen)
@@ -28,7 +29,7 @@ export default function AnswerEditor({
   const question = open ? opened : offered
   const [changed, setChanged] = useState(false)
   return <Dialog open={open} onOpenChange={next => { setOpened(offered); setOpen(next); setChanged(false) }}>
-    <DialogTrigger className={className}>{children}</DialogTrigger>
+    <DialogTrigger className={className} aria-label={ariaLabel}>{children}</DialogTrigger>
     <DialogBackdrop className="shade"/>
     {/* Saving or clearing can remove the trigger, so focus goes to the updated screen instead. */}
     <DialogContent className="sheet" finalFocus={changed && !stay && !returnFocus ? 'main' : 'trigger'}>

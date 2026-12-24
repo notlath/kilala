@@ -6,7 +6,7 @@ import { findQuestion } from '../catalog'
 import { createTranslator } from '../i18n'
 import { formatDay, formatDaysAway } from '../i18n/format'
 import {
-  emptyPlan, insightsMessages, uninterpreted, unknownGift, type Blocker, type Occasion, type Recommendation,
+  emptyPlan, insightsMessages, planGifts, uninterpreted, unknownGift, type Blocker, type Occasion, type Recommendation,
 } from '../recommend'
 import { budgetBands, timeBands } from '../recommend/catalog/types'
 import type { ScreenProps } from '../screens/ScreenProps'
@@ -35,7 +35,8 @@ export default function PlanIdeas({ referenceDate, suggestions, occasion, render
   const triggers = { budget: useRef<HTMLButtonElement>(null), time: useRef<HTMLButtonElement>(null) }
 
   const profile = { answers: guest.answers, flags: guest.flags }
-  const empty = emptyPlan(profile, { referenceDate, ...filters })
+  const context = { referenceDate, ...filters }
+  const empty = emptyPlan(profile, context)
   const unknown = unknownGift(profile)
   const unread = uninterpreted(profile)
   const dates = suggestions.filter(item => item.category === 'dates')
@@ -88,8 +89,10 @@ export default function PlanIdeas({ referenceDate, suggestions, occasion, render
     {explain(empty.dates)}
   </section>
 
-  const nothingFits = !unknown && !gifts.length && !empty.gifts.length
-  const giftSection = (!unknown || occasion || personalized) && <section className="category" key="gifts">
+  // The only gift question can be asked under Dates or Questions to ask instead.
+  const askedElsewhere = !gifts.length && planGifts(profile, context).items.length > 0
+  const nothingFits = !unknown && !gifts.length && !empty.gifts.length && !askedElsewhere
+  const giftSection = (occasion || (!askedElsewhere && (!unknown || personalized))) && <section className="category" key="gifts">
     <h2>{t('insights.category.gifts')}</h2>
     {occasion && <p className="occasion">
       {t(occasion.label ? 'plan.occasion.other' : occasion.questionId === 'date.birthday' ? 'plan.occasion.birthday' : 'plan.occasion.anniversary', {
@@ -113,7 +116,8 @@ export default function PlanIdeas({ referenceDate, suggestions, occasion, render
     </div>}
   </section>
 
-  const filterable = dates.length > 0 || gifts.length > 0 || empty.dates.length > 0 || empty.gifts.length > 0
+  // A filter that is set stays within reach, also when every idea became a question elsewhere.
+  const filterable = [dates, gifts, empty.dates, empty.gifts].some(items => items.length) || filters.budget !== null || filters.time !== null
   return <>
     {filterable && <section className="category">
       <h2>{t('plan.title')}</h2>

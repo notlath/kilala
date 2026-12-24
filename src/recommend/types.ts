@@ -8,7 +8,7 @@ import type { InsightsMessageKey } from './messages'
 export type RecommendationProfile = { answers: AnswerMap; flags: readonly QuestionId[] }
 // Budget is a ceiling and time is what is available. Left out, neither filters anything.
 export type RecommendationContext = { referenceDate: number; budget?: BudgetBand | null; time?: TimeBand | null }
-export type RecommendationCategory = 'communication' | 'support' | 'dates' | 'gifts' | 'discovery'
+export type RecommendationCategory = 'communication' | 'support' | 'activities' | 'dates' | 'gifts' | 'discovery'
 
 export type Reason = {
   questionId: QuestionId
@@ -20,11 +20,14 @@ export type Reason = {
 export type Recommendation = {
   id: string
   category: RecommendationCategory
-  title: InsightsMessageKey
+  title: MessageKey | InsightsMessageKey
   because: Reason[]
   warnings: InsightsMessageKey[]
   values?: Record<string, string>
-} & ({ kind: 'action'; body: InsightsMessageKey } | { kind: 'ask'; prompt: MessageKey | InsightsMessageKey })
+} & (
+  | { kind: 'action'; body: InsightsMessageKey }
+  | { kind: 'ask'; prompt: MessageKey | InsightsMessageKey; questionId?: QuestionId }
+)
 
 export type SupportNotice = {
   id: string

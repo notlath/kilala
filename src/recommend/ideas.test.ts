@@ -12,7 +12,7 @@ const list = (...entries: string[]): AnswerValue => ({ type: 'list', entries })
 const multi = (...options: string[]): AnswerValue => ({ type: 'multi', options })
 const single = (option: string): AnswerValue => ({ type: 'single', option })
 
-function profile(...rows: Row[]) {
+function profile(...rows: Row[]): { flags: QuestionId[]; answers: Partial<Record<QuestionId, Answer>> } {
   const answers = rows.map(([questionId, value, source]): [QuestionId, Answer] =>
     [questionId, { profileId: 'partner-1', questionId, value, source, note: '', revision: 1, updatedAt: now }])
   return { flags: [], answers: Object.fromEntries(answers) }
@@ -234,7 +234,24 @@ test('favorite flowers need more than a guess and respect a limit on flowers', (
 
 test('a guess shared by dates and gifts is asked once', () => {
   const items = recommend(profile(books, ['ent.genres', multi('anime'), 'guess']), { referenceDate: now })
-  expect(items.map(item => item.id)).toEqual(['date.ask.ent.genres'])
+  expect(items.filter(item => item.category !== 'discovery').map(item => item.id)).toEqual(['date.ask.ent.genres'])
+})
+
+test.each<[string, QuestionId[], string[]]>([
+  ['without flags, ideas ask', [], ['date.ask.food.dining', 'date.ask.life.wantToTry', 'gift.ask.gift.flowers', 'gift.ask.gift.wishes']],
+  ['with flags, the ask-list asks', ['food.dining', 'gift.wishes'],
+    ['ask.flagged.food.dining', 'ask.flagged.gift.wishes', 'date.ask.life.wantToTry', 'gift.ask.gift.flowers']],
+])('ideas and discovery never ask the same question twice: %s', (_name, flags, expected) => {
+  const items = recommend({
+    ...profile(
+      ['food.dining', multi('casual'), 'guess'], ['life.wantToTry', list('Freediving'), 'guess'],
+      wishes('guess'), ['gift.flowers', list('Tulips'), 'guess'],
+    ),
+    flags,
+  }, { referenceDate: now })
+  const asks = items.filter(item => item.kind === 'ask')
+  expect(asks.filter(item => item.because.length).map(item => item.id).sort()).toEqual(expected)
+  expect(new Set(asks.map(item => item.prompt)).size).toBe(asks.length)
 })
 
 test('without gift answers there is one general question and no invented reason', () => {
@@ -268,8 +285,8 @@ test('the nearest occasion is named, and it orders gifts first without choosing 
   })
   const order = (...rows: Row[]) => [...new Set(recommend(profile(books, anime, ['comm.directness', single('hints'), 'confirmed'], ...rows), { referenceDate: now })
     .map(item => item.category))]
-  expect(order()).toEqual(['communication', 'dates', 'gifts'])
-  expect(order(trip)).toEqual(['gifts', 'communication', 'dates'])
+  expect(order()).toEqual(['communication', 'dates', 'gifts', 'discovery'])
+  expect(order(trip)).toEqual(['gifts', 'communication', 'dates', 'discovery'])
   expect(pick('gifts', [books, anime, trip])).toEqual(pick('gifts', [books, anime]))
   expect(giftOccasion(profile(trip, noGifts('guess')), now)).toBeNull()
 })

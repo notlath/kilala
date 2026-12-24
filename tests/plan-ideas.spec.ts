@@ -94,8 +94,33 @@ test('an upcoming birthday puts gifts first and names the day', async ({ page })
   await expect(panel).toContainText('Mika’s birthday: in 12 days, January 5, 2027.')
   await expect(panel.getByRole('heading', { name: 'Mika said they want “Film camera”' })).toBeVisible()
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText([
-    'Fit ideas to your plan', 'Gift suggestions', 'Date ideas', 'Emotional support',
+    'Fit ideas to your plan', 'Gift suggestions', 'Date ideas', 'Emotional support', 'Questions to ask',
   ])
+})
+
+test('a flagged guess is asked once, and a filter that is set stays within reach', async ({ page }) => {
+  await openInsights(page, [
+    ['food.dining', { type: 'multi', options: ['casual'] }, 'guess'],
+    ['gift.types', { type: 'multi', options: ['noGifts'] }, 'guess'],
+  ])
+  const panel = insights(page)
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText([
+    'Emotional support', 'Fit ideas to your plan', 'Date ideas', 'Gift suggestions', 'Questions to ask',
+  ])
+  await choose(page, budget(page), 'More than ₱2,000')
+  await page.evaluate(async () => {
+    const { loadGuest, saveFlag } = await import('/src/store/index.ts')
+    const loaded = await loadGuest()
+    if (loaded.status !== 'loaded' || !loaded.guest) throw Error('Expected a guest')
+    for (const id of ['food.dining', 'gift.types'] as const) await saveFlag(loaded.guest.partner, id, true)
+  })
+  await page.reload()
+  await page.getByRole('tab', { name: 'Insights' }).click()
+  await expect(panel.getByRole('heading', { level: 2 })).toHaveText([
+    'Emotional support', 'Fit ideas to your plan', 'Questions to ask',
+  ])
+  await expect(budget(page)).toHaveText('More than ₱2,000')
+  await expect(panel).not.toContainText('No gift idea fits')
 })
 
 test('a failed save keeps the selection, and a temporary session applies it without writing', async ({ page }) => {
