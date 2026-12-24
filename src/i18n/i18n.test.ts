@@ -2,22 +2,86 @@ import { expect, test } from 'vitest'
 import { questions } from '../catalog'
 import { insightsMessages } from '../recommend/messages'
 import { createTranslator, messages } from '.'
-import { formatCalendarDate, formatDay, monthNames } from './format'
+import { formatCalendarDate, formatDay, formatDaysAway, monthNames } from './format'
 
 type MessageArea = { en: Record<string, string>; fil: Record<string, string> }
+type NamedArea = { file: string; area: MessageArea }
 
 const placeholders = (text: string): string[] => text.match(/\{\w+\}/g) ?? []
-const areas = (): MessageArea[] => {
+const namedAreas = (): NamedArea[] => {
   const modules = import.meta.glob<Record<string, unknown>>(['./*.ts', '!./index.ts', '!./*.test.ts'], { eager: true })
-  return Object.values(modules)
-    .flatMap(module => Object.values(module))
-    .filter((value): value is MessageArea => Boolean(value && typeof value === 'object' && 'en' in value && 'fil' in value))
+  return Object.entries(modules).flatMap(([file, module]) =>
+    Object.values(module)
+      .filter((value): value is MessageArea => Boolean(value && typeof value === 'object' && 'en' in value && 'fil' in value))
+      .map(area => ({ file: file.replace('./', ''), area })))
 }
+const areas = (): MessageArea[] => namedAreas().map(({ area }) => area)
 
-test('Taglish uses only placeholders the English message defines across all areas', () => {
+test('every area including on-demand ones has complete, non-empty en and fil keys', () => {
+  const found = namedAreas()
+  expect(found.map(({ file }) => file)).toEqual(expect.arrayContaining([
+    'activities.ts', 'communicationRules.ts', 'dateIdeas.ts', 'discovery.ts', 'giftIdeas.ts',
+    'insights.ts', 'plan.ts', 'self.ts', 'starters.ts', 'support.ts', 'todayDetails.ts', 'us.ts',
+  ]))
+  for (const { file, area } of found) {
+    expect(Object.keys(area.fil).sort(), file).toEqual(Object.keys(area.en).sort())
+    for (const [key, text] of [...Object.entries(area.en), ...Object.entries(area.fil)]) {
+      expect(text.trim().length, `${file}:${key}`).toBeGreaterThan(0)
+    }
+  }
+})
+
+test('Taglish uses only placeholders the English message defines and keeps every non-pronoun placeholder', () => {
   const unknown = areas().flatMap(area => Object.entries(area.fil).filter(([key, text]) =>
     !placeholders(text).every(name => area.en[key]?.includes(name))))
   expect(unknown).toEqual([])
+
+  // {them} is English-only because Filipino niya/siya/kanya are already gender-neutral.
+  const missing = namedAreas().flatMap(({ file, area }) =>
+    Object.entries(area.en).flatMap(([key, text]) =>
+      placeholders(text)
+        .filter(name => name !== '{them}' && !area.fil[key]?.includes(name))
+        .map(name => `${file}:${key} missing ${name}`)))
+  expect(missing).toEqual([])
+})
+
+test('no recommendation or guidance text uses forbidden claim words, gendered Taglish pronouns, or the old product name', () => {
+  const guidanceFiles = new Set([
+    'activities.ts', 'communicationRules.ts', 'dateIdeas.ts', 'discovery.ts', 'giftIdeas.ts',
+    'insights.ts', 'plan.ts', 'starters.ts', 'support.ts', 'today.ts', 'us.ts',
+  ])
+  const forbiddenEn = /\b(will|guarantee|always|never|type|style|primary)\b/i
+  const forbiddenFil = /\b(will|guarantee|always|never|type|style|primary|sigurado|garantiya|palagi|laging|hinding-hindi)\b/i
+  const genderedFil = /\b(he|she|him|her|his)\b/i
+
+  for (const { file, area } of namedAreas()) {
+    for (const [key, text] of Object.entries(area.en)) {
+      expect(text, `${file}:${key}`).not.toMatch(/\bCMPTBL\b/i)
+      if (guidanceFiles.has(file)) expect(text, `${file}:${key}`).not.toMatch(forbiddenEn)
+    }
+    for (const [key, text] of Object.entries(area.fil)) {
+      expect(text, `${file}:${key}`).not.toMatch(/\bCMPTBL\b/i)
+      if (guidanceFiles.has(file)) expect(text, `${file}:${key}`).not.toMatch(forbiddenFil)
+      if (!key.startsWith('pronouns.')) expect(text, `${file}:${key}`).not.toMatch(genderedFil)
+    }
+  }
+})
+
+test('navigation landmark and document title are localized in Taglish', () => {
+  const en = createTranslator('en')
+  const fil = createTranslator('fil')
+  expect(fil('nav.label')).not.toBe(en('nav.label'))
+  expect(fil('shell.title')).not.toBe(en('shell.title'))
+  expect(fil('shell.title')).toContain('Kilala')
+  expect(en('shell.title')).toContain('Kilala')
+})
+
+test('relative days handle 0, 1, 2 and many naturally in English and Taglish', () => {
+  expect([0, 1, 2, 7].map(days => formatDaysAway('en', days))).toEqual(['today', 'tomorrow', 'in 2 days', 'in 7 days'])
+  expect([0, 1, 2, 7].map(days => formatDaysAway('fil', days))).toEqual(['ngayong araw', 'bukas', 'sa 2 araw', 'sa 7 araw'])
+  expect(monthNames('fil')).toHaveLength(12)
+  expect(monthNames('fil')[0]).toBe('Enero')
+  expect(monthNames('fil')[11]).toBe('Disyembre')
 })
 
 test('pronouns change wording only and a nickname is inserted verbatim', () => {

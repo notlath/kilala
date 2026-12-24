@@ -10,6 +10,20 @@ async function expectAccessible(page: Page) {
     [document.documentElement, ...document.querySelectorAll('[role="dialog"]')]
       .map(element => element.scrollWidth - element.clientWidth))
   expect(Math.max(...overflow)).toBe(0)
+  const clipped = await page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth
+    const elements = [...document.querySelectorAll('button, label, [role="tab"], [role="radio"], h1, h2, h3')]
+    return elements
+      .filter(element => {
+        const rect = element.getBoundingClientRect()
+        if (rect.width === 0 || rect.height === 0) return false
+        const style = getComputedStyle(element)
+        const clips = style.overflowX === 'hidden' || style.overflowX === 'clip'
+        return rect.right > viewport + 1 || (clips && element.scrollWidth > element.clientWidth + 1)
+      })
+      .map(element => element.textContent?.trim() ?? element.tagName)
+  })
+  expect(clipped).toEqual([])
 }
 
 for (const width of [320, 1280]) {
@@ -19,6 +33,8 @@ for (const width of [320, 1280]) {
       await page.setViewportSize({ width, height: 720 })
       await page.goto('/')
       await page.getByRole('radio', { name: language }).click()
+      await expect(page.locator('html')).toHaveAttribute('lang', language === 'Taglish' ? 'fil' : 'en')
+      await expect(page).toHaveTitle(language === 'Taglish' ? 'Kilala — Mas kilalanin ang partner mo' : 'Kilala — Get to know your partner')
       await expectAccessible(page)
       await page.getByRole('main').getByRole('button').click()
       await page.getByRole('textbox').fill('Maximiliana-Bernadette-Consolacion')
@@ -35,6 +51,7 @@ for (const width of [320, 1280]) {
       }
       await page.getByRole('tabpanel').getByRole('button').click()
       await page.getByRole('checkbox').nth(3).check()
+      await page.getByRole('textbox').last().fill('Napakahabang-tala-para-sa-320px-screen-checking-na-walang-putol-at-komportable-basahin')
       await page.getByRole('radio').last().check()
       await page.getByRole('dialog').locator('[type=submit]').click()
       await expect(page.getByRole('status')).not.toBeEmpty()

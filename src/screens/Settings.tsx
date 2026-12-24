@@ -30,7 +30,7 @@ export default function Settings({ partner, onPartnerSaved, restart, ...language
         <p>{t('privacy.loss')}</p>
       </>}
       <p>{t('privacy.processing')}</p>
-      <DeleteData t={t} profileId={partner.id} restart={restart}/>
+      <DeleteData t={t} locale={language.locale} profileId={partner.id} restart={restart}/>
     </DialogContent>
   </Dialog>
 }

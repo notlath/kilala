@@ -24,7 +24,7 @@ const fil: Record<keyof typeof en, string> = {
   'recovery.warning': 'Sa temporary session, mawawala ang mga pagbabago kapag ni-reload o isinara mo ang tab na ito.',
   'recovery.active': 'Temporary session ito. Mawawala ang mga pagbabago kapag ni-reload o isinara mo ang tab.',
   'recovery.use': 'Gamitin sa tab na ito',
-  'recovery.compare': 'Ihambing ang mga sagot',
+  'recovery.compare': 'Ikumpara ang mga sagot',
   'recovery.stored': 'Nasa device na ito',
   'recovery.draft': 'Draft mo',
   'recovery.keep': 'Panatilihin ang naka-save na sagot',

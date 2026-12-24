@@ -45,7 +45,7 @@ const fil: Record<keyof typeof en, string> = {
   'support.noAdvice.body': 'Huwag munang magbigay ng solusyon maliban kung humingi si {nickname}.',
   'support.quietSignals.title': 'Mag-check in nang marahan kapag may senyales ng stress',
   'support.quietSignals.body': 'Kapag napansin mo ang “{sign}”, kumustahin nang marahan si {nickname}. Maaaring hindi siya karaniwang humihingi ng tulong.',
-  'support.load.title': 'Akuin ang isang praktikal na gawain ngayong linggo',
+  'support.load.title': 'Akuin ang isang praktikal na gawain ni {nickname} ngayong linggo',
   'support.load.body': 'Maaaring mabigat ang pinagdadaanan ni {nickname} ngayon. Tanungin kung aling praktikal na gawain ang pinakamakakatulong ngayong linggo.',
   'support.default.title': 'Pangkalahatang gabay kapag hindi ka tiyak',
   'support.default.body': 'Makinig muna. Saka magtanong: “Gusto mo bang makinig ako, tumulong, o bigyan ka muna ng space?”',

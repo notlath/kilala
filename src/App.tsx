@@ -6,7 +6,7 @@ import Icon from './components/Icon'
 import { findQuestion, type QuestionId, type Role } from './catalog'
 import { needsAsking } from './catalog/validate'
 import type { DiscoverView } from './screens/ScreenProps'
-import type { MessageKey } from './i18n'
+import { createTranslator, type Locale, type MessageKey } from './i18n'
 import { Session, useGuestSession, useWorkspaceReset } from './session'
 import { createLazyScreen } from './components/LazyScreen'
 import Settings from './screens/Settings'
@@ -21,17 +21,38 @@ const destinations = ['today', 'discover', 'insights'] as const
 
 export default function App() {
   const { reset, restart } = useWorkspaceReset()
-  return <Workspace key={reset.key} message={reset.message} restart={restart}/>
+  return <Workspace key={reset.key} message={reset.message} messageLocale={reset.locale} restart={restart}/>
 }
 
-function Workspace({ message, restart }: { message: string; restart: (message: string) => void }) {
+function Workspace({
+  message,
+  messageLocale,
+  restart,
+}: {
+  message: MessageKey | null
+  messageLocale: Locale | null
+  restart: (message: MessageKey | null, locale?: Locale | null) => void
+}) {
   const { status, guest, setGuest, resume, setResume, language, session, retry } = useGuestSession()
   const { t } = language
   const [onboarded, setOnboarded] = useState(false)
   const [tab, setTab] = useState<(typeof destinations)[number]>('today')
   const [discovering, setDiscovering] = useState<DiscoverView>('partner')
   const [notice, setNotice] = useState<{ id: number; message: MessageKey; saved?: QuestionId } | null>(null)
-  const [announcement, setAnnouncement] = useState(message)
+  const [announcement, setAnnouncement] = useState<{ key: MessageKey; locale: Locale | null } | null>(
+    message ? { key: message, locale: messageLocale } : null,
+  )
+  const announcementText = announcement
+    ? (announcement.locale ? createTranslator(announcement.locale)(announcement.key) : t(announcement.key))
+    : ''
+  const welcomeLanguage = {
+    ...language,
+    onLocaleChange: (next: Locale) => {
+      // Once the guest picks a language on Welcome, translate the post-delete notice into that language too.
+      setAnnouncement(current => current && { key: current.key, locale: null })
+      return language.onLocaleChange(next)
+    },
+  }
   const main = useRef<HTMLElement>(null)
   // A change can remove the suggestion that held the open editor, which leaves focus nowhere.
   useEffect(() => { if (notice && document.activeElement === document.body) main.current?.focus() }, [notice])
@@ -44,15 +65,15 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
   if (status !== 'ready' || !guest) return <Session value={session}>
     <header><div className="wrap bar">{brand}</div></header>
     <main className="wrap" tabIndex={-1} ref={main}>
-      <p className="saved" role="status">{status !== 'loading' && announcement}</p>
+      <p className="saved" role="status">{status !== 'loading' && announcementText}</p>
       <StorageNotice t={t}/>
       {status === 'loading' && <p>{t('shell.loading')}</p>}
       {status === 'failed' && <>
         <p role="alert" className="failure">{t('shell.loadFailed')}</p>
         <Recovery t={t} retry={retry} loading/>
       </>}
-      {status === 'ready' && <Welcome {...language} onCreated={created => {
-        setAnnouncement('')
+      {status === 'ready' && <Welcome {...welcomeLanguage} onCreated={created => {
+        setAnnouncement(null)
         setGuest(created)
         setOnboarded(true)
       }}/>}
@@ -60,7 +81,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
   </Session>
 
   const announce = (message: MessageKey, saved?: QuestionId) => {
-    setAnnouncement('')
+    setAnnouncement(null)
     setNotice(current => ({ id: (current?.id ?? 0) + 1, message, saved }))
   }
   const screenFor = (role: Role) => {
@@ -111,7 +132,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
     if (!value) return
     setTab(value)
     setOnboarded(false)
-    setAnnouncement('')
+    setAnnouncement(null)
     setNotice(null)
   }}>
     <header><div className="wrap bar">
@@ -127,7 +148,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
     <main className="wrap" tabIndex={-1} ref={main}>
       <StorageNotice t={t}/>
       <p role="status" className="saved">
-        {announcement}
+        {announcementText}
         {session.temporary ? t('recovery.active') : notice && <span key={notice.id}>{t(notice.message)}</span>}
       </p>
       {answer && guest.flags.includes(saved.id) && !needsAsking(saved, answer.source) && <AskControl {...screen} question={saved} remove/>}
@@ -138,7 +159,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
       }}
         resume={discovering === 'us' ? null : resume[role]} onResume={next => {
         setResume({ ...resume, [role]: next })
-        setAnnouncement('')
+        setAnnouncement(null)
         setNotice(null)
         // Losing the position is harmless: the section still opens at its first unanswered question.
         if (!session.temporary) saveResume(next, guest.partner.id, role)

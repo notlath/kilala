@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { QuestionId, Role } from './catalog'
-import { createTranslator, type Locale } from './i18n'
+import { createTranslator, type Locale, type MessageKey } from './i18n'
 import { loadGuest, saveLocale, workspaceExists, type Guest } from './store'
 import { changes, databaseEvents } from './store/database'
 
@@ -95,7 +95,10 @@ export function useGuestSession() {
     })
     return () => controller.abort()
   }, [editing, refresh, temporary, localeFailed])
-  useEffect(() => { document.documentElement.lang = locale }, [locale])
+  useEffect(() => {
+    document.documentElement.lang = locale
+    document.title = t('shell.title')
+  }, [locale, t])
 
   const session = { temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
   const language = {
@@ -111,10 +114,15 @@ export function useGuestSession() {
 
 // Remount the whole workspace so delayed callbacks can only update an unmounted tree.
 export function useWorkspaceReset() {
-  const [reset, setReset] = useState({ key: 0, message: '' })
-  const restart = (message: string) => setReset(previous => ({ key: previous.key + 1, message }))
+  const [reset, setReset] = useState<{ key: number; message: MessageKey | null; locale: Locale | null }>({
+    key: 0,
+    message: null,
+    locale: null,
+  })
+  const restart = (message: MessageKey | null, locale: Locale | null = null) =>
+    setReset(previous => ({ key: previous.key + 1, message, locale }))
   useEffect(() => {
-    const invalidate = () => restart('')
+    const invalidate = () => restart(null)
     const changed = (event: MessageEvent) => {
       if (event.data?.type === 'erased') invalidate()
     }
