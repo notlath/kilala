@@ -84,7 +84,7 @@ Priority: `P0` = the POC cannot be reviewed without it. `P1` = required for acce
 | F13 | Me, My Partner, Us | P1 | Optional self-assessment, partner profile and a joint view of shared preferences, differences and optional synastry. |
 | F14 | Relationship activities | P1 | Offer concrete exercises and conversation starters. Label astrology-inspired activities separately. |
 | F15 | Ask CMPTBL | P1 | Optional AI companion with Astrology, Relationship and Reflection modes. |
-| F16 | Personalized plans | P1 | Relationship mode can turn eligible suggestions into plans using authorized preferences and constraints. |
+| F16 | AI plans | P1 | A standalone action turns an eligible idea into a plan using approved details. Built-in date ideas first, gifts after dates pass the blind test. Ideas in the partner's own words keep the original suggestion. It does not need Ask CMPTBL. |
 | F17 | Conversation memory | P1 | Optional local history, selective deletion and control over which excerpts accompany an AI request. |
 | F18 | Relationship journal | P1 | Record moments, preferences, dates, gifts and disagreements. Offer optional AI reflection and manual profile updates. |
 | F19 | Recommendation feedback | P1 | Use ratings locally to improve the order of eligible ideas. |
@@ -99,19 +99,20 @@ Synastry covers emotional connection (Moon), communication (Mercury), love and a
 
 ### Delivery plan
 
-Start with a mobile-first progressive web app (PWA). Consider native Android and iOS apps after validation. Each phase should be usable independently. P0 work precedes P1 work within a phase. Phase 5 is outside POC acceptance.
+Start with a mobile-first progressive web app (PWA). Consider native Android and iOS apps after validation. Each phase should be usable independently. The table is in delivery order. AI plans ship before astrology, as decided on 24 December 2026, and phase numbers stay the same so existing references still work. P0 work precedes P1 work within a phase. Phase 5 is outside POC acceptance.
 
 | Phase | Scope | Usable result |
 |---|---|---|
 | 1. Foundation | F1–F8, F13, F21 | A guest can answer questions, compare preferences and get an explained suggestion in English or Taglish. |
+| 3a. AI plans | F16, date ideas first | Turn an eligible idea into an AI plan. Declining leaves the original suggestion usable. |
 | 2. Astrology | F9–F11, F14 | Explore charts and synastry locally, then add a reflection prompt to the ask-list or try an activity. |
-| 3. Intelligence | F12, F15–F17 | Opt into AI readings, follow-ups, memory and personalized plans. Declining leaves earlier phases usable. |
+| 3b. Intelligence | F12, F15, F17 | Opt into AI readings, follow-ups and memory. Declining leaves earlier phases usable. |
 | 4. Continuity | F18–F20 | Journal, rate suggestions and prepare for milestones with optional reminders. |
 | 5. Growth | Optional accounts, sync, export, subscriptions and partner connections | Continue as a guest or create an account for cross-device use. Each partner controls which answers to share. Journals remain private. |
 
 ### Freemium plan for phase 5
 
-Free access includes the questionnaire, natal chart, basic recommendations, journal, milestones and limited AI usage. Premium adds advanced AI interpretations, detailed synastry reports, personalized AI plans and higher conversation allowances. Pricing and limits remain open pending local testing and cost measurement. See [competitive review](COMPETITIVE_RESEARCH.md).
+Free access includes the questionnaire, natal chart, basic recommendations, journal, milestones and limited AI usage. A small AI plan allowance stays free. Premium adds advanced AI interpretations, detailed synastry reports, more AI plans and higher conversation allowances. Pricing and limits remain open pending local testing and cost measurement. See [competitive review](COMPETITIVE_RESEARCH.md).
 
 ### Out of scope for the POC
 
@@ -191,13 +192,23 @@ Choose a mode before sending a question. Astrology follows J7. Relationship uses
 ### J10 — Prepare for an occasion and learn from it
 
 1. Save an occasion and optionally choose a reminder date. Allow edits and cancellation. Show upcoming occasions locally even without AI.
-2. Pick an eligible suggestion. In Relationship mode, optionally request a plan using approved details. Preserve the rule explanation and constraints. If validation fails, show the original suggestion.
+2. Pick an eligible suggestion. Optionally request an AI plan using approved details. Preserve the rule explanation and constraints. If validation fails, show the original suggestion.
 3. Afterward, optionally rate the idea or write a private journal entry. A rating affects local ordering only. A journal reflection requires explicit permission to send selected text.
 4. To save a newly discovered preference, review the proposed answer, choose its source and confirm the change. A journal entry alone never changes the profile.
 
 ### J11 — Control conversation memory
 
 Keeping history on this device is optional. Before reuse, let the user review and select relevant excerpts from the same mode. Saving a conversation grants no permission to transmit it. Deleting an exchange removes its dependent summaries and cached context. Apply delete-all to history, journals, ratings, milestones and reminders.
+
+### J12 — Request an AI plan
+
+1. The user turns on AI plans in Settings. It is off by default.
+2. On an eligible built-in date idea, the user asks for an AI plan. The application shows the provider and the exact details to be sent. The user can untick details, then chooses "Send" or "Keep original suggestion". Every request needs its own approval, including a regeneration.
+3. Kilala checks the result before showing it. If it fails, is late, over the limit or offline, the original suggestion stays and the user can try again. Nothing is resent automatically.
+4. A plan has a short introduction, three to five timed steps, what to prepare, one personal touch and a simple backup. It keeps the idea's ID, reasons, sources and warnings, and says "Written by AI. Check the details." If any boundary is saved, it also says that boundaries were not shared and asks the user to check the plan against them.
+5. The plan is saved on the device, one for each idea, and opens offline. A regeneration replaces it only after passing every check. Plans cannot be edited in the first version. In a temporary session the plan ends with the tab.
+6. If a preference used by the plan changes, the plan is marked as out of date. If an answer change makes the idea ineligible, or a food restriction, dislike, boundary or uncomfortable topic changes, the plan is deleted with an explanation. A budget or time filter only hides it. A plan keeps its language after a language switch, with an offer to make a new one.
+7. Turning AI plans off cancels a pending request and stops new ones. Saved plans stay until the user deletes them. Details already sent cannot be recalled.
 
 ## 8. Measurable acceptance criteria
 
@@ -230,7 +241,11 @@ Keeping history on this device is optional. Before reuse, let the user review an
 | AC25 | Removing one person’s chart inputs clears dependent data while preserving the other chart and questionnaire. | Inspect local storage after deletion and reload. |
 | AC26 | Switching away from Astrology excludes chart context from outgoing requests. | Inspect payloads after a chart discussion in each mode. |
 | AC27 | Dashboard progress reflects answered questions only. | Verify that opening readings or completing activities never increments coverage. |
-| AC28 | AI plans preserve eligibility, budget, timing, exclusions and source explanations. | Reject an over-budget plan and show the original suggestion. |
+| AC28 | AI plans preserve eligibility, budget, timing, exclusions and source explanations. | Reject a plan that runs past the idea's time, states a price or breaks an exclusion, and show the original suggestion. |
+| AC34 | An AI plan request contains only what [ADR 0003](docs/adr/0003-limit-what-ai-plans-send.md) allows and what the review screen showed. | Compare the request with the screen. Seed a nickname, note, guess, observation, boundary and stress answer and verify that none is sent. |
+| AC35 | A food idea gets no AI plan when a saved restriction is withheld or not recognized. | Test both cases, in English and Taglish. |
+| AC36 | Each guest gets at most three AI plans a day and the application makes at most 100 attempts a day. | Send concurrent requests at both limits. Failed attempts count only toward the application limit. |
+| AC37 | "Delete all data" removes saved AI plans and the AI setting, and a late reply cannot restore them. | Delete during a pending request and inspect storage. |
 | AC29 | Only approved conversation and journal excerpts reach AI. Deleted context cannot reappear. | Inspect requests with memory off, after selection and after deletion. |
 | AC30 | Journal reflections leave answers unchanged until explicit review and save. | Cancel a proposed update, then confirm one with its source. |
 | AC31 | Feedback affects ordering locally without changing eligibility. | Rate, change and clear a rating. Verify no network call or profile edit. |
@@ -286,8 +301,11 @@ These assumptions do not block progress. Correct them during review if they are 
 | O2 | Check the correction or retraction status of Gino and Flynn 2011. | Project owner |
 | O3 | Legal question: Is the application provider a personal information controller under RA 10173 when data stays in the browser? This needs legal advice before any cloud feature. | Project owner |
 | O4 | The effect of the source labels on user behavior is a product hypothesis. It needs a usability test. | Later phase |
-| O5 | Review partner permission, provider retention, deletion and request logging for optional AI processing of chart and questionnaire data. | Project owner |
+| O5 | Review partner permission, provider retention, deletion and request logging for optional AI processing of chart and questionnaire data. The owner has decided that partner facts may be sent, within [ADR 0003](docs/adr/0003-limit-what-ai-plans-send.md). The rest stays open and blocks real partner data, not tests with made-up profiles. | Project owner |
 | O6 | Choose the high-latitude house fallback. | Project owner |
+| O7 | Get legal advice for AI plans on RA 10173, partner permission, food restrictions that can reveal health or religion, and processing outside the Philippines. Blocks real guests only. | Project owner |
+| O8 | Choose and buy the permanent domain. Blocks real guests only. See [ADR 0002](docs/adr/0002-cloudflare-for-app-and-ai.md). | Project owner |
+| O9 | Recruit at least five people, including fluent Taglish speakers, for the AI plan blind test, and choose the model from its result. | Project owner |
 
 ## 12. Risks
 
