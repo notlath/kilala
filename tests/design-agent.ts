@@ -123,6 +123,19 @@ async function run() {
   )
   await waitFor('Continue: Food and dining')
   checkText('Discover Miks')
+
+  await act({ref: 'Whose answers?', action: 'setValue', args: ['Me']})
+  await waitFor('Start: Emotional needs')
+  checkText('About you')
+  await act({ref: 'Start: Emotional needs', action: 'press'})
+  await waitFor('Save answer')
+  if (visible().some(entry => entry.label === 'How do you know?')) throw Error('A self-report asked for a source')
+  await act(
+    {ref: 'Choose all that apply', action: 'setValue', args: [['Physical comfort']]},
+    {ref: 'Save answer', action: 'press'},
+  )
+  await waitFor('Next')
+  checkText('When you have a hard day, what helps you most?')
 }
 
 window.addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(() => {

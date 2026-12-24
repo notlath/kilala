@@ -66,14 +66,14 @@ async function migrate(transaction: IDBTransaction, steps: readonly Upgrade[]) {
   const validRevision = (revision: number) => Number.isSafeInteger(revision) && revision > 0
   const validSetting = (row: Setting) => {
     if (row.key === 'locale') return ['en', 'fil'].includes(row.value)
-    if (row.key === 'resume') return questions.some(question => question.id === row.value)
+    if (row.key === 'resume' || row.key === 'resume:self') return questions.some(question => question.id === row.value)
     return validRevision(row.value)
       && profiles.some(profile => questions.some(question => clearedKey(profile.id, question.id) === row.key))
   }
   const valid = workspaces.length === (profiles.length ? 1 : 0)
     && workspaces.every(row => validId(row.id) && validTime(row.createdAt))
     && profiles.every(row => validId(row.id) && ['partner', 'self'].includes(row.role)
-      && validId(row.nickname) && row.nickname.length <= nicknameLimit
+      && (row.role === 'self' || validId(row.nickname)) && row.nickname.length <= nicknameLimit
       && (row.pronouns === null || ['she', 'he', 'they'].includes(row.pronouns)))
     && settings.every(validSetting)
     && flags.every(row => profiles.some(profile => profile.id === row.profileId && profile.role === 'partner')

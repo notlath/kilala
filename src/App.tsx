@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import Recovery, { StorageNotice } from './components/Recovery'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import Icon from './components/Icon'
-import type { QuestionId } from './catalog'
+import type { QuestionId, Role } from './catalog'
 import type { MessageKey } from './i18n'
 import { Session, useGuestSession, useWorkspaceReset } from './session'
 import { createLazyScreen } from './components/LazyScreen'
 import Settings from './screens/Settings'
 import Today from './screens/Today'
 import Welcome from './screens/Welcome'
-import { saveResume, type Answer } from './store'
+import { saveResume, selfProfile, type Answer } from './store'
 import './App.css'
 
 const Discover = createLazyScreen(() => import('./screens/Discover'))
@@ -26,6 +26,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
   const { t } = language
   const [onboarded, setOnboarded] = useState(false)
   const [tab, setTab] = useState<(typeof destinations)[number]>('today')
+  const [discovering, setDiscovering] = useState<Role>('partner')
   const [notice, setNotice] = useState<{ id: number; message: MessageKey } | null>(null)
   const [announcement, setAnnouncement] = useState(message)
   const main = useRef<HTMLElement>(null)
@@ -59,29 +60,37 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
     setAnnouncement('')
     setNotice(current => ({ id: (current?.id ?? 0) + 1, message }))
   }
-  const show = (questionId: QuestionId, answer: Answer | null) => setGuest(current => {
-    if (!current) return current
-    const others = Object.fromEntries(Object.entries(current.answers).filter(([id]) => id !== questionId))
-    return { ...current, answers: answer ? { ...others, [questionId]: answer } : others }
-  })
-  const screen = {
-    t,
-    locale: language.locale,
-    guest,
-    onSaved: (answer: Answer) => {
-      show(answer.questionId, answer)
-      announce('answer.saved')
-    },
-    onCleared: (questionId: QuestionId) => {
-      show(questionId, null)
-      announce('answer.cleared')
-    },
-    onKept: show,
-    onShowInsights: () => {
-      setOnboarded(false)
-      setTab('insights')
-    },
+  const screenFor = (role: Role) => {
+    const owned = role === 'self' ? 'self' : 'answers'
+    const show = (questionId: QuestionId, answer: Answer | null) => setGuest(current => {
+      if (!current) return current
+      const others = Object.fromEntries(Object.entries(current[owned]).filter(([id]) => id !== questionId))
+      return { ...current, [owned]: answer ? { ...others, [questionId]: answer } : others }
+    })
+    return {
+      t,
+      locale: language.locale,
+      guest,
+      subject: role === 'self' ? selfProfile(guest.partner.id) : guest.partner,
+      answers: guest[owned],
+      onSaved: (answer: Answer) => {
+        show(answer.questionId, answer)
+        announce('answer.saved')
+      },
+      onCleared: (questionId: QuestionId) => {
+        show(questionId, null)
+        announce('answer.cleared')
+      },
+      onKept: show,
+      onShowInsights: () => {
+        // A self-report never changes Insights.
+        if (role === 'self') return
+        setOnboarded(false)
+        setTab('insights')
+      },
+    }
   }
+  const screen = screenFor('partner')
   return <Session value={session}><Tabs value={tab} onValueChange={value => {
     if (!value) return
     setTab(value)
@@ -106,12 +115,12 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
         {session.temporary ? t('recovery.active') : notice && <span key={notice.id}>{t(notice.message)}</span>}
       </p>
       <TabsPanel value="today"><Today {...screen} editorOpen={onboarded}/></TabsPanel>
-      <TabsPanel value="discover"><Discover {...screen} resume={resume} onResume={next => {
-        setResume(next)
+      <TabsPanel value="discover"><Discover {...screenFor(discovering)} onSubject={setDiscovering} resume={resume[discovering]} onResume={next => {
+        setResume({ ...resume, [discovering]: next })
         setAnnouncement('')
         setNotice(null)
         // Losing the position is harmless: the section still opens at its first unanswered question.
-        if (!session.temporary) saveResume(next, guest.partner.id)
+        if (!session.temporary) saveResume(next, guest.partner.id, discovering)
       }}/></TabsPanel>
       <TabsPanel value="insights"><Insights {...screen}/></TabsPanel>
     </main>

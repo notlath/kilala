@@ -83,9 +83,9 @@ test('a version change closes the old connection and tells the guest to reopen',
 })
 
 for (const damaged of [false, true]) {
-  test(`an upgrade ${damaged ? 'rejects a damaged cleared marker' : 'keeps every answer type, the resume position and cleared markers'}`, async ({ page }) => {
+  test(`an upgrade ${damaged ? 'rejects a damaged cleared marker' : 'keeps every answer type, self-reports, both resume positions and cleared markers'}`, async ({ page }) => {
     const outcome = await page.evaluate(async damaged => {
-      const { clearAnswer, loadGuest, saveAnswer, saveResume } = await import('/src/store/index.ts')
+      const { clearAnswer, loadGuest, saveAnswer, saveResume, selfProfile } = await import('/src/store/index.ts')
       const { openDatabase, request, upgrades } = await import('/src/store/database.ts')
       const { findQuestion } = await import('/src/catalog/index.ts')
       const loaded = await loadGuest()
@@ -95,9 +95,11 @@ for (const damaged of [false, true]) {
         await saveAnswer(partner, findQuestion('need.asksForSupport'), { value: { type: 'single', option: null, custom: 'Sends a song' }, source: 'guess', note: '' }, 0),
         await saveAnswer(partner, findQuestion('gift.wishes'), { value: { type: 'list', entries: ['Film camera'] }, source: 'confirmed', note: '' }, 0),
         await saveAnswer(partner, findQuestion('date.birthday'), { value: { type: 'date', month: '2', day: '29', year: '' }, source: null, note: '' }, 0),
+        await saveAnswer(selfProfile(partner.id), findQuestion('need.underStress'), { value: { type: 'multi', options: ['comfort'] }, source: null, note: '' }, 0),
         await clearAnswer(partner, findQuestion('need.underStress'), 1),
       ]
       await saveResume('need.stressSigns', partner.id)
+      await saveResume('food.favorites', partner.id, 'self')
       const db = await openDatabase()
       if (damaged) await request(db.transaction('settings', 'readwrite').objectStore('settings')
         .put({ key: `cleared:${partner.id}:need.underStress`, value: -1 }))
@@ -111,6 +113,6 @@ for (const damaged of [false, true]) {
       }, () => 'rejected')
     }, damaged)
     expect(outcome).toEqual(damaged ? 'rejected'
-      : { statuses: ['committed', 'committed', 'committed', 'committed'], answers: 3, settings: 2 })
+      : { statuses: Array(5).fill('committed'), answers: 4, settings: 3 })
   })
 }

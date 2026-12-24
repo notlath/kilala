@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
-import { findQuestion, questions, type QuestionId } from '../catalog'
+import { findQuestion, type Question, type QuestionId } from '../catalog'
 import type { AnswerDraft } from '../catalog/validate'
 import type { ScreenProps } from '../screens/ScreenProps'
 import AnswerForm from './AnswerForm'
 
 type SectionFlowProps = ScreenProps & {
   questionId: QuestionId
+  // Every question this person is asked, in any section.
+  available: readonly Question[]
+  title: (question: Question) => string
   // False when the section reopens on its own, so focus stays on the tab the user pressed.
   focusQuestion: boolean
   // null means the end of the section was reached.
@@ -15,12 +18,12 @@ type SectionFlowProps = ScreenProps & {
 }
 
 export default function SectionFlow({
-  t, locale, guest, questionId, focusQuestion, onSaved, onCleared, onKept, onMove, onClose,
+  t, locale, subject, answers, questionId, available, title, focusQuestion, onSaved, onCleared, onKept, onMove, onClose,
 }: SectionFlowProps) {
   const [drafts, setDrafts] = useState<Partial<Record<QuestionId, AnswerDraft>>>({})
   const heading = useRef<HTMLHeadingElement>(null)
   const question = findQuestion(questionId)
-  const steps = questions.filter(({ section }) => section === question.section)
+  const steps = available.filter(({ section }) => section === question.section)
   const index = steps.findIndex(({ id }) => id === questionId)
   useEffect(() => { if (focusQuestion) heading.current?.focus() }, [focusQuestion, questionId])
 
@@ -31,9 +34,9 @@ export default function SectionFlow({
   return <section className="detail">
     <Button className="edit" onClick={onClose}>{t('flow.sections')}</Button>
     <p>{t(`section.${question.section}`)} · {t('flow.position', { current: index + 1, total: steps.length })}</p>
-    <h2 ref={heading} tabIndex={-1}>{t(question.title)}</h2>
-    <AnswerForm key={questionId} t={t} locale={locale} subject={guest.partner} question={question}
-      answer={guest.answers[questionId]} unsaved={drafts[questionId]} last={index === steps.length - 1}
+    <h2 ref={heading} tabIndex={-1}>{title(question)}</h2>
+    <AnswerForm key={questionId} t={t} locale={locale} subject={subject} question={question}
+      answer={answers[questionId]} unsaved={drafts[questionId]} last={index === steps.length - 1}
       onSaved={onSaved}
       onCleared={() => { onCleared(questionId); heading.current?.focus() }}
       onKeep={current => { onKept(questionId, current); heading.current?.focus() }}

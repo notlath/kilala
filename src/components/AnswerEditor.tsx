@@ -7,13 +7,14 @@ import Icon from './Icon'
 
 type AnswerEditorProps = ScreenProps & {
   question: Question
+  title?: string
   className: string
   children: ReactNode
   defaultOpen?: boolean
 }
 
 export default function AnswerEditor({
-  t, locale, guest, onSaved, onCleared, onShowInsights, question, className, children, defaultOpen = false,
+  t, locale, subject, answers, onSaved, onCleared, onShowInsights, question, title = t(question.title), className, children, defaultOpen = false,
 }: AnswerEditorProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [changed, setChanged] = useState(false)
@@ -23,8 +24,8 @@ export default function AnswerEditor({
     {/* Saving or clearing can remove the trigger, so focus goes to the updated screen instead. */}
     <DialogContent className="sheet" finalFocus={changed ? 'main' : 'trigger'}>
       <DialogClose className="close" aria-label={t('answer.close')}><Icon name="close"/></DialogClose>
-      <DialogTitle>{t(question.title)}</DialogTitle>
-      {open && <AnswerForm t={t} locale={locale} subject={guest.partner} question={question} answer={guest.answers[question.id]}
+      <DialogTitle>{title}</DialogTitle>
+      {open && <AnswerForm t={t} locale={locale} subject={subject} question={question} answer={answers[question.id]}
         onCancel={() => setOpen(false)}
         onKeep={() => setOpen(false)}
         onCleared={() => { setChanged(true); setOpen(false); onCleared(question.id) }}
