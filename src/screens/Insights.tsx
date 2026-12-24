@@ -2,9 +2,10 @@ import { useState } from 'react'
 import AnswerEditor from '../components/AnswerEditor'
 import AnswerPrompt from '../components/AnswerPrompt'
 import AnswerSummary from '../components/AnswerSummary'
+import PlanIdeas from '../components/PlanIdeas'
 import { findQuestion, questions } from '../catalog'
 import { createTranslator } from '../i18n'
-import { insightsMessages, recommend, supportDefault, supportReferral, type Recommendation } from '../recommend'
+import { giftOccasion, insightsMessages, recommend, supportDefault, supportReferral, type Recommendation } from '../recommend'
 import type { ScreenProps } from './ScreenProps'
 
 const matchedCategories = ['communication', 'support'] as const
@@ -14,7 +15,7 @@ export default function Insights(screen: ScreenProps) {
   const t = createTranslator(locale, guest.partner, insightsMessages)
   const [referenceDate] = useState(() => Date.now())
   const profile = { answers: guest.answers, flags: guest.flags }
-  const suggestions = recommend(profile, { referenceDate })
+  const suggestions = recommend(profile, { referenceDate, ...guest.filters })
   const unmatched = suggestions.every(item => !item.because.length)
   const genericSupport = supportDefault(profile)
 
@@ -46,9 +47,13 @@ export default function Insights(screen: ScreenProps) {
     </footer>
   </div>
 
+  const occasion = giftOccasion(profile, referenceDate)
+  const plan = <PlanIdeas {...screen} referenceDate={referenceDate} suggestions={suggestions} occasion={occasion} renderCard={renderCard}/>
+
   return <>
     <h1>{t('insights.title')}</h1>
     <p>{t(unmatched ? 'insights.empty' : 'insights.intro')}</p>
+    {occasion && plan}
     {unmatched ? <>
       <section className="category">
         <h2>{t('insights.category.discovery')}</h2>
@@ -70,5 +75,6 @@ export default function Insights(screen: ScreenProps) {
         </section>
       })}
     </>}
+    {!occasion && plan}
   </>
 }

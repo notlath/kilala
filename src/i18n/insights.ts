@@ -5,6 +5,8 @@ const en = {
   'insights.because': 'Because',
   'insights.category.communication': 'Communication tips',
   'insights.category.support': 'Emotional support',
+  'insights.category.dates': 'Date ideas',
+  'insights.category.gifts': 'Gift suggestions',
   'insights.category.discovery': 'Questions to start with',
 }
 
@@ -15,6 +17,8 @@ const fil: Record<keyof typeof en, string> = {
   'insights.because': 'Dahil sa sagot mo',
   'insights.category.communication': 'Mga gabay sa komunikasyon',
   'insights.category.support': 'Emosyonal na suporta',
+  'insights.category.dates': 'Mga date idea',
+  'insights.category.gifts': 'Mga mungkahing regalo',
   'insights.category.discovery': 'Mga panimulang tanong',
 }
 

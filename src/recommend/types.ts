@@ -1,12 +1,14 @@
 import type { AnswerValue, QuestionId, Source } from '../catalog'
 import type { MessageKey } from '../i18n'
 import type { AnswerMap } from '../store/records'
+import type { BudgetBand, TimeBand } from './catalog/types'
 import type { InsightsMessageKey } from './messages'
 
 // Flags are questions the guest wants to ask. They say nothing about the partner.
 export type RecommendationProfile = { answers: AnswerMap; flags: readonly QuestionId[] }
-export type RecommendationContext = { referenceDate: number }
-export type RecommendationCategory = 'communication' | 'support' | 'discovery'
+// Budget is a ceiling and time is what is available. Left out, neither filters anything.
+export type RecommendationContext = { referenceDate: number; budget?: BudgetBand | null; time?: TimeBand | null }
+export type RecommendationCategory = 'communication' | 'support' | 'dates' | 'gifts' | 'discovery'
 
 export type Reason = {
   questionId: QuestionId

@@ -124,6 +124,18 @@ async function run() {
   await waitFor('Continue: Food and dining')
   checkText('Discover Miks')
 
+  await act({ref: 'Main navigation', action: 'setValue', args: ['Insights']})
+  await waitFor('Budget for this plan')
+  checkNames('Budget for this plan', 'Time you have')
+  await act({ref: 'Budget for this plan', action: 'setValue', args: ['Free']})
+  await waitFor('Show any budget')
+  checkText('these removed all of them')
+  await act({ref: 'Show any budget', action: 'press'})
+  await act({ref: 'Main navigation', action: 'setValue', args: ['Discover']})
+  await waitFor('All sections')
+  await act({ref: 'All sections', action: 'press'})
+  await waitFor('Whose answers?')
+
   await act({ref: 'Whose answers?', action: 'setValue', args: ['Me']})
   await waitFor('Start: Emotional needs')
   checkText('About you')

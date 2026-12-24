@@ -121,9 +121,33 @@ test('the resume position is stored apart from answers and can be removed', asyn
   expect(positions).toEqual([null, 'need.stressSigns', null])
 })
 
+test('budget and time are stored for the partner profile, and an unknown band loads as unset', async ({ page }) => {
+  const outcome = await page.evaluate(async () => {
+    const { createGuest, loadGuest, saveFilters } = await import('/src/store/index.ts')
+    const { request, transact } = await import('/src/store/database.ts')
+    const created = await createGuest({ nickname: 'Mika', pronouns: null })
+    if (created.status !== 'committed') throw Error(created.status)
+    const partnerId = created.guest.partner.id
+    const read = async () => {
+      const loaded = await loadGuest()
+      return loaded.status === 'loaded' && loaded.guest?.filters
+    }
+    const before = await read()
+    await saveFilters({ budget: 'upTo500', time: 'halfDay' }, partnerId, true)
+    const temporary = await read()
+    await saveFilters({ budget: 'upTo500', time: 'halfDay' }, partnerId)
+    const saved = await read()
+    await transact(['settings'], 'readwrite', transaction => request(transaction.objectStore('settings')
+      .put({ key: `filters:${partnerId}`, value: { budget: 'priceless', time: null } })))
+    return { before, temporary, saved, damaged: await read() }
+  })
+  const unset = { budget: null, time: null }
+  expect(outcome).toEqual({ before: unset, temporary: unset, saved: { budget: 'upTo500', time: 'halfDay' }, damaged: unset })
+})
+
 test('every write for an erased profile is refused and leaves storage empty', async ({ page }) => {
   const outcome = await page.evaluate(async () => {
-    const { clearAnswer, createGuest, loadGuest, saveAnswer, saveFlag, saveLocale, saveResume } = await import('/src/store/index.ts')
+    const { clearAnswer, createGuest, loadGuest, saveAnswer, saveFilters, saveFlag, saveLocale, saveResume } = await import('/src/store/index.ts')
     const { erase } = await import('/src/store/erase.ts')
     const { request, transact } = await import('/src/store/database.ts')
     const { findQuestion } = await import('/src/catalog/index.ts')
@@ -144,13 +168,14 @@ test('every write for an erased profile is refused and leaves storage empty', as
       saveLocale('fil', partner.id),
       saveFlag(partner, question.id, true),
       saveFlag(partner, question.id, false),
+      saveFilters({ budget: 'free', time: null }, partner.id),
     ])
     const settings = await transact(['settings'], 'readonly', transaction => request(transaction.objectStore('settings').count()))
     return { erased, late: late.map(result => result?.status), settings, loaded: await loadGuest() }
   })
   expect(outcome).toMatchObject({
     erased: 'deleted',
-    late: Array.from({ length: 8 }, () => 'storage-failure'),
+    late: Array.from({ length: 9 }, () => 'storage-failure'),
     settings: 0,
     loaded: { guest: null, locale: null, resume: null },
   })

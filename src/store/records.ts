@@ -1,6 +1,7 @@
 import type { QuestionId, Role } from '../catalog'
 import type { AnswerContent } from '../catalog/validate'
 import type { Locale, Pronouns } from '../i18n'
+import { budgetBands, timeBands, type BudgetBand, type TimeBand } from '../recommend/catalog/types'
 
 export const nicknameLimit = 60
 const selfSuffix = ':self'
@@ -23,7 +24,20 @@ export type LocaleSetting = { key: 'locale'; value: Locale }
 export type ResumeSetting = { key: 'resume'; value: QuestionId } | { key: 'resume:self'; value: QuestionId }
 // The last revision of a cleared answer. Its replacement counts on from here, so an older tab cannot match it.
 export type ClearedSetting = { key: `cleared:${string}`; value: number }
-export type Setting = LocaleSetting | ResumeSetting | ClearedSetting
+// What the guest can spend and how long they have. Null filters nothing.
+export type PlanFilters = { budget: BudgetBand | null; time: TimeBand | null }
+export type FiltersSetting = { key: `filters:${string}`; value: PlanFilters }
+export type Setting = LocaleSetting | ResumeSetting | ClearedSetting | FiltersSetting
+
+export const noFilters: PlanFilters = { budget: null, time: null }
+
+export function filtersKey(profileId: string): FiltersSetting['key'] {
+  return `filters:${profileId}`
+}
+
+export function validFilters(value: PlanFilters | null) {
+  return value !== null && [null, ...budgetBands].includes(value.budget) && [null, ...timeBands].includes(value.time)
+}
 
 export function clearedKey(profileId: string, questionId: QuestionId): ClearedSetting['key'] {
   return `cleared:${profileId}:${questionId}`
@@ -32,7 +46,7 @@ export function clearedKey(profileId: string, questionId: QuestionId): ClearedSe
 export type AnswerMap = Partial<Record<QuestionId, Answer>>
 // Flags are the partner questions on the ask-list, kept apart from answers.
 // answers are about the partner. Self-reports stay apart, so nothing that reads partner answers can include them.
-export type Guest = { partner: Profile; answers: AnswerMap; self: AnswerMap; flags: QuestionId[] }
+export type Guest = { partner: Profile; answers: AnswerMap; self: AnswerMap; flags: QuestionId[]; filters: PlanFilters }
 
 // Derived from the partner ID, so every tab names the same self profile before any of them has stored it.
 export function selfProfile(partnerId: string): Profile {

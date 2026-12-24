@@ -82,10 +82,10 @@ test('a version change closes the old connection and tells the guest to reopen',
   await expect(page.getByText(/Close this tab and reopen/)).toBeVisible()
 })
 
-for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'named date'] as const) {
-  test(`an upgrade ${damaged ? `rejects a damaged ${damaged}` : 'keeps every answer type, self-reports, flags, both resume positions and cleared markers'}`, async ({ page }) => {
+for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'named date', 'plan filter', 'plan filter owner'] as const) {
+  test(`an upgrade ${damaged ? `rejects a damaged ${damaged}` : 'keeps every answer type, self-reports, flags, plan filters, both resume positions and cleared markers'}`, async ({ page }) => {
     const outcome = await page.evaluate(async damaged => {
-      const { clearAnswer, loadGuest, saveAnswer, saveFlag, saveResume, selfProfile } = await import('/src/store/index.ts')
+      const { clearAnswer, loadGuest, saveAnswer, saveFilters, saveFlag, saveResume, selfProfile } = await import('/src/store/index.ts')
       const { openDatabase, request, upgrades } = await import('/src/store/database.ts')
       const { findQuestion } = await import('/src/catalog/index.ts')
       const loaded = await loadGuest()
@@ -99,6 +99,7 @@ for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'name
         await saveAnswer(selfProfile(partner.id), findQuestion('need.underStress'), { value: { type: 'multi', options: ['comfort'] }, source: null, note: '' }, 0),
         await clearAnswer(partner, findQuestion('need.underStress'), 1),
         await saveFlag(partner, 'need.underStress', true),
+        await saveFilters({ budget: 'free', time: 'fullDay' }, partner.id),
       ]
       await saveResume('need.stressSigns', partner.id)
       await saveResume('food.favorites', partner.id, 'self')
@@ -112,6 +113,8 @@ for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'name
       }
       if (damaged === 'cleared marker') await request(db.transaction('settings', 'readwrite').objectStore('settings')
         .put({ key: `cleared:${partner.id}:need.underStress`, value: -1 }))
+      if (damaged === 'plan filter' || damaged === 'plan filter owner') await request(db.transaction('settings', 'readwrite').objectStore('settings')
+        .put({ key: `filters:${damaged === 'plan filter' ? partner.id : 'someone-else'}`, value: { budget: damaged === 'plan filter' ? 'priceless' : 'free', time: null } }))
       db.close()
       return openDatabase([...upgrades, () => {}]).then(async upgraded => {
         const read = upgraded.transaction(['answers', 'askList', 'settings'])
@@ -123,6 +126,6 @@ for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'name
       }, () => 'rejected')
     }, damaged)
     expect(outcome).toEqual(damaged ? 'rejected'
-      : { statuses: Array(7).fill('committed'), answers: 5, settings: 3, flags: 1 })
+      : { statuses: Array(8).fill('committed'), answers: 5, settings: 4, flags: 1 })
   })
 }

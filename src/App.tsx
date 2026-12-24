@@ -12,7 +12,7 @@ import { createLazyScreen } from './components/LazyScreen'
 import Settings from './screens/Settings'
 import Today from './screens/Today'
 import Welcome from './screens/Welcome'
-import { saveResume, selfProfile, type Answer } from './store'
+import { saveResume, selfProfile, type Answer, type PlanFilters } from './store'
 import './App.css'
 
 const Discover = createLazyScreen(() => import('./screens/Discover'))
@@ -94,6 +94,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
         announce(flagged ? 'ask.added' : 'ask.removed')
       },
       onKept: show,
+      onFiltered: (filters: PlanFilters) => setGuest(current => current && { ...current, filters }),
       onShowInsights: () => {
         // A self-report never changes Insights.
         if (role === 'self') return

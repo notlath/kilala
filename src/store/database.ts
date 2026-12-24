@@ -1,6 +1,6 @@
 import { questions, sources } from '../catalog'
 import { draftFrom, validateDraft } from '../catalog/validate'
-import { clearedKey, nicknameLimit, type Answer, type AskListItem, type Profile, type Setting, type Workspace } from './records'
+import { clearedKey, filtersKey, nicknameLimit, validFilters, type Answer, type AskListItem, type Profile, type Setting, type Workspace } from './records'
 
 export const databaseEvents = new EventTarget()
 export const changes = openChannel()
@@ -67,6 +67,8 @@ async function migrate(transaction: IDBTransaction, steps: readonly Upgrade[]) {
   const validSetting = (row: Setting) => {
     if (row.key === 'locale') return ['en', 'fil'].includes(row.value)
     if (row.key === 'resume' || row.key === 'resume:self') return questions.some(question => question.id === row.value)
+    if (typeof row.value === 'object') return validFilters(row.value)
+      && profiles.some(profile => profile.role === 'partner' && filtersKey(profile.id) === row.key)
     return validRevision(row.value)
       && profiles.some(profile => questions.some(question => clearedKey(profile.id, question.id) === row.key))
   }
