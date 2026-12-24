@@ -8,6 +8,9 @@ import { sources, type Question, type Source } from '../catalog'
 import { noteLimit, type DraftIssue } from '../catalog/validate'
 import type { Translate } from '../i18n'
 import { saveAnswer, type Answer, type Profile } from '../store'
+import { useDraftSession } from '../session'
+import Recovery, { StorageNotice } from './Recovery'
+import Conflict from './Conflict'
 import './AnswerForm.css'
 
 type AnswerFormProps = {
@@ -27,13 +30,18 @@ export default function AnswerForm({ t, subject, question, answer, onSaved, onCa
   const [errors, setErrors] = useState<(DraftIssue | 'conflict' | 'storage-failure')[]>([])
   const invalid = (...issues: DraftIssue[]) => issues.some(issue => errors.includes(issue)) || undefined
 
-  const save = async () => {
+  const session = useDraftSession()
+  const [revision] = useState(answer?.revision ?? 0)
+  const [conflict, setConflict] = useState<Answer | null>()
+  const draft = { value: { type: question.type, options }, source, note }
+  const save = async (expected = revision, temporary = session.temporary) => {
     setSaving(true)
     setErrors([])
-    const value = { type: question.type, options }
-    const result = await saveAnswer(subject, question, { value, source, note }, answer?.revision ?? 0)
+    setConflict(undefined)
+    const result = await saveAnswer(subject, question, draft, expected, temporary)
     setSaving(false)
-    if (result.status === 'committed') return onSaved(result.answer)
+    if (result.status === 'committed' || result.status === 'temporary') return onSaved(result.answer)
+    if (result.status === 'conflict') setConflict(result.current)
     setErrors(result.status === 'invalid' ? result.issues : [result.status])
   }
 
@@ -42,7 +50,7 @@ export default function AnswerForm({ t, subject, question, answer, onSaved, onCa
       className="answer-form"
       onSubmit={event => {
         event.preventDefault()
-        if (!saving) save()
+        if (!saving && conflict === undefined) save()
       }}
     >
       <Field invalid={invalid('value-required', 'value-unknown')}>
@@ -84,10 +92,14 @@ export default function AnswerForm({ t, subject, question, answer, onSaved, onCa
       <div role="alert" className="answer-errors">
         {errors.map(error => <p key={error}>{t(`answer.error.${error}`)}</p>)}
       </div>
-      <div className="answer-actions">
+      <StorageNotice t={t}/>
+      {session.temporary && <p>{t('recovery.active')}</p>}
+      {errors.includes('storage-failure') ? <Recovery t={t} retry={() => save()} resume={() => save(revision, true)}/> :
+      conflict !== undefined ? <Conflict t={t} current={conflict} draft={{ ...draft, questionId: question.id }}
+        keep={onCancel} replace={() => save(conflict?.revision ?? 0)}/> : <div className="answer-actions">
         <Button type="button" onClick={onCancel}>{t('answer.cancel')}</Button>
-        <Button type="submit" disabled={saving} focusableWhenDisabled>{t('answer.save')}</Button>
-      </div>
+        <Button type="submit" disabled={saving} focusableWhenDisabled>{t(session.temporary ? 'recovery.use' : 'answer.save')}</Button>
+      </div>}
     </form>
   )
 }

@@ -2,15 +2,16 @@ import type { Question } from '../catalog'
 import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/validate'
 import type { Locale, Pronouns } from '../i18n'
 import { request, transact } from './database'
-import type { Answer, AnswerMap, Guest, LocaleSetting, Profile, Workspace } from './records'
+import { nicknameLimit, type Answer, type AnswerMap, type Guest, type LocaleSetting, type Profile, type Workspace } from './records'
 
 export type { Answer, Guest, Profile } from './records'
 
-export const nicknameLimit = 60
+export { nicknameLimit }
 
 type StorageFailure = { status: 'storage-failure'; error: unknown }
 export type SaveResult =
   | { status: 'committed'; answer: Answer }
+  | { status: 'temporary'; answer: Answer }
   | { status: 'invalid'; issues: DraftIssue[] }
   | { status: 'conflict'; current: Answer | null }
   | StorageFailure
@@ -30,13 +31,15 @@ export function loadGuest() {
 }
 
 // If another tab already created the guest, that guest is returned unchanged.
-export async function createGuest(draft: { nickname: string; pronouns: Pronouns | null }) {
+export async function createGuest(draft: { nickname: string; pronouns: Pronouns | null }, temporary = false) {
   const nickname = draft.nickname.trim()
   if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' as const }
+  const profile: Profile = { id: crypto.randomUUID(), role: 'partner', nickname, pronouns: draft.pronouns }
+  if (temporary) return { status: 'temporary' as const, guest: { partner: profile, answers: {} } }
   return transact(['workspace', 'profiles', 'answers'], 'readwrite', async transaction => {
     const existing = await findPartner(transaction)
     const workspace: Workspace = { id: crypto.randomUUID(), createdAt: Date.now() }
-    const partner: Profile = existing ?? { id: crypto.randomUUID(), role: 'partner', nickname, pronouns: draft.pronouns }
+    const partner = existing ?? profile
     if (!existing) {
       await request(transaction.objectStore('workspace').add(workspace))
       await request(transaction.objectStore('profiles').add(partner))
@@ -60,20 +63,22 @@ export async function saveAnswer(
   question: Question,
   draft: AnswerDraft,
   expectedRevision: number,
+  temporary = false,
 ): Promise<SaveResult> {
   const validation = validateDraft(question, subject.role, draft)
   if (!validation.valid) return { status: 'invalid', issues: validation.issues }
+  const answer: Answer = {
+    ...validation.content,
+    profileId: subject.id,
+    questionId: question.id,
+    revision: expectedRevision + 1,
+    updatedAt: Date.now(),
+  }
+  if (temporary) return { status: 'temporary', answer }
   return transact(['answers'], 'readwrite', async (transaction): Promise<SaveResult> => {
     const answers = transaction.objectStore('answers')
     const current: Answer | undefined = await request(answers.get([subject.id, question.id]))
     if ((current?.revision ?? 0) !== expectedRevision) return { status: 'conflict', current: current ?? null }
-    const answer: Answer = {
-      ...validation.content,
-      profileId: subject.id,
-      questionId: question.id,
-      revision: expectedRevision + 1,
-      updatedAt: Date.now(),
-    }
     await request(answers.put(answer))
     return { status: 'committed', answer }
   }).catch(storageFailure)

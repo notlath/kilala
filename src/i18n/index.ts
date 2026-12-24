@@ -2,6 +2,7 @@ import { answer } from './answer'
 import { discover } from './discover'
 import { insights } from './insights'
 import { needs } from './needs'
+import { recovery } from './recovery'
 import { settings } from './settings'
 import { shell } from './shell'
 import { starters } from './starters'
@@ -14,6 +15,7 @@ const en = {
   ...discover.en,
   ...insights.en,
   ...needs.en,
+  ...recovery.en,
   ...settings.en,
   ...shell.en,
   ...starters.en,
@@ -34,6 +36,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     ...discover.fil,
     ...insights.fil,
     ...needs.fil,
+    ...recovery.fil,
     ...settings.fil,
     ...shell.fil,
     ...starters.fil,

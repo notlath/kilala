@@ -1,6 +1,24 @@
+import { questions, sources } from '../catalog'
+import { validateDraft } from '../catalog/validate'
+import { nicknameLimit, type Answer, type AskListItem, type LocaleSetting, type Profile, type Workspace } from './records'
+
+export const databaseEvents = new EventTarget()
+export const changes = openChannel()
+
+function openChannel() {
+  try {
+    return new BroadcastChannel('kilala')
+  } catch {
+    // Storage restrictions can also deny channel access before the app renders.
+    return null
+  }
+}
+
 export type StoreName = 'workspace' | 'profiles' | 'answers' | 'askList' | 'settings'
 
-const upgrades: ((database: IDBDatabase) => void)[] = [
+type Upgrade = (database: IDBDatabase, transaction: IDBTransaction) => void | Promise<void>
+
+export const upgrades: readonly Upgrade[] = [
   database => {
     database.createObjectStore('workspace', { keyPath: 'id' })
     database.createObjectStore('profiles', { keyPath: 'id' }).createIndex('role', 'role', { unique: true })
@@ -10,14 +28,66 @@ const upgrades: ((database: IDBDatabase) => void)[] = [
   },
 ]
 
-function openDatabase() {
+export function openDatabase(steps = upgrades) {
   return new Promise<IDBDatabase>((resolve, reject) => {
-    const opening = indexedDB.open('kilala', upgrades.length)
-    opening.onupgradeneeded = event =>
-      upgrades.slice(event.oldVersion).forEach(upgrade => upgrade(opening.result))
-    opening.onsuccess = () => resolve(opening.result)
-    opening.onerror = () => reject(opening.error)
+    const opening = indexedDB.open('kilala', steps.length)
+    opening.onblocked = () => databaseEvents.dispatchEvent(new Event('blocked'))
+    opening.onupgradeneeded = event => {
+      const transaction = opening.transaction!
+      migrate(transaction, steps.slice(event.oldVersion)).catch(() => abort(transaction))
+    }
+    opening.onsuccess = () => {
+      const database = opening.result
+      database.onversionchange = () => {
+        database.close()
+        databaseEvents.dispatchEvent(new Event('versionchange'))
+      }
+      databaseEvents.dispatchEvent(new Event('settled'))
+      resolve(database)
+    }
+    opening.onerror = () => {
+      databaseEvents.dispatchEvent(new Event('settled'))
+      reject(opening.error)
+    }
   })
+}
+
+// Only await IndexedDB requests here so the versionchange transaction stays active.
+async function migrate(transaction: IDBTransaction, steps: readonly Upgrade[]) {
+  for (const step of steps) await step(transaction.db, transaction)
+
+  const read = <T>(name: StoreName): Promise<T[]> => request(transaction.objectStore(name).getAll())
+  const [workspaces, profiles, answers, flags, settings] = await Promise.all([
+    read<Workspace>('workspace'), read<Profile>('profiles'), read<Answer>('answers'),
+    read<AskListItem>('askList'), read<LocaleSetting>('settings'),
+  ])
+  const validTime = (time: number) => Number.isSafeInteger(time) && time >= 0
+  const validId = (id: string) => typeof id === 'string' && id.trim().length > 0
+  const valid = workspaces.length === (profiles.length ? 1 : 0)
+    && workspaces.every(row => validId(row.id) && validTime(row.createdAt))
+    && profiles.every(row => validId(row.id) && ['partner', 'self'].includes(row.role)
+      && validId(row.nickname) && row.nickname.length <= nicknameLimit
+      && (row.pronouns === null || ['she', 'he', 'they'].includes(row.pronouns)))
+    && settings.every(row => row.key === 'locale' && ['en', 'fil'].includes(row.value))
+    && flags.every(row => profiles.some(profile => profile.id === row.profileId && profile.role === 'partner')
+      && questions.some(question => question.id === row.questionId))
+    && answers.every(row => {
+      const profile = profiles.find(item => item.id === row.profileId)
+      const question = questions.find(item => item.id === row.questionId)
+      return profile && question && Number.isSafeInteger(row.revision) && row.revision > 0
+        && validTime(row.updatedAt) && row.value.type === question.type
+        && (row.source === null || sources.some(source => source.id === row.source))
+        && validateDraft(question, profile.role, row).valid
+    })
+  if (!valid) abort(transaction)
+}
+
+function abort(transaction: IDBTransaction) {
+  try {
+    transaction.abort()
+  } catch {
+    // A failed request can already have aborted the transaction. Keep its original error.
+  }
 }
 
 export function request<T>(pending: IDBRequest<T>) {
@@ -41,10 +111,13 @@ export async function transact<T>(
       transaction.onabort = () => reject(transaction.error ?? new DOMException('Transaction aborted', 'AbortError'))
     })
     const running = run(transaction).catch((error: unknown) => {
-      transaction.abort()
+      abort(transaction)
       throw error
     })
     const [result] = await Promise.all([running, completed])
+    if (mode === 'readwrite' && result && typeof result === 'object' && 'status' in result && result.status === 'committed') {
+      changes?.postMessage({ type: 'committed' })
+    }
     return result
   } finally {
     database.close()

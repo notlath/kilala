@@ -47,6 +47,11 @@ async function run() {
     {ref: 'How do you know', action: 'setValue', args: ['It is my guess']},
     {ref: 'Save answer', action: 'press'},
   )
+  if (location.search === '?retry') {
+    await waitFor('Retry')
+    checkNames('Retry', 'Use temporary session')
+    await act({ref: 'Retry', action: 'press'})
+  }
   await waitFor('Edit answer')
   checkText('When you’ve had a rough day, what helps you most?')
 
