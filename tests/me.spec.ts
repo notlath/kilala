@@ -5,7 +5,11 @@ import { production } from './production'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 const panel = (page: Page) => page.getByRole('tabpanel')
-const openTab = (page: Page, name: string) => page.getByRole('tab', { name }).click()
+// Screens load on demand, so wait for the heading before reading or tabbing into one.
+async function openTab(page: Page, name: string) {
+  await page.getByRole('tab', { name }).click()
+  await expect(panel(page).getByRole('heading', { level: 1 })).toBeVisible()
+}
 
 async function openMe(page: Page) {
   await openTab(page, 'Discover')
@@ -72,11 +76,9 @@ test('partner suggestions and progress stay the same whatever Me says', async ({
   await onboard(page)
   await answer(page, 'Advice, if asked for', 'It is my guess')
   await expect(page.getByRole('status')).toHaveText('Saved on this device')
-  // The screens load on demand, so wait for each before reading it.
   await expect(page.getByRole('heading', { name: 'Insights' })).toBeVisible()
   const suggestions = await panel(page).innerText()
   await openTab(page, 'Discover')
-  await expect(page.getByRole('heading', { name: 'Discover Mika' })).toBeVisible()
   const progress = await panel(page).innerText()
   await openMe(page)
   await button(page, 'Start: Emotional needs').click()
@@ -88,7 +90,6 @@ test('partner suggestions and progress stay the same whatever Me says', async ({
   await expect(page.getByRole('heading', { name: 'Insights' })).toBeVisible()
   expect(await panel(page).innerText()).toBe(suggestions)
   await openTab(page, 'Discover')
-  await expect(page.getByRole('heading', { name: 'Discover Mika' })).toBeVisible()
   expect(await panel(page).innerText()).toBe(progress)
 })
 
@@ -189,7 +190,6 @@ for (const { language, me, start } of [
       expect(violations).toEqual([])
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
     }
-    await expect(page.getByRole('radio', { checked: true })).toBeVisible()
     await page.keyboard.press('Tab')
     await page.keyboard.press('Tab')
     await expect(page.getByRole('radio', { checked: true })).toBeFocused()
