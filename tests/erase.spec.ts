@@ -229,7 +229,7 @@ test('erase removes cleared markers and the resume position, and drops a section
   const other = await context.newPage()
   await other.goto('/')
   await other.getByRole('tab', { name: 'Discover' }).click()
-  await other.getByRole('radio', { name: 'Gives hints' }).check()
+  await other.getByRole('radio', { name: 'Giving hints' }).check()
   await confirm(page)
   await expect(page.getByText('All Kilala data deleted.')).toBeVisible()
   await expect(other.getByRole('button', { name: 'Start' })).toBeVisible()
@@ -239,7 +239,7 @@ test('erase removes cleared markers and the resume position, and drops a section
   await other.getByRole('tab', { name: 'Discover' }).click()
   await other.getByRole('button', { name: 'Start: Emotional needs' }).click()
   await other.getByRole('button', { name: 'Skip' }).click()
-  await expect(other.getByRole('radio', { name: 'Gives hints' })).not.toBeChecked()
+  await expect(other.getByRole('radio', { name: 'Giving hints' })).not.toBeChecked()
 })
 
 for (const fault of ['blocked', 'rollback', 'partial']) {

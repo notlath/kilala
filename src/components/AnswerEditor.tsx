@@ -11,10 +11,12 @@ type AnswerEditorProps = ScreenProps & {
   className: string
   children: ReactNode
   defaultOpen?: boolean
+  // The trigger stays on screen after a change, so focus can go back to it.
+  returnFocus?: boolean
 }
 
 export default function AnswerEditor({
-  t, locale, subject, answers, onSaved, onCleared, onShowInsights, question, title = t(question.title), className, children, defaultOpen = false,
+  t, locale, subject, answers, onSaved, onCleared, onShowInsights, question, title = t(question.title), className, children, defaultOpen = false, returnFocus = false,
 }: AnswerEditorProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [changed, setChanged] = useState(false)
@@ -22,7 +24,7 @@ export default function AnswerEditor({
     <DialogTrigger className={className}>{children}</DialogTrigger>
     <DialogBackdrop className="shade"/>
     {/* Saving or clearing can remove the trigger, so focus goes to the updated screen instead. */}
-    <DialogContent className="sheet" finalFocus={changed ? 'main' : 'trigger'}>
+    <DialogContent className="sheet" finalFocus={changed && !returnFocus ? 'main' : 'trigger'}>
       <DialogClose className="close" aria-label={t('answer.close')}><Icon name="close"/></DialogClose>
       <DialogTitle>{title}</DialogTitle>
       {open && <AnswerForm t={t} locale={locale} subject={subject} question={question} answer={answers[question.id]}

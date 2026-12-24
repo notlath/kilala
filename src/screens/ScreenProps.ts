@@ -1,7 +1,10 @@
-import type { QuestionId } from '../catalog'
+import type { QuestionId, Role } from '../catalog'
 import type { Locale, Translate } from '../i18n'
 import type { Answer, Guest, Profile } from '../store'
 import type { AnswerMap } from '../store/records'
+
+// Whose answers Discover shows. Us sets both side by side.
+export type DiscoverView = Role | 'us'
 
 export type ScreenProps = {
   t: Translate

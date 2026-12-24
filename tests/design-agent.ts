@@ -136,6 +136,20 @@ async function run() {
   )
   await waitFor('Next')
   checkText('When you have a hard day, what helps you most?')
+  await act({ref: 'All sections', action: 'press'})
+  await waitFor('Whose answers?')
+  await act({ref: 'Whose answers?', action: 'setValue', args: ['Us']})
+  await waitFor('You said Physical comfort')
+  checkNames('Miks told you Time alone first', 'Your guess about Miks Sinigang', 'Answer about yourself')
+  checkText('You and Miks', 'Different answers', 'What are your favorite foods or dishes?')
+  await act({ref: 'You said Physical comfort', action: 'press'})
+  await waitFor('Save answer')
+  await act(
+    {ref: 'Choose all that apply', action: 'setValue', args: [['Time alone first']]},
+    {ref: 'Save answer', action: 'press'},
+  )
+  await waitFor('You said Time alone first')
+  checkText('Same answer')
 }
 
 window.addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(() => {

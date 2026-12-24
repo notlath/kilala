@@ -53,6 +53,12 @@ blockquote { margin: 4px 0 24px; font-style: italic }
 .because h3 { margin:0; font-size:.8rem; font-weight:620; color:var(--muted) }
 .because h3,.because p,.because .answer-prompt { flex-basis:100%; max-width:none; margin:0 }
 .subject { margin-block:14px 18px }
+.pair { margin-top:24px }
+.pair h3 { margin:0 0 4px; font-size:1.05rem; font-weight:620 }
+.pair p { margin-bottom:4px }
+.sides { display:grid; grid-template-columns:1fr 1fr; gap:0 28px; align-items:start }
+.sides .entry { border:none; border-top:1px solid var(--line) }
+.sides .summary { overflow-wrap:anywhere }
 .answer-value { overflow-wrap:anywhere }
 .edit { font-weight:600; color:var(--pine); text-decoration:underline }
 .saved { margin:0; font-weight:600; color:var(--pine) }
@@ -110,6 +116,7 @@ h1,h2 { overflow-wrap:anywhere }
     background:linear-gradient(#f8efdc,transparent 34%),url(/inlet.svg) right bottom / cover}
   .landscape>*:not(button) { max-width:100% }
   .landscape h2 { font-size:2rem }
+  .sides { grid-template-columns:1fr }
   .landscape p {margin-top:12px}
   .landscape blockquote {margin-bottom:16px}
   .learned h2,.detail h2 {font-size:1.6rem}
