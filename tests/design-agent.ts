@@ -11,21 +11,58 @@ function checkNames(...names: string[]) {
   }
 }
 
+async function act(...steps: Parameters<typeof agent.act>[0]['steps']) {
+  const result = await agent.act({steps})
+  if (!result.ok) throw Error(result.error?.message)
+}
+
+async function waitFor(name: string) {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (visible().some(entry => entry.label === name)) return
+    await new Promise(resolve => setTimeout(resolve, 20))
+  }
+  checkNames(name)
+}
+
+function checkText(...texts: string[]) {
+  const missing = texts.filter(text => !document.body.innerText.includes(text))
+  if (missing.length) throw Error('Missing text ' + JSON.stringify(missing))
+}
+
 async function run() {
-  checkNames('Main navigation', 'Update answer', 'Preview settings')
-  const opened = await agent.act({steps: [{ref: 'Update answer', action: 'press'}]})
-  if (!opened.ok) throw Error(opened.error?.message)
-  checkNames('Choose all that apply.', 'How do you know?', 'Save answer', 'Cancel')
-  const saved = await agent.act({steps: [
+  await waitFor('Start')
+  checkNames('Language', 'Start')
+  await act({ref: 'Start', action: 'press'})
+  await waitFor('Nickname')
+  checkNames('Nickname', 'Pronouns (optional)', 'Continue')
+  await act(
+    {ref: 'Nickname', action: 'setValue', args: ['Mika']},
+    {ref: 'Continue', action: 'press'},
+  )
+
+  await waitFor('Save answer')
+  checkNames('Choose all that apply.', 'How do you know?', 'Note (optional)', 'Save answer', 'Cancel')
+  await act(
+    {ref: 'Choose all that apply', action: 'setValue', args: [['Advice, if asked for']]},
+    {ref: 'How do you know', action: 'setValue', args: ['It is my guess']},
+    {ref: 'Save answer', action: 'press'},
+  )
+  await waitFor('Edit answer')
+  checkText('When you’ve had a rough day, what helps you most?')
+
+  await act({ref: 'Edit answer', action: 'press'})
+  await waitFor('Save answer')
+  await act(
     {ref: 'Choose all that apply', action: 'setValue', args: [['Time alone first']]},
     {ref: 'How do you know', action: 'setValue', args: ['They told me']},
     {ref: 'Save answer', action: 'press'},
-  ]})
-  if (!saved.ok) throw Error(saved.error?.message)
-  if (!document.body.innerText.includes('Give Mika a little room.')) throw Error('Missing updated insight')
-  const back = await agent.act({steps: [{ref: 'Main navigation', action: 'setValue', args: ['Today']}]})
-  if (!back.ok) throw Error(back.error?.message)
-  checkNames('Emotional needs Time alone first They told me')
+  )
+  await waitFor('Edit answer')
+  checkText('Give Mika a little room', 'Time alone first', 'They told me')
+
+  await act({ref: 'Main navigation', action: 'setValue', args: ['Today']})
+  await waitFor('Emotional needs Time alone first They told me')
+  checkNames('Main navigation', 'Settings', 'Edit answer')
 }
 
 window.addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(() => {

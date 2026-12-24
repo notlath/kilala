@@ -1,0 +1,91 @@
+import type { Question } from '../catalog'
+import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/validate'
+import type { Locale, Pronouns } from '../i18n'
+import { request, transact } from './database'
+import type { Answer, AnswerMap, Guest, LocaleSetting, Profile, Workspace } from './records'
+
+export type { Answer, Guest, Profile } from './records'
+
+export const nicknameLimit = 60
+
+type StorageFailure = { status: 'storage-failure'; error: unknown }
+export type SaveResult =
+  | { status: 'committed'; answer: Answer }
+  | { status: 'invalid'; issues: DraftIssue[] }
+  | { status: 'conflict'; current: Answer | null }
+  | StorageFailure
+
+const storageFailure = (error: unknown): StorageFailure => ({ status: 'storage-failure', error })
+
+export function loadGuest() {
+  return transact(['profiles', 'answers', 'settings'], 'readonly', async transaction => {
+    const locale: LocaleSetting | undefined = await request(transaction.objectStore('settings').get('locale'))
+    const partner = await findPartner(transaction)
+    return {
+      status: 'loaded' as const,
+      locale: locale?.value ?? null,
+      guest: partner ? { partner, answers: await readAnswers(transaction, partner) } : null,
+    }
+  }).catch(storageFailure)
+}
+
+// If another tab already created the guest, that guest is returned unchanged.
+export async function createGuest(draft: { nickname: string; pronouns: Pronouns | null }) {
+  const nickname = draft.nickname.trim()
+  if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' as const }
+  return transact(['workspace', 'profiles', 'answers'], 'readwrite', async transaction => {
+    const existing = await findPartner(transaction)
+    const workspace: Workspace = { id: crypto.randomUUID(), createdAt: Date.now() }
+    const partner: Profile = existing ?? { id: crypto.randomUUID(), role: 'partner', nickname, pronouns: draft.pronouns }
+    if (!existing) {
+      await request(transaction.objectStore('workspace').add(workspace))
+      await request(transaction.objectStore('profiles').add(partner))
+    }
+    const guest: Guest = { partner, answers: await readAnswers(transaction, partner) }
+    return { status: 'committed' as const, guest }
+  }).catch(storageFailure)
+}
+
+export function saveLocale(value: Locale) {
+  const setting: LocaleSetting = { key: 'locale', value }
+  return transact(['settings'], 'readwrite', async transaction => {
+    await request(transaction.objectStore('settings').put(setting))
+    return { status: 'committed' as const }
+  }).catch(storageFailure)
+}
+
+// expectedRevision is the revision the draft started from, or 0 when the question had no answer.
+export async function saveAnswer(
+  subject: Profile,
+  question: Question,
+  draft: AnswerDraft,
+  expectedRevision: number,
+): Promise<SaveResult> {
+  const validation = validateDraft(question, subject.role, draft)
+  if (!validation.valid) return { status: 'invalid', issues: validation.issues }
+  return transact(['answers'], 'readwrite', async (transaction): Promise<SaveResult> => {
+    const answers = transaction.objectStore('answers')
+    const current: Answer | undefined = await request(answers.get([subject.id, question.id]))
+    if ((current?.revision ?? 0) !== expectedRevision) return { status: 'conflict', current: current ?? null }
+    const answer: Answer = {
+      ...validation.content,
+      profileId: subject.id,
+      questionId: question.id,
+      revision: expectedRevision + 1,
+      updatedAt: Date.now(),
+    }
+    await request(answers.put(answer))
+    return { status: 'committed', answer }
+  }).catch(storageFailure)
+}
+
+function findPartner(transaction: IDBTransaction): Promise<Profile | undefined> {
+  return request(transaction.objectStore('profiles').index('role').get('partner'))
+}
+
+async function readAnswers(transaction: IDBTransaction, profile: Profile): Promise<AnswerMap> {
+  const answers: Answer[] = await request(
+    transaction.objectStore('answers').getAll(IDBKeyRange.bound([profile.id], [profile.id, []])),
+  )
+  return Object.fromEntries(answers.map(answer => [answer.questionId, answer]))
+}

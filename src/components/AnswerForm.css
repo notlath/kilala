@@ -6,7 +6,7 @@
   font: 1rem/1.4 system-ui, sans-serif;
 }
 
-.answer-form :is(.answer-choices, .answer-sources) {
+:is(.answer-choices, .answer-sources, .pronouns) {
   display: grid;
   gap: 8px;
   margin-block-start: 10px;
@@ -17,7 +17,7 @@
   .answer-form .answer-sources { grid-template-columns: repeat(3, 1fr); }
 }
 
-.answer-form label {
+:is(.answer-choices, .answer-sources, .pronouns) label {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -29,12 +29,12 @@
   cursor: pointer;
 }
 
-.answer-form label:has([data-checked]) {
+:is(.answer-choices, .answer-sources, .pronouns) label:has([data-checked]) {
   background: #e2efe5;
   border-color: #184e40;
 }
 
-.answer-form :is([data-slot="checkbox"], [data-slot="radio"]) {
+:is([data-slot="checkbox"], [data-slot="radio"]) {
   display: grid;
   place-items: center;
   flex: none;
@@ -49,14 +49,14 @@
   cursor: pointer;
 }
 
-.answer-form [data-slot="radio"] { border-radius: 50%; }
+[data-slot="radio"] { border-radius: 50%; }
 
-.answer-form :is([data-slot="checkbox"], [data-slot="radio"])[data-checked] {
+:is([data-slot="checkbox"], [data-slot="radio"])[data-checked] {
   background: #184e40;
   border-color: #184e40;
 }
 
-.answer-form [data-slot="radio-indicator"] {
+[data-slot="radio-indicator"] {
   width: 8px;
   height: 8px;
   border-radius: 50%;
@@ -64,6 +64,10 @@
 }
 
 .answer-form svg { display: block; }
+
+.answer-errors { color: #8f2d1d; font-weight: 600; }
+.answer-errors:empty { margin-block-start: -22px; }
+.answer-form .answer-errors p { margin: 0; }
 
 .answer-form .answer-actions {
   display: flex;
@@ -94,13 +98,14 @@
   cursor: not-allowed;
 }
 
-.answer-form :is(label:has(:focus-visible), .answer-actions button:focus-visible) {
+:is(.answer-choices, .answer-sources, .pronouns) label:has(:focus-visible),
+.answer-form .answer-actions button:focus-visible {
   outline: 3px solid #8b4b25;
   outline-offset: 3px;
 }
 
 @media (hover: hover) {
-  .answer-form label:hover { border-color: #184e40; background: #ecf3e9; }
+  :is(.answer-choices, .answer-sources, .pronouns) label:hover { border-color: #184e40; background: #ecf3e9; }
   .answer-form .answer-actions button:enabled:hover { text-decoration: underline; }
 }
 
