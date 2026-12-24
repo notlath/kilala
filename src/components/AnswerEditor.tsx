@@ -12,19 +12,22 @@ type AnswerEditorProps = ScreenProps & {
   defaultOpen?: boolean
 }
 
-export default function AnswerEditor({ t, guest, onSaved, question, className, children, defaultOpen = false }: AnswerEditorProps) {
+export default function AnswerEditor({
+  t, locale, guest, onSaved, onCleared, onShowInsights, question, className, children, defaultOpen = false,
+}: AnswerEditorProps) {
   const [open, setOpen] = useState(defaultOpen)
-  const [saved, setSaved] = useState(false)
-  return <Dialog open={open} onOpenChange={next => { setOpen(next); setSaved(false) }}>
+  const [changed, setChanged] = useState(false)
+  return <Dialog open={open} onOpenChange={next => { setOpen(next); setChanged(false) }}>
     <DialogTrigger className={className}>{children}</DialogTrigger>
     <DialogBackdrop className="shade"/>
-    {/* Saving moves to Insights and replaces the trigger, so focus goes to the updated guidance instead. */}
-    <DialogContent className="sheet" finalFocus={saved ? 'main' : 'trigger'}>
+    {/* Saving or clearing can remove the trigger, so focus goes to the updated screen instead. */}
+    <DialogContent className="sheet" finalFocus={changed ? 'main' : 'trigger'}>
       <DialogClose className="close" aria-label={t('answer.close')}><Icon name="close"/></DialogClose>
       <DialogTitle>{t(question.title)}</DialogTitle>
-      {open && <AnswerForm t={t} subject={guest.partner} question={question} answer={guest.answers[question.id]}
+      {open && <AnswerForm t={t} locale={locale} subject={guest.partner} question={question} answer={guest.answers[question.id]}
         onCancel={() => setOpen(false)}
-        onSaved={next => { setSaved(true); setOpen(false); onSaved(next) }}/>}
+        onCleared={() => { setChanged(true); setOpen(false); onCleared(question.id) }}
+        onSaved={next => { setChanged(true); setOpen(false); onSaved(next); onShowInsights() }}/>}
     </DialogContent>
   </Dialog>
 }

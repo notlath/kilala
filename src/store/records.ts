@@ -13,6 +13,10 @@ export type Answer = AnswerContent & {
 }
 export type AskListItem = { profileId: string; questionId: QuestionId }
 export type LocaleSetting = { key: 'locale'; value: Locale }
+// The question to reopen while a section is unfinished. It never holds draft text.
+export type ResumeSetting = { key: 'resume'; value: QuestionId }
+// The last revision of a cleared answer. Its replacement counts on from here, so an older tab cannot match it.
+export type ClearedSetting = { key: `cleared:${string}`; value: number }
 
 export type AnswerMap = Partial<Record<QuestionId, Answer>>
 export type Guest = { partner: Profile; answers: AnswerMap }

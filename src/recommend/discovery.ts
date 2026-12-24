@@ -6,13 +6,10 @@ const starters = [
   { id: 'ask.starter.lookingForward', title: 'starter.lookingForward.title', prompt: 'starter.lookingForward.prompt' },
 ] as const
 
-export const discovery: CategoryRules = profile => {
-  if (Object.keys(profile.answers).length) return []
-  return starters.map(starter => ({
-    ...starter,
-    category: 'discovery',
-    kind: 'ask',
-    because: [],
-    warnings: [],
-  }))
-}
+export const conversationStarters: CategoryRules = () => starters.map(starter => ({
+  ...starter,
+  category: 'discovery',
+  kind: 'ask',
+  because: [],
+  warnings: [],
+}))

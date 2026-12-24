@@ -6,13 +6,14 @@ import { recommend } from '../recommend'
 import type { ScreenProps } from './ScreenProps'
 
 export default function Insights(screen: ScreenProps) {
-  const { t, guest } = screen
+  const { t, locale, guest } = screen
   const [referenceDate] = useState(() => Date.now())
-  const empty = !Object.keys(guest.answers).length
+  const suggestions = recommend({ answers: guest.answers }, { referenceDate })
+  const unmatched = suggestions.every(item => !item.because.length)
   return <>
     <h1>{t('insights.title')}</h1>
-    <p>{t(empty ? 'insights.empty' : 'insights.intro')}</p>
-    {recommend({ answers: guest.answers }, { referenceDate }).map(item => <section className="detail" key={item.id}>
+    <p>{t(unmatched ? 'insights.empty' : 'insights.intro')}</p>
+    {suggestions.map(item => <section className="detail" key={item.id}>
       <h2>{t(item.title)}</h2>
       {item.kind === 'action' ? <p>{t(item.body)}</p> : <blockquote>“{t(item.prompt)}”</blockquote>}
       {item.warnings.map(warning => <p className="warning" key={warning}>{t(warning)}</p>)}
@@ -21,11 +22,11 @@ export default function Insights(screen: ScreenProps) {
         return <div className="because" key={reason.questionId}>
           <h3>{t('insights.because')}</h3>
           <p>{t(question.title)}</p>
-          <AnswerSummary t={t} answer={reason}/>
+          <AnswerSummary t={t} locale={locale} answer={reason}/>
           <AnswerEditor {...screen} question={question} className="edit">{t('answer.edit')}</AnswerEditor>
         </div>
       })}
     </section>)}
-    {empty && <AnswerEditor {...screen} question={questions[0]} className="primary">{t('answer.open')}</AnswerEditor>}
+    {unmatched && !guest.answers[questions[0].id] && <AnswerEditor {...screen} question={questions[0]} className="primary">{t('answer.open')}</AnswerEditor>}
   </>
 }

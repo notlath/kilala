@@ -56,3 +56,9 @@ test('each selected choice gets one suggestion in catalog order', () => {
   expect(recommend(profile(['distraction', 'listen'], 'confirmed'), context).map(item => item.id))
     .toEqual(['support.matched.listen', 'support.matched.distraction'])
 })
+
+test('answers that match no rule yet still leave conversation starters', () => {
+  const custom = profile([], 'confirmed')
+  const answer = { ...custom.answers['need.underStress'], value: { type: 'multi' as const, options: [], custom: ['A long walk'] } }
+  expect(recommend({ answers: { 'need.underStress': answer } }, context)).toEqual(recommend({ answers: {} }, context))
+})

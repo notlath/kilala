@@ -14,7 +14,9 @@ const tips = {
 
 export const support: CategoryRules = profile => {
   const answer = profile.answers['need.underStress']
-  if (!answer) return []
+  if (answer?.value.type !== 'multi') return []
+  const chosen = answer.value.options
+  if (!chosen.length) return []
   const because = [{ questionId: answer.questionId, value: answer.value, source: answer.source }]
   if (answer.source === 'guess') return [{
     id: 'support.matched.ask',
@@ -25,7 +27,7 @@ export const support: CategoryRules = profile => {
     because,
     warnings: ['recommendation.warning.guess'],
   }]
-  return underStress.options.filter(option => answer.value.options.includes(option.id)).map(option => ({
+  return underStress.options.filter(option => chosen.includes(option.id)).map(option => ({
     id: `support.matched.${option.id}`,
     category: 'support',
     kind: 'action',

@@ -1,10 +1,12 @@
-import { discovery } from './discovery'
+import { conversationStarters } from './discovery'
 import { support } from './support'
 import type { CategoryRules } from './types'
 
 export type { Recommendation } from './types'
 
-const categories = [support, discovery]
+const categories = [support]
 
-export const recommend: CategoryRules = (profile, context) =>
-  categories.flatMap(rules => rules(profile, context))
+export const recommend: CategoryRules = (profile, context) => {
+  const matched = categories.flatMap(rules => rules(profile, context))
+  return matched.length ? matched : conversationStarters(profile, context)
+}
