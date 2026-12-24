@@ -3,7 +3,8 @@ import type { MessageKey } from '../i18n'
 import type { AnswerMap } from '../store/records'
 import type { InsightsMessageKey } from './messages'
 
-export type RecommendationProfile = { answers: AnswerMap }
+// Flags are questions the guest wants to ask. They say nothing about the partner.
+export type RecommendationProfile = { answers: AnswerMap; flags: readonly QuestionId[] }
 export type RecommendationContext = { referenceDate: number }
 export type RecommendationCategory = 'communication' | 'support' | 'discovery'
 

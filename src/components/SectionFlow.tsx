@@ -4,6 +4,7 @@ import { findQuestion, type Question, type QuestionId } from '../catalog'
 import type { AnswerDraft } from '../catalog/validate'
 import type { ScreenProps } from '../screens/ScreenProps'
 import AnswerForm from './AnswerForm'
+import AskControl from './AskControl'
 
 type SectionFlowProps = ScreenProps & {
   questionId: QuestionId
@@ -18,7 +19,7 @@ type SectionFlowProps = ScreenProps & {
 }
 
 export default function SectionFlow({
-  t, locale, subject, answers, questionId, available, title, focusQuestion, onSaved, onCleared, onKept, onMove, onClose,
+  t, locale, guest, subject, answers, questionId, available, title, focusQuestion, onSaved, onCleared, onFlagged, onKept, onMove, onClose,
 }: SectionFlowProps) {
   const [drafts, setDrafts] = useState<Partial<Record<QuestionId, AnswerDraft>>>({})
   const heading = useRef<HTMLHeadingElement>(null)
@@ -41,6 +42,7 @@ export default function SectionFlow({
       onCleared={() => { onCleared(questionId); heading.current?.focus() }}
       onKeep={current => { onKept(questionId, current); heading.current?.focus() }}
       onBack={index > 0 ? unsaved => leave(steps[index - 1].id, unsaved) : undefined}
-      onNext={() => leave(steps[index + 1]?.id ?? null)}/>
+      onNext={() => leave(steps[index + 1]?.id ?? null)}
+      ask={<AskControl t={t} guest={guest} subject={subject} onFlagged={onFlagged} question={question}/>}/>
   </section>
 }

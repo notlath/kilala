@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import { findQuestion, questions, sections } from '.'
 import type { QuestionDefinition } from './types'
-import { validateDraft, type DraftValue } from './validate'
+import { draftFrom, needsAsking, takesSource, validateDraft, type DraftValue } from './validate'
 
 const underStress = findQuestion('need.underStress')
 const draft = { value: { type: 'multi' as const, options: ['timeAlone'] }, source: 'confirmed' as const, note: '' }
@@ -69,6 +69,27 @@ test('every choice question offers "Something else" except the age range', () =>
   expect(questions.filter(question => 'custom' in question && !question.custom).map(({ id }) => id)).toEqual(['basic.ageRange'])
 })
 
+test('sections follow QUESTIONNAIRE.md, and the guest’s own questions stay outside them', () => {
+  expect([...sections].sort((a, b) => a.order - b.order).map(({ id }) => id)).toEqual([
+    'basics', 'communication', 'food', 'entertainment', 'lifestyle', 'gifts', 'needs', 'habits', 'dates',
+  ])
+  expect(questions.filter(({ section }) => !sections.some(({ id }) => id === section)).map(({ id }) => id)).toEqual(['learn.questions'])
+})
+
+test('only facts, questions about the user and the guest’s own questions cannot be asked', () => {
+  expect(questions.filter(question => !takesSource(question, 'partner')).map(({ id }) => id)).toEqual([
+    'basic.relationship', 'basic.duration', 'basic.distance', 'basic.ageRange', 'habit.myPart',
+    'date.birthday', 'date.anniversary', 'date.other', 'learn.questions',
+  ])
+  expect(questions.filter(question => takesSource(question, 'self'))).toEqual([])
+})
+
+test('an observed boundary still needs asking, and an observed preference does not', () => {
+  const boundaries = findQuestion('habit.boundaries')
+  expect((['confirmed', 'observed', 'guess'] as const).map(source => needsAsking(boundaries, source))).toEqual([false, true, true])
+  expect((['confirmed', 'observed', 'guess'] as const).map(source => needsAsking(underStress, source))).toEqual([false, false, true])
+})
+
 test('the hard-day question stays first, and profile and astrology fields are not questions', () => {
   expect(questions[0].id).toBe('need.underStress')
   expect(questions.filter(({ id }) => ['basic.nickname', 'basic.pronoun', 'basic.zodiacOptIn'].includes(id))).toEqual([])
@@ -114,6 +135,8 @@ const check = (question: QuestionDefinition, value: DraftValue) => {
   const result = validateDraft(question, 'partner', { value, source: null, note: '' })
   return result.valid ? result.content.value : result.issues
 }
+const dates: QuestionDefinition = { ...base, type: 'dates' }
+const named = (label: string, month: string, dayOfMonth: string, year = '') => ({ label, month, day: dayOfMonth, year })
 const day = (month: string, dayOfMonth: string, year = ''): DraftValue => ({ type: 'date', month, day: dayOfMonth, year })
 
 test.each<[string, QuestionDefinition, DraftValue, unknown]>([
@@ -127,6 +150,8 @@ test.each<[string, QuestionDefinition, DraftValue, unknown]>([
   ['a date without a year', date, day('12', '5'), { type: 'date', month: 12, day: 5, year: null }],
   ['a leap day without a year', date, day('2', '29'), { type: 'date', month: 2, day: 29, year: null }],
   ['a leap day in a leap year', date, day('2', '29', '2000'), { type: 'date', month: 2, day: 29, year: 2000 }],
+  ['named dates without the blank rows', dates, { type: 'dates', entries: [named(' First trip ', '2', '29'), named('', '', '')] }, { type: 'dates', entries: [{ label: 'First trip', month: 2, day: 29, year: null }] }],
+  ['10 named dates', dates, { type: 'dates', entries: Array.from({ length: 10 }, () => named('Trip', '2', '29', '2024')) }, { type: 'dates', entries: Array.from({ length: 10 }, () => ({ label: 'Trip', month: 2, day: 29, year: 2024 })) }],
 ])('accepts %s', (_, question, value, expected) => {
   expect(check(question, value)).toEqual(expected)
 })
@@ -154,6 +179,12 @@ test.each<[string, QuestionDefinition, DraftValue, string[]]>([
   ['a leap day in a common year', date, day('2', '29', '2023'), ['date-invalid']],
   ['a leap day in 1900', date, day('2', '29', '1900'), ['date-invalid']],
   ['a two-digit year', date, day('2', '28', '99'), ['year-invalid']],
+  ['only blank named dates', dates, { type: 'dates', entries: [named(' ', '', '')] }, ['value-required']],
+  ['a date without a name', dates, { type: 'dates', entries: [named('', '2', '28')] }, ['label-required']],
+  ['a name without a date', dates, { type: 'dates', entries: [named('Trip', '', '')] }, ['date-invalid']],
+  ['a named leap day in a common year', dates, { type: 'dates', entries: [named('Trip', '2', '29', '2023')] }, ['date-invalid']],
+  ['a date name of 61 characters', dates, { type: 'dates', entries: [named('x'.repeat(61), '2', '28')] }, ['entry-too-long']],
+  ['11 named dates', dates, { type: 'dates', entries: Array.from({ length: 11 }, () => named('Trip', '2', '28')) }, ['too-many-entries']],
 ])('rejects %s', (_, question, value, issues) => {
   expect(check(question, value)).toEqual(issues)
 })
@@ -166,8 +197,13 @@ test('a question can limit which sources it accepts', () => {
   expect(save('guess')).toEqual({ valid: false, issues: ['source-not-accepted'] })
 })
 
+test('named dates survive a round trip through the form', () => {
+  const content = { value: { type: 'dates' as const, entries: [{ label: 'Trip', month: 2, day: 29, year: null }] }, source: null, note: '' }
+  expect(validateDraft(dates, 'partner', draftFrom(content))).toEqual({ valid: true, content })
+})
+
 test('single, multi, list and date each have a real question', () => {
-  expect(questions.map(question => question.type)).toEqual(expect.arrayContaining(['single', 'multi', 'list', 'date']))
+  expect(questions.map(question => question.type)).toEqual(expect.arrayContaining(['single', 'multi', 'list', 'date', 'dates']))
 })
 
 test('need.underStress stays the first question in the catalog', () => {

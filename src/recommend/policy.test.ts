@@ -62,6 +62,6 @@ test('weakest source decides when several answers contribute, and stale answers 
 test('allow-list excludes demographic, relationship-label and date questions', () => {
   const excluded: QuestionId[] = ['basic.relationship', 'basic.duration', 'basic.ageRange', 'date.birthday']
   for (const id of excluded) expect(allowedQuestionIds.has(id)).toBe(false)
-  expect(readAnswer({ answers: { 'comm.directness': makeAnswer('comm.directness', { type: 'single', option: 'hints' }, 'confirmed') } }, 'comm.directness')?.questionId)
+  expect(readAnswer({ flags: [], answers: { 'comm.directness': makeAnswer('comm.directness', { type: 'single', option: 'hints' }, 'confirmed') } }, 'comm.directness')?.questionId)
     .toBe('comm.directness')
 })

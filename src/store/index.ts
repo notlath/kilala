@@ -3,8 +3,8 @@ import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/val
 import type { Locale } from '../i18n'
 import { request, transact, writeForProfile } from './database'
 import {
-  clearedKey, nicknameLimit, selfProfile, workspaceProfileId, type Answer, type AnswerMap, type ClearedSetting, type Guest, type LocaleSetting,
-  type Profile, type ResumeSetting, type Workspace,
+  clearedKey, nicknameLimit, selfProfile, workspaceProfileId, type Answer, type AnswerMap, type AskListItem, type ClearedSetting, type Guest,
+  type LocaleSetting, type Profile, type ResumeSetting, type Workspace,
 } from './records'
 
 export type { Answer, Guest, Profile } from './records'
@@ -30,7 +30,7 @@ export type ClearResult = { status: 'committed' | 'temporary' } | Extract<SaveRe
 const storageFailure = (error: unknown): StorageFailure => ({ status: 'storage-failure', error })
 
 export function loadGuest() {
-  return transact(['profiles', 'answers', 'settings'], 'readonly', async transaction => {
+  return transact(['profiles', 'answers', 'askList', 'settings'], 'readonly', async transaction => {
     const locale: LocaleSetting | undefined = await request(transaction.objectStore('settings').get('locale'))
     const resume: ResumeSetting | undefined = await request(transaction.objectStore('settings').get('resume'))
     const selfResume: ResumeSetting | undefined = await request(transaction.objectStore('settings').get('resume:self'))
@@ -50,8 +50,8 @@ export async function createGuest(draft: ProfileDetails, temporary = false) {
   const nickname = draft.nickname.trim()
   if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' as const }
   const profile: Profile = { id: crypto.randomUUID(), role: 'partner', nickname, pronouns: draft.pronouns }
-  if (temporary) return { status: 'temporary' as const, guest: { partner: profile, answers: {}, self: {} } }
-  return transact(['workspace', 'profiles', 'answers'], 'readwrite', async transaction => {
+  if (temporary) return { status: 'temporary' as const, guest: { partner: profile, answers: {}, self: {}, flags: [] } satisfies Guest }
+  return transact(['workspace', 'profiles', 'answers', 'askList'], 'readwrite', async transaction => {
     const existing = await findPartner(transaction)
     const workspace: Workspace = { id: crypto.randomUUID(), createdAt: Date.now() }
     const partner = existing ?? profile
@@ -147,15 +147,29 @@ export async function clearAnswer(
   }).catch(storageFailure)
 }
 
+// Membership only, so repeating a change is harmless. Saving or clearing an answer never touches it.
+export async function saveFlag(subject: Profile, questionId: QuestionId, flagged: boolean, temporary = false) {
+  if (temporary) return { status: 'temporary' as const }
+  return writeForProfile(subject.id, ['askList'], async transaction => {
+    const askList = transaction.objectStore('askList')
+    const item: AskListItem = { profileId: subject.id, questionId }
+    if (flagged) await request(askList.put(item))
+    if (!flagged) await request(askList.delete([subject.id, questionId]))
+    return { status: 'committed' as const }
+  }).catch(storageFailure)
+}
+
 function findPartner(transaction: IDBTransaction): Promise<Profile | undefined> {
   return request(transaction.objectStore('profiles').index('role').get('partner'))
 }
 
 async function readGuest(transaction: IDBTransaction, partner: Profile): Promise<Guest> {
+  const flags: AskListItem[] = await request(transaction.objectStore('askList').getAll(IDBKeyRange.bound([partner.id], [partner.id, []])))
   return {
     partner,
     answers: await readAnswers(transaction, partner),
     self: await readAnswers(transaction, selfProfile(partner.id)),
+    flags: flags.map(flag => flag.questionId),
   }
 }
 

@@ -20,6 +20,7 @@ function describe(t: Translate, locale: Locale, { questionId, value }: AnswerSum
   if (value.type === 'text') return [value.text]
   if (value.type === 'list') return value.entries
   if (value.type === 'date') return [formatCalendarDate(locale, value)]
+  if (value.type === 'dates') return value.entries.map(entry => `${entry.label}: ${formatCalendarDate(locale, entry)}`)
   const question = findQuestion(questionId)
   const options = 'options' in question ? question.options : []
   const chosen = value.type === 'single' ? [value.option] : value.options

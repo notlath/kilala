@@ -19,7 +19,7 @@ Playwright needs its browser once: `npx playwright install chromium --only-shell
 | Folder | Owns | To extend it |
 |---|---|---|
 | `src/catalog` | Question definitions, stable IDs and draft validation | Add questions to the section's file and list a new file in `index.ts`. A new section also needs an ID in `types.ts` and a title and order in `sections.ts`. Set `sources` to limit which sources a question accepts, and `sourcePolicy: 'none'` for a fact that takes none. List a question in `self.ts` to ask it in Me as well, and add its title to `src/i18n/self.ts`. |
-| `src/store` | Versioned IndexedDB records, `saveAnswer` and `clearAnswer` | Record types are in `records.ts`. Append a schema version to `upgrades` in `database.ts`. |
+| `src/store` | Versioned IndexedDB records, `saveAnswer`, `clearAnswer` and `saveFlag` | Record types are in `records.ts`. Append a schema version to `upgrades` in `database.ts`. |
 | `src/recommend` | Pure `recommend(profile, context)` | Add one file per category and list it in `index.ts`. |
 | `src/i18n` | English and Taglish messages | Add one file per area with both locales. A key missing from either locale fails the build, and a key defined in two areas fails the tests. `t(key, { name: value })` fills named placeholders. Dates are formatted in `format.ts`. |
 | `src/screens` | One file per destination | Shared controls are in `src/components`. `App.tsx` is only the shell and navigation. |

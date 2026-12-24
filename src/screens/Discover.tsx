@@ -5,6 +5,7 @@ import { SegmentedControl, SegmentedControlItem } from '@ui-sdk/react/segmented-
 import AnswerEditor from '../components/AnswerEditor'
 import AnswerPrompt from '../components/AnswerPrompt'
 import AnswerSummary from '../components/AnswerSummary'
+import AskList from '../components/AskList'
 import Icon from '../components/Icon'
 import SectionFlow from '../components/SectionFlow'
 import { findQuestion, questions, sections, type Question, type QuestionId, type Role } from '../catalog'
@@ -103,6 +104,7 @@ export default function Discover({ onSubject, resume, onResume, ...screen }: Dis
           </Button>
         </section>
       })}
+      {!self && <AskList {...screen}/>}
     </>}
   </>
 }

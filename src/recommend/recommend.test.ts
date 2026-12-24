@@ -21,15 +21,27 @@ const answer = (
   updatedAt,
 })
 const profile = (options: string[], source: Source) => ({
+  flags: [],
   answers: {
     'need.underStress': answer('need.underStress', { type: 'multi', options }, source),
   },
 })
 
 test('an empty profile gets conversation starters only', () => {
-  const starters = recommend({ answers: {} }, context)
+  const starters = recommend({ answers: {}, flags: [] }, context)
   expect(starters.length).toBeGreaterThan(0)
   expect(starters.every(item => item.kind === 'ask' && item.category === 'discovery' && !item.because.length)).toBe(true)
+})
+
+test('the guest’s own questions and flags do not leave the empty-profile state', () => {
+  const own = {
+    ...profile([], 'confirmed').answers['need.underStress'],
+    questionId: 'learn.questions' as const,
+    value: { type: 'list' as const, entries: ['What was your first job?'] },
+    source: null,
+  }
+  expect(recommend({ answers: { 'learn.questions': own }, flags: ['need.underStress'] }, context))
+    .toEqual(recommend({ answers: {}, flags: [] }, context))
 })
 
 test('a guess about hard days becomes one question with a warning, never an action', () => {
@@ -85,7 +97,7 @@ test('each selected choice gets one suggestion in catalog order followed by noAd
 test('answers that match no rule yet still leave conversation starters', () => {
   const custom = profile([], 'confirmed')
   const customOnly = { ...custom.answers['need.underStress'], value: { type: 'multi' as const, options: [], custom: ['A long walk'] } }
-  expect(recommend({ answers: { 'need.underStress': customOnly } }, context)).toEqual(recommend({ answers: {} }, context))
+  expect(recommend({ flags: [], answers: { 'need.underStress': customOnly } }, context)).toEqual(recommend({ flags: [], answers: {} }, context))
 })
 
 test.each<['confirmed' | 'observed' | 'guess', 'action' | 'ask', string[]]>([
@@ -93,7 +105,7 @@ test.each<['confirmed' | 'observed' | 'guess', 'action' | 'ask', string[]]>([
   ['observed', 'action', ['recommendation.warning.observed']],
   ['guess', 'ask', ['recommendation.warning.guess']],
 ])('comm.timing varies cleanly with source (%s)', (source, kind, warnings) => {
-  const [item] = recommend({
+  const [item] = recommend({ flags: [],
     answers: { 'habit.talkTiming': answer('habit.talkTiming', { type: 'single', option: 'later' }, source) },
   }, context)
   expect(item).toMatchObject({ category: 'communication', kind, warnings })
@@ -101,7 +113,7 @@ test.each<['confirmed' | 'observed' | 'guess', 'action' | 'ask', string[]]>([
 })
 
 test('comm.timing combines talkTiming and disagreement using the weakest source', () => {
-  const [item] = recommend({
+  const [item] = recommend({ flags: [],
     answers: {
       'habit.talkTiming': answer('habit.talkTiming', { type: 'single', option: 'later' }, 'confirmed'),
       'habit.disagreement': answer('habit.disagreement', { type: 'single', option: 'needsTime' }, 'guess'),
@@ -121,7 +133,7 @@ test.each<['confirmed' | 'observed' | 'guess', 'action' | 'ask', string[]]>([
   ['observed', 'action', ['recommendation.warning.observed']],
   ['guess', 'ask', ['recommendation.warning.guess']],
 ])('comm.channel varies cleanly with source (%s)', (source, kind, warnings) => {
-  const [item] = recommend({
+  const [item] = recommend({ flags: [],
     answers: { 'comm.preferredChannel': answer('comm.preferredChannel', { type: 'single', option: 'inPerson' }, source) },
   }, context)
   expect(item).toMatchObject({ category: 'communication', kind, warnings })
@@ -142,7 +154,7 @@ test.each<['confirmed' | 'observed' | 'guess', string[]]>([
     'need.stressSigns': answer('need.stressSigns', { type: 'list', entries: ['Skips lunch'] }, source),
     'need.currentLoad': answer('need.currentLoad', { type: 'multi', options: ['work'] }, source),
   }
-  const items = recommend({ answers }, context)
+  const items = recommend({ flags: [], answers }, context)
   for (const id of ['comm.hints', 'comm.goodNews.0', 'comm.pattern', 'support.quietSignals.0', 'support.load']) {
     expect(items.find(item => item.id === id)).toMatchObject({ kind: 'action', warnings })
   }
@@ -156,7 +168,7 @@ test.each<['confirmed' | 'observed' | 'guess', string[]]>([
 })
 
 test('comm.pattern also triggers when the user withdraws and the partner pushes', () => {
-  const items = recommend({
+  const items = recommend({ flags: [],
     answers: {
       'habit.myPart': answer('habit.myPart', { type: 'single', option: 'quiet' }, null),
       'habit.disagreement': answer('habit.disagreement', { type: 'single', option: 'discussNow' }, 'observed'),
@@ -167,7 +179,7 @@ test('comm.pattern also triggers when the user withdraws and the partner pushes'
 })
 
 test('notSure, noPreference, nothingUnusual and custom text never trigger option rules', () => {
-  const items = recommend({
+  const items = recommend({ flags: [],
     answers: {
       'habit.talkTiming': answer('habit.talkTiming', { type: 'single', option: 'notSure' }, 'confirmed'),
       'comm.preferredChannel': answer('comm.preferredChannel', { type: 'single', option: 'noPreference' }, 'confirmed'),
@@ -175,11 +187,11 @@ test('notSure, noPreference, nothingUnusual and custom text never trigger option
       'comm.directness': answer('comm.directness', { type: 'single', option: null, custom: 'Gives hints' }, 'confirmed'),
     },
   }, context)
-  expect(items).toEqual(recommend({ answers: {} }, context))
+  expect(items).toEqual(recommend({ flags: [], answers: {} }, context))
 })
 
 test('ordering places confirmed before observed before guess, then lower factor rank first', () => {
-  const items = recommend({
+  const items = recommend({ flags: [],
     answers: {
       'comm.directness': answer('comm.directness', { type: 'single', option: 'waits' }, 'confirmed'),
       'comm.goodNews': answer('comm.goodNews', { type: 'list', entries: ['New studio'] }, 'observed'),
@@ -206,23 +218,23 @@ test('demographic and date answers leave recommendations completely unchanged', 
     'basic.ageRange': answer('basic.ageRange', { type: 'single', option: 'age25To34' }, null),
     'date.birthday': answer('date.birthday', { type: 'date', month: 5, day: 12, year: 1995 }, null),
   }
-  expect(recommend({ answers: withDemographics }, context)).toEqual(recommend({ answers: base }, context))
+  expect(recommend({ flags: [], answers: withDemographics }, context)).toEqual(recommend({ flags: [], answers: base }, context))
 })
 
 test('editing or clearing an answer immediately removes outdated tips', () => {
-  const initial = recommend({
+  const initial = recommend({ flags: [],
     answers: { 'comm.directness': answer('comm.directness', { type: 'single', option: 'hints' }, 'confirmed') },
   }, context)
   expect(initial.map(item => item.id)).toEqual(['comm.hints'])
 
-  const edited = recommend({
+  const edited = recommend({ flags: [],
     answers: { 'comm.directness': answer('comm.directness', { type: 'single', option: 'direct' }, 'confirmed') },
   }, context)
   expect(edited.some(item => item.id === 'comm.hints')).toBe(false)
 })
 
 test('support.default and support.referral stay separate from personalised advice with no invented reasons', () => {
-  expect(supportDefault({ answers: {} })).toMatchObject({ id: 'support.default', title: 'support.default.title', body: 'support.default.body' })
+  expect(supportDefault({ flags: [], answers: {} })).toMatchObject({ id: 'support.default', title: 'support.default.title', body: 'support.default.body' })
   expect(supportDefault(profile(['timeAlone'], 'confirmed'))).toBeNull()
   expect(supportReferral).toEqual({ id: 'support.referral', title: 'support.referral.title', body: 'support.referral.body' })
 })

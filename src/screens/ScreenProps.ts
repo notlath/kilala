@@ -12,6 +12,7 @@ export type ScreenProps = {
   answers: AnswerMap
   onSaved: (answer: Answer) => void
   onCleared: (questionId: QuestionId) => void
+  onFlagged: (questionId: QuestionId, flagged: boolean) => void
   // Another tab's version was kept in a conflict. Nothing was written.
   onKept: (questionId: QuestionId, current: Answer | null) => void
   onShowInsights: () => void

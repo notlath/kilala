@@ -129,3 +129,10 @@ h1,h2 { overflow-wrap:anywhere }
 .comparison { display:grid; gap:8px; justify-items:start; overflow-wrap:anywhere; padding:16px; background:#f1f4ea; border-radius:12px }
 .recovery { display:grid; justify-items:start; gap:10px; margin-block:12px }
 .recovery p { margin:0 }
+.ask [aria-pressed=true]::before { content:"✓ " / "" }
+.ask-list h3 { margin:26px 0 6px; font-size:1rem; font-weight:620 }
+.ask-list .entry { padding-bottom:6px; border:0 }
+.ask-list p { margin:0 0 6px }
+.ask-list ul { margin:0; padding-inline-start:1.2rem; overflow-wrap:anywhere }
+.named-date ~ .edit { justify-self:start }
+.named-date + .named-date { border-top:1px solid var(--line); padding-top:16px }

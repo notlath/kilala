@@ -109,7 +109,7 @@ test('a complete update waits for the open tab and retains its cached assets', a
   }
 })
 
-test('precached Insights and Discover chunks open offline without a prior visit', async ({ page, context }) => {
+test('precached Insights, Discover and ask-list chunks open offline without a prior visit', async ({ page, context }) => {
   const pageRequests: string[] = []
   page.on('request', request => pageRequests.push(request.url()))
 
@@ -117,9 +117,12 @@ test('precached Insights and Discover chunks open offline without a prior visit'
   await page.getByRole('button', { name: 'Cancel' }).click()
   await ready(page)
   await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
-  expect(pageRequests.some(url => /\/assets\/(Insights|Discover)-/.test(url))).toBe(false)
+  expect(pageRequests.some(url => /\/assets\/(Insights|Discover|AskItems|recommend)-/.test(url))).toBe(false)
 
   await context.setOffline(true)
+  await page.getByRole('button', { name: 'Ask-list (0)' }).click()
+  await expect(page.getByRole('dialog')).toContainText('What made you smile this week?')
+  await page.keyboard.press('Escape')
   await page.getByRole('tab', { name: 'Insights' }).click()
   await expect(page.getByRole('tabpanel', { name: 'Insights' })).toContainText('What made you smile this week?')
   await page.getByRole('tab', { name: 'Discover' }).click()

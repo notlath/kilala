@@ -8,7 +8,8 @@ test('every question is either asked in Me or deliberately left out', () => {
   expect(asked).toHaveLength(41)
   expect(questions.map(question => question.id).filter(id => !asked.includes(id)).sort()).toEqual([
     'basic.ageRange', 'basic.distance', 'basic.duration', 'basic.relationship',
-    'date.birthday', 'gift.wishes', 'habit.myPart', 'need.thanksFor',
+    'date.anniversary', 'date.birthday', 'date.celebrations', 'date.other',
+    'gift.wishes', 'habit.myPart', 'learn.questions', 'need.thanksFor',
   ])
 })
 

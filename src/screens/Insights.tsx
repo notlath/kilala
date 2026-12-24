@@ -13,7 +13,7 @@ export default function Insights(screen: ScreenProps) {
   const { locale, guest } = screen
   const t = createTranslator(locale, guest.partner, insightsMessages)
   const [referenceDate] = useState(() => Date.now())
-  const profile = { answers: guest.answers }
+  const profile = { answers: guest.answers, flags: guest.flags }
   const suggestions = recommend(profile, { referenceDate })
   const unmatched = suggestions.every(item => !item.because.length)
   const genericSupport = supportDefault(profile)

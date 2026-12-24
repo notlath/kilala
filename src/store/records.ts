@@ -15,6 +15,7 @@ export type Answer = AnswerContent & {
   revision: number
   updatedAt: number
 }
+
 export type AskListItem = { profileId: string; questionId: QuestionId }
 export type LocaleSetting = { key: 'locale'; value: Locale }
 // The question to reopen while a section is unfinished. It never holds draft text.
@@ -29,8 +30,9 @@ export function clearedKey(profileId: string, questionId: QuestionId): ClearedSe
 }
 
 export type AnswerMap = Partial<Record<QuestionId, Answer>>
+// Flags are the partner questions on the ask-list, kept apart from answers.
 // answers are about the partner. Self-reports stay apart, so nothing that reads partner answers can include them.
-export type Guest = { partner: Profile; answers: AnswerMap; self: AnswerMap }
+export type Guest = { partner: Profile; answers: AnswerMap; self: AnswerMap; flags: QuestionId[] }
 
 // Derived from the partner ID, so every tab names the same self profile before any of them has stored it.
 export function selfProfile(partnerId: string): Profile {

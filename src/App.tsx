@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
+import AskControl from './components/AskControl'
 import Recovery, { StorageNotice } from './components/Recovery'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import Icon from './components/Icon'
-import type { QuestionId, Role } from './catalog'
+import { findQuestion, type QuestionId, type Role } from './catalog'
+import { needsAsking } from './catalog/validate'
 import type { MessageKey } from './i18n'
 import { Session, useGuestSession, useWorkspaceReset } from './session'
 import { createLazyScreen } from './components/LazyScreen'
@@ -27,7 +29,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
   const [onboarded, setOnboarded] = useState(false)
   const [tab, setTab] = useState<(typeof destinations)[number]>('today')
   const [discovering, setDiscovering] = useState<Role>('partner')
-  const [notice, setNotice] = useState<{ id: number; message: MessageKey } | null>(null)
+  const [notice, setNotice] = useState<{ id: number; message: MessageKey; saved?: QuestionId } | null>(null)
   const [announcement, setAnnouncement] = useState(message)
   const main = useRef<HTMLElement>(null)
   // A change can remove the suggestion that held the open editor, which leaves focus nowhere.
@@ -56,9 +58,9 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
     </main>
   </Session>
 
-  const announce = (message: MessageKey) => {
+  const announce = (message: MessageKey, saved?: QuestionId) => {
     setAnnouncement('')
-    setNotice(current => ({ id: (current?.id ?? 0) + 1, message }))
+    setNotice(current => ({ id: (current?.id ?? 0) + 1, message, saved }))
   }
   const screenFor = (role: Role) => {
     const owned = role === 'self' ? 'self' : 'answers'
@@ -75,11 +77,20 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
       answers: guest[owned],
       onSaved: (answer: Answer) => {
         show(answer.questionId, answer)
-        announce('answer.saved')
+        // Only a partner answer can settle a question on the ask-list.
+        announce('answer.saved', role === 'partner' ? answer.questionId : undefined)
       },
       onCleared: (questionId: QuestionId) => {
         show(questionId, null)
         announce('answer.cleared')
+      },
+      onFlagged: (questionId: QuestionId, flagged: boolean) => {
+        setGuest(current => {
+          if (!current) return current
+          const others = current.flags.filter(id => id !== questionId)
+          return { ...current, flags: flagged ? [...others, questionId] : others }
+        })
+        announce(flagged ? 'ask.added' : 'ask.removed')
       },
       onKept: show,
       onShowInsights: () => {
@@ -91,6 +102,8 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
     }
   }
   const screen = screenFor('partner')
+  const saved = notice?.saved && findQuestion(notice.saved)
+  const answer = saved && guest.answers[saved.id]
   return <Session value={session}><Tabs value={tab} onValueChange={value => {
     if (!value) return
     setTab(value)
@@ -114,8 +127,12 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
         {announcement}
         {session.temporary ? t('recovery.active') : notice && <span key={notice.id}>{t(notice.message)}</span>}
       </p>
+      {answer && guest.flags.includes(saved.id) && !needsAsking(saved, answer.source) && <AskControl {...screen} question={saved} remove/>}
       <TabsPanel value="today"><Today {...screen} editorOpen={onboarded}/></TabsPanel>
-      <TabsPanel value="discover"><Discover {...screenFor(discovering)} onSubject={setDiscovering} resume={resume[discovering]} onResume={next => {
+      <TabsPanel value="discover"><Discover {...screenFor(discovering)} onSubject={role => {
+        setDiscovering(role)
+        setNotice(null)
+      }} resume={resume[discovering]} onResume={next => {
         setResume({ ...resume, [discovering]: next })
         setAnnouncement('')
         setNotice(null)

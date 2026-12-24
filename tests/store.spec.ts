@@ -123,7 +123,7 @@ test('the resume position is stored apart from answers and can be removed', asyn
 
 test('every write for an erased profile is refused and leaves storage empty', async ({ page }) => {
   const outcome = await page.evaluate(async () => {
-    const { clearAnswer, createGuest, loadGuest, saveAnswer, saveLocale, saveResume } = await import('/src/store/index.ts')
+    const { clearAnswer, createGuest, loadGuest, saveAnswer, saveFlag, saveLocale, saveResume } = await import('/src/store/index.ts')
     const { erase } = await import('/src/store/erase.ts')
     const { request, transact } = await import('/src/store/database.ts')
     const { findQuestion } = await import('/src/catalog/index.ts')
@@ -142,13 +142,15 @@ test('every write for an erased profile is refused and leaves storage empty', as
       saveResume('need.stressSigns', partner.id),
       saveResume(null, partner.id),
       saveLocale('fil', partner.id),
+      saveFlag(partner, question.id, true),
+      saveFlag(partner, question.id, false),
     ])
     const settings = await transact(['settings'], 'readonly', transaction => request(transaction.objectStore('settings').count()))
     return { erased, late: late.map(result => result?.status), settings, loaded: await loadGuest() }
   })
   expect(outcome).toMatchObject({
     erased: 'deleted',
-    late: Array.from({ length: 6 }, () => 'storage-failure'),
+    late: Array.from({ length: 8 }, () => 'storage-failure'),
     settings: 0,
     loaded: { guest: null, locale: null, resume: null },
   })

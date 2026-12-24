@@ -1,12 +1,10 @@
 import { Checkbox, CheckboxGroup, CheckboxIndicator } from '@ui-sdk/react/checkbox'
-import { Field, FieldDescription, FieldLabel, FieldLegend, FieldSet } from '@ui-sdk/react/field'
-import { Input } from '@ui-sdk/react/input'
+import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
-import { Select, SelectContent, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import type { Question } from '../catalog'
-import type { DraftValue, ValueIssue } from '../catalog/validate'
+import { blankDate, type DraftValue, type ValueIssue } from '../catalog/validate'
 import type { Locale, Translate } from '../i18n'
-import { monthNames } from '../i18n/format'
+import { DateField, NamedDatesField } from './DateField'
 import WrittenField from './WrittenField'
 
 // Marks "Something else" inside the radio group. It is never stored.
@@ -85,29 +83,9 @@ export default function AnswerField({ t, locale, question, value, issue, error, 
       onChange={typed => onChange({ type: 'list', entries: typed.split('\n') })}/>
   }
 
-  const date = value?.type === 'date' ? value : { type: 'date' as const, month: '', day: '', year: '' }
-  const yearError = issue === 'year-invalid' ? error : undefined
-  const dayError = yearError ? undefined : error
-  return <FieldSet className="answer-date">
-    <FieldLegend>{t('answer.date')}</FieldLegend>
-    <Field invalid={dayError && !date.month ? true : undefined}>
-      <FieldLabel>{t('answer.month')}</FieldLabel>
-      <Select items={monthNames(locale).map((label, index) => ({ value: String(index + 1), label }))}
-        placeholder={t('answer.monthPlaceholder')} value={date.month || null}
-        onValueChange={month => month && onChange({ ...date, month })}>
-        <SelectTrigger><SelectValue/></SelectTrigger>
-        <SelectContent sideOffset={4}/>
-      </Select>
-    </Field>
-    <Field invalid={dayError ? true : undefined}>
-      <FieldLabel>{t('answer.day')}</FieldLabel>
-      <Input inputMode="numeric" autoComplete="off" value={date.day} onValueChange={day => onChange({ ...date, day })}/>
-      {dayError && <FieldDescription className="field-problem">{dayError}</FieldDescription>}
-    </Field>
-    <Field invalid={yearError ? true : undefined}>
-      <FieldLabel>{t('answer.year')}</FieldLabel>
-      <Input inputMode="numeric" autoComplete="off" value={date.year} onValueChange={year => onChange({ ...date, year })}/>
-      {yearError && <FieldDescription className="field-problem">{yearError}</FieldDescription>}
-    </Field>
-  </FieldSet>
+  if (question.type === 'dates') return <NamedDatesField t={t} locale={locale} issue={issue} error={error}
+    entries={value?.type === 'dates' ? value.entries : []} onChange={entries => onChange({ type: 'dates', entries })}/>
+
+  return <DateField t={t} locale={locale} legend={t('answer.date')} issue={issue} error={error}
+    date={value?.type === 'date' ? value : blankDate} onChange={date => onChange({ type: 'date', ...date })}/>
 }
