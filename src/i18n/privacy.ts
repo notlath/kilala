@@ -1,0 +1,43 @@
+const en = {
+  'privacy.end': 'End temporary session',
+  'privacy.endTitle': 'Clear this temporary session about {nickname}?',
+  'privacy.endDetail': 'This clears the changes in this tab. Anything previously saved on this device stays in place.',
+  'privacy.clear': 'Clear this session',
+  'privacy.ended': 'Temporary session cleared.',
+  'privacy.working': 'Deleting Kilala data…',
+  'privacy.deleted': 'All Kilala data deleted.',
+  'privacy.failed': 'Deletion failed. Data may remain. Close other Kilala tabs and retry.',
+  'privacy.partial': 'The original records were removed, but cleanup could not be verified. Data or the offline copy may remain. Retry to check again.',
+  'privacy.scope': 'Kilala stores your data in this browser profile on this device. Anyone using this profile can see your answers.',
+  'privacy.loss': 'Your browser may erase answers to free up space. Clearing site data also erases them. There is no cloud backup or recovery.',
+  'privacy.processing': 'Kilala uses no analytics. All processing of your answers happens on this device.',
+  'privacy.delete': 'Delete all data',
+  'privacy.title': 'Delete all Kilala data, including your answers about {nickname}?',
+  'privacy.records': 'This permanently removes all profiles, answers, notes, sources, ask-list items, filters, language preferences and other settings.',
+  'privacy.offline': 'It also removes the offline copy of Kilala. You’ll need a connection to reopen the app.',
+  'privacy.confirm': 'Delete permanently',
+  'privacy.cancel': 'Cancel',
+}
+
+const fil: Record<keyof typeof en, string> = {
+  'privacy.end': 'Tapusin ang temporary session',
+  'privacy.endTitle': 'Burahin ang temporary session na ito tungkol kay {nickname}?',
+  'privacy.endDetail': 'Mabubura ang mga pagbabago sa tab na ito. Mananatili ang anumang naka-save na sa device na ito.',
+  'privacy.clear': 'Burahin ang session na ito',
+  'privacy.ended': 'Nabura na ang temporary session.',
+  'privacy.working': 'Binubura ang data sa Kilala…',
+  'privacy.deleted': 'Nabura na ang lahat ng data sa Kilala.',
+  'privacy.failed': 'Hindi natuloy ang pagbura. Baka may natira pang data. Isara ang ibang Kilala tab at subukan ulit.',
+  'privacy.partial': 'Nabura na ang mga dating record pero hindi makumpirma kung tapos na ang pagbura. Baka may natira pang data o offline copy. Subukan ulit para ma-check.',
+  'privacy.scope': 'Sa browser profile na ito sa device na ito lang naka-save ang data mo. Makikita ito ng sinumang gumagamit ng profile na ito.',
+  'privacy.loss': 'Puwedeng mawala ang mga sagot mo kapag nag-clear ka ng site data o nagbakante ng space ang browser. Walang backup sa cloud para maibalik ang mga ito.',
+  'privacy.processing': 'Hindi gumagamit ng analytics ang Kilala. Sa device na ito lang pinoproseso ang mga sagot mo.',
+  'privacy.delete': 'Burahin ang lahat ng data',
+  'privacy.title': 'Burahin ang lahat ng data sa Kilala, kasama ang mga sagot mo tungkol kay {nickname}?',
+  'privacy.records': 'Permanenteng mabubura ang lahat ng profile, sagot, note, source, laman ng ask-list, filter, piniling wika at iba pang settings.',
+  'privacy.offline': 'Mabubura rin ang offline copy ng Kilala. Kailangan mong mag-online para mabuksan ulit ang app.',
+  'privacy.confirm': 'Burahin nang tuluyan',
+  'privacy.cancel': 'Kanselahin',
+}
+
+export const privacy = { en, fil }

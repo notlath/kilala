@@ -1,32 +1,37 @@
-# React + TypeScript + Vite
+# Kilala
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Kilala helps an adult separate what their partner told them from what they are guessing, then find a natural way to ask. It runs entirely in the browser. Answers are kept in IndexedDB and are not sent anywhere.
 
-Currently, two official plugins are available:
+## Commands
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Command | What it does |
+|---|---|
+| `npm run dev` | Start the development server |
+| `npm run build` | Type-check everything, then build |
+| `npm run lint` | Run Oxlint |
+| `npm test` | Run the Vitest unit tests in `src` |
+| `npm run test:e2e` | Run the Playwright journeys in `tests` |
 
-## React Compiler
+Playwright needs its browser once: `npx playwright install chromium --only-shell`. It starts its own server on port 5199. Set `PORT` to run several worktrees at the same time.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Folder map
 
-## Expanding the Oxlint configuration
+| Folder | Owns | To extend it |
+|---|---|---|
+| `src/catalog` | Question definitions, stable IDs and draft validation | Add questions to the section's file and list a new file in `index.ts`. A new section also needs an ID in `types.ts` and a title and order in `sections.ts`. Set `sources` to limit which sources a question accepts, and `sourcePolicy: 'none'` for a fact that takes none. List a question in `self.ts` to ask it in Me as well, and add its title to `src/i18n/self.ts`. |
+| `src/store` | Versioned IndexedDB records, `saveAnswer`, `clearAnswer` and `saveFlag` | Record types are in `records.ts`. Append a schema version to `upgrades` in `database.ts`. |
+| `src/recommend` | Pure `recommend(profile, context)` | Add one file per category and list it in `index.ts`. |
+| `src/i18n` | English and Taglish messages | Add one file per area with both locales. A key missing from either locale fails the build, and a key defined in two areas fails the tests. `t(key, { name: value })` fills named placeholders. Dates are formatted in `format.ts`. |
+| `src/screens` | One file per destination | Shared controls are in `src/components`. `App.tsx` is only the shell and navigation. |
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+Insights shows what `recommend` returns, already in display order. `SuggestionCategory` renders every category. `categoryQuestions` in `src/recommend/discovery.ts` says what a category asks when none of its rules match.
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+Date and gift ideas are matched in `src/recommend/ideas.ts`: filters and exclusions first, then scores, then order. An exclusion counts whatever its source. The budget and time selections are a setting of the partner profile (`Guest.filters`).
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+The nickname and pronouns are stored on the profile, not as answers, so recommendations cannot read them. Settings edits them through `saveProfile`. The Taglish text is a draft that still needs review by Philippine speakers.
+
+Self-reports use the partner question's ID under a separate self profile, which is stored with the first one. `Guest.self` keeps them out of `Guest.answers`, the only answers `recommend` receives. Us pairs the two by question ID through the pure `compare` in `src/catalog/compare.ts`. It never judges a guess, or the sensitive questions listed there.
+
+Today shows what the pure `dashboard` in `src/catalog/dashboard.ts` returns: the next question, coverage, source counts and upcoming dates. Coverage counts answered partner questions in the nine sections. "Not sure" counts as answered but not as evidence. Today loads its text and progress below the first question on demand, so new Today text belongs in `src/i18n/todayDetails.ts`. `nextOccurrence` in `src/catalog/occasions.ts` finds the next local day of a birthday or occasion.
+
+`AnswerPrompt` in `src/components` shows the question to ask beside a guessed answer, and says when an answer needs confirming.

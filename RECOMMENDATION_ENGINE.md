@@ -86,6 +86,8 @@ Each rule has a `guessPolicy`. The values agree with the "Guess OK" column in `Q
 
 `confirmedOnly` applies to food restrictions, boundaries, and expectations.
 
+If a rule uses several answers together, the weakest source decides. Date and gift ideas are different: each matched answer is a reason on its own. See Section 7.
+
 **Old answers.** If an answer is more than 12 months old, the `because` line adds "Saved more than a year ago. It can be out of date." Basis: People prefer stored beliefs about a partner to new information. (`RESEARCH.md`, Sections 4.8 and 7.1.) The 12-month value is a product assumption. No study supports this specific value.
 
 ## 6. Categories and rules
@@ -99,9 +101,9 @@ Date ideas use a catalog, not single rules. See Section 7.
 
 | Rule | When | Output | Policy | Evidence |
 |---|---|---|---|---|
-| `date.match` | One or more interest answers match a catalog activity, and the activity passes the filters. | The activity, with the matched answers. | `confirmFirst` | — (uses stated preferences) |
+| `date.match` | One or more interest answers match a catalog activity, and the activity passes the filters. | The activity, with the matched answers. An `ask` only when every matched answer is a guess. | `confirmFirst` | — (uses stated preferences) |
 | `date.novel` | `life.wantToTry` has an item. | "Plan a time to try {item} together." | `confirmFirst` | Aron et al. 2000. Moderate, short term. |
-| `date.planStyle` | `comm.plans` = Planned, or `gift.surprises` = "Prefers to know the plan". | Adds to each date idea: "Tell {nickname} the plan in advance." | `act` | — |
+| `date.planStyle` | `comm.plans` = Planned, or `gift.surprises` = "Knowing the plan first". | Adds to each date idea: "Tell {nickname} the plan in advance." | `act` | — |
 | `date.lowEnergy` | `need.currentLoad` has an item other than "Nothing unusual". | Low-effort ideas come first. Text: "{nickname} has a demanding period. A simple plan can be better." | `act` | Karney and Bradbury 1995; Neff and Karney 2009. Strong. |
 
 ### 6.2 Gift suggestions
@@ -109,11 +111,10 @@ Date ideas use a catalog, not single rules. See Section 7.
 | Rule | When | Output | Policy | Evidence |
 |---|---|---|---|---|
 | `gift.wish` | `gift.wishes` has an item. | "{nickname} said they want {item}. A requested gift is a good choice." This rule always comes first. | — (confirmed) | Galak et al. 2016; Gino and Flynn 2011 (see Section 9). Moderate. |
-| `gift.noGifts` | `gift.types` includes "Prefers no gifts". | Removes all other gift rules. Suggests time together or a written note. | `confirmFirst` | — |
-| `gift.byType` | `gift.types` has a value and an interest answer exists. | A gift idea from the catalog that joins the type and the interest. Example: Books + favorite author. | `confirmFirst` | — |
+| `gift.noGifts` | `gift.types` includes "No gifts". | Removes all other gift rules. Suggests time together or a written note. | `confirmFirst` | — |
+| `gift.byType` | `gift.types` has a value and an interest answer exists. | A gift idea from the catalog that joins the type and the interest. Example: Books + favorite author. An `ask` when the type is a guess, or when every matched interest is a guess. | `confirmFirst` | — |
 | `gift.flowers` | `gift.flowers` has an item. | "{item} for the next occasion." | `confirmFirst` | — |
 | `gift.occasion` | A date in S6 is 30 days or less in the future. | Puts gift ideas first and names the occasion. | — | — |
-| `gift.unknown` | No gift answers exist. | `ask`: "Is there something you want but did not buy for yourself?" | — | Galak et al. 2016. |
 
 ### 6.3 Communication tips
 
@@ -123,7 +124,7 @@ Date ideas use a catalog, not single rules. See Section 7.
 | `comm.gentleStart` | `habit.myPart` = "I push to discuss it immediately". | "Start with what you feel and what you need. Do not start with what {nickname} did wrong." | — (about the user) | Carrère and Gottman 1999. Moderate. |
 | `comm.pattern` | `habit.myPart` is "push" and `habit.disagreement` is "quiet" or "needs time", or the opposite. | Self-reflection text: "One person pushes and the other steps back. This pattern is common. Each role makes the other stronger. You can change your part." | `act` | Christensen and Heavey 1990; Schrodt et al. 2014. Strong, association only. |
 | `comm.channel` | `comm.preferredChannel` has a value. | "For important topics, use {channel}." | `confirmFirst` | — |
-| `comm.hints` | `comm.directness` = "Gives hints" or "Waits until asked". | "Ask open questions regularly. Do not wait for {nickname} to bring a problem." | `act` | — |
+| `comm.hints` | `comm.directness` = "Giving hints" or "Waiting to be asked". | "Ask open questions regularly. Do not wait for {nickname} to bring a problem." | `act` | — |
 | `comm.goodNews` | `comm.goodNews` has an item. | "Ask {nickname} about {item}. Show interest and ask follow-up questions." | `act` | Gable et al. 2004, 2006. Moderate. |
 
 ### 6.4 Emotional support
@@ -133,7 +134,7 @@ Date ideas use a catalog, not single rules. See Section 7.
 | `support.default` | `need.underStress` is unknown. | "Listen first. Then ask: 'Do you want me to listen, to help, or to give you space?'" | — | Cutrona et al. 2007; Maisel and Gable 2009. Moderate. |
 | `support.matched` | `need.underStress` has a value. | One tip for each selected type. Example for "Time alone first": "Give space, and say that you are available." | `confirmFirst` | Same. |
 | `support.noAdvice` | `need.underStress` does not include "Advice, if asked for". | "Do not give solutions unless {nickname} asks for them." | `confirmFirst` | Same. |
-| `support.quietSignals` | `need.asksForSupport` = "Becomes quiet" or "Does not ask", and `need.stressSigns` has an item. | "When you see {sign}, check in gently. {nickname} does not usually ask." | `act` | — |
+| `support.quietSignals` | `need.asksForSupport` = "Becoming quiet" or "Not asking", and `need.stressSigns` has an item. | "When you see {sign}, check in gently. {nickname} does not usually ask." | `act` | — |
 | `support.load` | `need.currentLoad` has an item other than "Nothing unusual". | "Take one practical task from {nickname} this week. Ask which task helps most." | `act` | Karney and Bradbury 1995. Strong. |
 | `support.referral` | Always shown as a fixed footer in this category. | "This application is not therapy. For serious or repeated distress, a licensed counselor can help." | — | Rathgeber et al. 2019 (therapy evidence is for therapist-delivered treatment). |
 
@@ -155,7 +156,7 @@ The engine does not include a rule for "invisible support". The evidence is limi
 |---|---|---|
 | `ask.flagged` | A question has `askPartner = true`. | The `askText` of the question. These come first. |
 | `ask.guess` | An answer has the source `guess`. | The `askText`, in order of factor rank. |
-| `ask.gaps` | A question with factor rank 2 to 8 has no answer. | The `askText`, in order of factor rank. |
+| `ask.gaps` | A question with factor rank 2 to 8 has no answer, or a category has no matched rule. | The `askText`, in order of factor rank. See Section 8, item 4. |
 | `ask.stale` | An answer is more than 12 months old. | "Is this still true?" with the answer. |
 | `ask.starter` | The profile is empty or almost empty. | Conversation starters from `QUESTIONNAIRE.md`, S7. |
 
@@ -170,7 +171,10 @@ Matching procedure:
 1. Remove items that do not pass `ctx.budget`, `ctx.time`, and `basic.distance`.
 2. Remove items that conflict with `food.dislikes`, `food.restrictions`, `comm.uncomfortable`, or `habit.boundaries`. The engine compares option values and catalog tags. It does not interpret free text. See Limitation L2.
 3. Give each remaining item a score: 3 for each matched `confirmed` answer, 2 for each `observed` answer, 1 for each `guess` answer.
-4. Show the top items. Each item lists the matched answers.
+4. Order the items by the strongest matched source, then by score, then by catalog order.
+5. Show the top items. Each item lists the matched answers. A guess beside a confirmed or observed answer stays in the list with its source and adds a caution. It does not remove the item.
+
+Each food item shows the "Check first" line, whatever `food.restrictions` says.
 
 The engine matches a `list` answer to a tag only when the user selected a predefined option, or when the text is equal to a tag (not case-sensitive). Free text that does not match shows on the profile but does not start a rule.
 
@@ -178,11 +182,12 @@ Initial catalog size: approximately 40 date ideas and 25 gift ideas. This is an 
 
 ## 8. Order and limits
 
-1. Each category shows 3 recommendations maximum. A "Show more" control shows the remainder.
-2. Order in a category: rules with confirmed answers, then observed, then guess. Then by the factor rank in `RESEARCH.md`, Section 5.
-3. A category with no matched rule shows 1 to 3 discovery questions for that category.
-4. An empty profile shows only `ask.starter` and a link to the questionnaire. (`PRD.md`, AC10.)
-5. The engine is a pure function: `recommend(profile, context) → Recommendation[]`. The same input gives the same output.
+1. The categories have one order: communication, support, activities, dates, gifts, questions to ask. If an occasion is 30 days or less in the future, gifts come first.
+2. Each category shows 3 recommendations maximum. A "Show more" control shows the remainder.
+3. Order in a category: rules with confirmed answers, then observed, then guess. Then by the factor rank in `RESEARCH.md`, Section 5. In communication, support and activities, items with the same source show the first card of each rule, then the remaining cards in that order. Date and gift ideas use the order in Section 7.
+4. A category with no matched rule shows 1 to 3 discovery questions for that category. `categoryQuestions` in `src/recommend/discovery.ts` defines them. Unanswered questions come first. If there are none, the category shows its guessed, old or flagged questions. A question appears once on the screen. If filters or exclusions removed every idea, the category explains that and shows no questions.
+5. An empty profile shows only `ask.starter` and a link to the questionnaire. (`PRD.md`, AC10.)
+6. The engine is a pure function: `recommend(profile, context) → Recommendation[]`. The same input gives the same output.
 
 ### Local feedback and AI personalization
 
@@ -195,7 +200,7 @@ In Relationship mode, the user may request a plan based on an eligible idea. Sen
 | ID | Item |
 |---|---|
 | L1 | Rules give general suggestions. They do not know the real situation of the couple. |
-| L2 | The engine does not interpret free text. A custom dislike does not always remove a conflicting idea. For this reason, food ideas always carry the "Check first" line unless restrictions are confirmed. |
+| L2 | The engine does not interpret free text. A custom dislike does not always remove a conflicting idea. The food lists in the catalog cannot be complete. For these reasons, each food idea carries the "Check first" line, also when restrictions are confirmed. |
 | L3 | No study was found that tests a one-person partner-understanding application. The effect of these recommendations is unknown. (`RESEARCH.md`, Section 8.2.) |
 | L4 | Most studies use Western samples. No study of Filipino couples was found. (`RESEARCH.md`, Section 1.3.) |
 | L5 | Gino and Flynn 2011: the correction or retraction status was not checked. Do not cite it in user-facing text until it is checked. Rule `gift.wish` also rests on Galak et al. 2016. |

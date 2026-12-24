@@ -93,6 +93,7 @@ Column "Guess OK" shows if a recommendation can act on a `guess` answer. "No" me
 Notes:
 
 - `basic.pronoun` changes text only. No rule reads it.
+- `basic.ageRange` has no "Something else" option, so that no exact age is stored.
 - `basic.ageRange` and `basic.relationship` are for display only. No rule reads them. Age and marital status are sensitive personal information under RA 10173, Section 3. The questions are optional and use ranges for that reason.
 - The application does not show a generation label. Generation labels do not predict individual behavior. (`RESEARCH.md`, Section 4.13.) See Decision D3 in Section 6.
 - Opting in opens a separate astrology area labeled “For entertainment only. Research does not support zodiac-based personality claims.” The birthday in S6 remains optional.
@@ -105,7 +106,7 @@ Notes:
 |---|---|---|---|---|---|
 | `comm.social` | After a long week, what does your partner usually prefer? | single | Time with many people; Time with a few close people; Quiet time alone; It depends | 13 | Yes |
 | `comm.plans` | Does your partner prefer planned or spontaneous activities? | single | Planned; Spontaneous; A mix | 11 | Yes |
-| `comm.directness` | How does your partner usually tell you about a problem? | single | Says it directly; Gives hints; Waits until asked; Writes it in a message | 8 | Yes |
+| `comm.directness` | How does your partner usually tell you about a problem? | single | Saying it directly; Giving hints; Waiting to be asked; Writing it in a message | 8 | Yes |
 | `comm.preferredChannel` | How does your partner prefer to discuss important topics? | single | In person; Voice or video call; Text message; No clear preference | 8 | No |
 | `comm.topics` | Which topics does your partner like to talk about? | list | — | 13 | Yes |
 | `comm.uncomfortable` | Which situations make your partner uncomfortable? | list | — | 12 | No |
@@ -129,7 +130,7 @@ Notes:
 
 Options for `food.dining`: Home-cooked meal; Casual restaurant; Fine dining; Street food; Cafe; Food delivery at home.
 
-Note for `food.restrictions`: The question asks which foods to avoid. It does not ask for the reason. The reason can show health or religion data. Each recommendation that involves food tells the user to confirm restrictions, unless the source is `confirmed`.
+Note for `food.restrictions`: The question asks which foods to avoid. It does not ask for the reason. The reason can show health or religion data. Each recommendation that involves food tells the user to confirm restrictions, whatever the source is (`RECOMMENDATION_ENGINE.md`, Section 7).
 
 ### S3b — Favorites: Entertainment
 
@@ -155,7 +156,7 @@ Guess OK for all rows: Observed: yes. Guess: no.
 | `life.wantToTry` | Things your partner wants to try or experience | list | 11 |
 
 Options for `life.social`: One-on-one time; Small group; Large gathering; Family events; Online with friends.
-Options for `life.travel`: Beach; Mountains and nature; City trips; Food trips; Short day trips; Prefers to stay home.
+Options for `life.travel`: Beach; Mountains and nature; City trips; Food trips; Short day trips; Staying home.
 
 `life.wantToTry` supports date ideas that are new to both people. (`RESEARCH.md`, Section 4.5. Moderate or emerging support, short term.)
 
@@ -169,8 +170,8 @@ Options for `life.travel`: Beach; Mountains and nature; City trips; Food trips; 
 | `gift.colors` | Favorite colors | list | 10 | Observed: yes. Guess: no |
 | `gift.surprises` | How does your partner react to surprises? | single | 10 | No |
 
-Options for `gift.types`: Practical items; Experiences; Handmade items; Food and treats; Flowers and plants; Books; Sentimental items; Prefers no gifts.
-Options for `gift.surprises`: Likes surprises; Likes small surprises only; Prefers to know the plan; Not sure.
+Options for `gift.types`: Practical items; Experiences; Handmade items; Food and treats; Flowers and plants; Books; Sentimental items; No gifts.
+Options for `gift.surprises`: Surprises are welcome; Small surprises only; Knowing the plan first; Not sure.
 
 `gift.wishes` always has the source `confirmed`. The application sets it. Basis: Gift receivers value requested gifts more than givers expect. (`RESEARCH.md`, Section 4.9. Moderate or emerging support. See the caution about Gino and Flynn 2011 in `RECOMMENDATION_ENGINE.md`, Section 9.)
 
@@ -179,7 +180,7 @@ Options for `gift.surprises`: Likes surprises; Likes small surprises only; Prefe
 | ID | Question | Type | Options | Factor | Guess OK |
 |---|---|---|---|---|---|
 | `need.underStress` | When your partner has a hard day, what helps most? | multi | Someone who listens; Practical help; Advice, if asked for; Time alone first; Physical comfort; Distraction or fun | 3 | No |
-| `need.asksForSupport` | How does your partner usually ask for support? | single | Asks directly; Gives hints; Becomes quiet; Does not ask | 3 | Yes |
+| `need.asksForSupport` | How does your partner usually ask for support? | single | Asking directly; Giving hints; Becoming quiet; Not asking | 3 | Yes |
 | `need.stressSigns` | How can you tell that your partner is stressed? | list | — | 4 | Yes |
 | `need.currentLoad` | What is demanding for your partner at this time? | multi | Work or study; Family duties; Money pressure; A big change; Nothing unusual | 4 | Yes |
 | `need.appreciated` | What makes your partner feel appreciated? | list | — | 5 | No |
@@ -200,7 +201,7 @@ Notes:
 | ID | Question | Type | Options | Factor | Guess OK |
 |---|---|---|---|---|---|
 | `habit.showsAffection` | How does your partner usually show affection to you? | multi | Same options as `need.caring` | 9 | Yes |
-| `habit.disagreement` | During a disagreement, what does your partner usually do? | single | Wants to discuss it immediately; Needs time before the discussion; Becomes quiet; Changes the topic | 8 | Yes |
+| `habit.disagreement` | During a disagreement, what does your partner usually do? | single | Discussing it immediately; Taking time before the discussion; Becoming quiet; Changing the topic | 8 | Yes |
 | `habit.myPart` | During a disagreement, what do you usually do? | single | I push to discuss it immediately; I need time first; I become quiet; I change the topic | 8 | No source |
 | `habit.afterConflict` | After a disagreement, what does your partner need? | single | Closeness and reassurance; Space first, then closeness; A clear solution; Not sure | 12 | No |
 | `habit.talkTiming` | When does your partner prefer a difficult discussion? | single | Immediately; After some time; At a planned time; Not sure | 8 | No |
@@ -212,7 +213,7 @@ Notes:
 
 - `habit.myPart` is about the user. The demand-withdraw pattern has two roles, and the role depends on who wants a change, not on gender. (`RESEARCH.md`, Section 4.11. Strong support for the association only.) The application uses this answer for self-reflection text. It does not label either person.
 - `habit.afterConflict` records a concrete need. It does not record an attachment style. (`RESEARCH.md`, Section 4.3.)
-- `habit.boundaries` and `habit.expectations` accept only what the partner said. The application sets the source to `confirmed`. If the user does not know, the correct action is "Ask my partner".
+- `habit.boundaries` and `habit.expectations` accept all three sources, but an observed or guessed value is never permission: it only prompts the user to ask the partner.
 
 ### S6 — Important Dates
 
