@@ -4,7 +4,7 @@ import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
 import { Select, SelectContent, SelectTrigger, SelectValue } from '@ui-sdk/react/select'
 import { findQuestion } from '../catalog'
 import { createTranslator } from '../i18n'
-import { formatCalendarDate } from '../i18n/format'
+import { formatDay, formatDaysAway } from '../i18n/format'
 import {
   emptyPlan, insightsMessages, uninterpreted, unknownGift, type Blocker, type Occasion, type Recommendation,
 } from '../recommend'
@@ -18,11 +18,6 @@ import Recovery from './Recovery'
 
 // Marks the unset state in a list. It is never stored.
 const any = 'any'
-const occasionTexts = {
-  'date.birthday': 'plan.occasion.birthday',
-  'date.anniversary': 'plan.occasion.anniversary',
-  'date.other': 'plan.occasion.other',
-} as const
 
 type PlanIdeasProps = ScreenProps & {
   referenceDate: number
@@ -97,10 +92,10 @@ export default function PlanIdeas({ referenceDate, suggestions, occasion, render
   const giftSection = (!unknown || occasion || personalized) && <section className="category" key="gifts">
     <h2>{t('insights.category.gifts')}</h2>
     {occasion && <p className="occasion">
-      {t(occasionTexts[occasion.questionId], {
+      {t(occasion.label ? 'plan.occasion.other' : occasion.questionId === 'date.birthday' ? 'plan.occasion.birthday' : 'plan.occasion.anniversary', {
         label: occasion.label ?? '',
-        when: new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(occasion.daysAway, 'day'),
-        date: formatCalendarDate(locale, occasion),
+        when: formatDaysAway(locale, occasion.days),
+        date: formatDay(locale, occasion.on.getTime()),
       })}
     </p>}
     {gifts.map(renderCard)}

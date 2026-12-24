@@ -248,9 +248,15 @@ test.each<[string, Row, number | null]>([
   ['yesterday', birthday(1, 14), null],
   ['day 30', birthday(2, 14), 30],
   ['day 31', birthday(2, 15), null],
+  ['29 February in a normal year', birthday(2, 29), null],
   ['the anniversary', ['date.anniversary', { type: 'date', month: 1, day: 16, year: 2020 }, null], 1],
-])('an occasion counts from today to 30 days ahead: %s', (_name, row, daysAway) => {
-  expect(giftOccasion(profile(row), now)?.daysAway ?? null).toBe(daysAway)
+])('an occasion counts from today to 30 days ahead: %s', (_name, row, days) => {
+  expect(giftOccasion(profile(row), now)?.days ?? null).toBe(days)
+})
+
+test('an occasion is found across a year end and on 28 February for a leap day', () => {
+  expect(giftOccasion(profile(birthday(1, 5)), new Date(2026, 11, 24).getTime())?.days).toBe(12)
+  expect(giftOccasion(profile(birthday(2, 29)), new Date(2027, 1, 1).getTime())).toMatchObject({ on: new Date(2027, 1, 28), days: 27 })
 })
 
 test('the nearest occasion is named, and it orders gifts first without choosing any', () => {
@@ -258,7 +264,7 @@ test('the nearest occasion is named, and it orders gifts first without choosing 
     { label: 'Graduation', month: 6, day: 1, year: null }, { label: 'First trip', month: 1, day: 18, year: null },
   ] }, null]
   expect(giftOccasion(profile(birthday(2, 1), trip), now)).toEqual({
-    questionId: 'date.other', label: 'First trip', year: 2026, month: 1, day: 18, daysAway: 3,
+    questionId: 'date.other', label: 'First trip', on: new Date(2026, 0, 18), days: 3,
   })
   const order = (...rows: Row[]) => [...new Set(recommend(profile(books, anime, ['comm.directness', single('hints'), 'confirmed'], ...rows), { referenceDate: now })
     .map(item => item.category))]

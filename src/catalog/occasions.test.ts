@@ -1,15 +1,19 @@
 import { expect, test } from 'vitest'
 import { nextOccurrence } from './occasions'
 
-const at = (year: number, month: number, day: number, hour = 12) => new Date(year, month - 1, day, hour).getTime()
+const day = (year: number, month: number, date: number, hour = 0) => new Date(year, month - 1, date, hour)
 
 test.each([
-  ['later the same day', { month: 1, day: 15 }, at(2026, 1, 15, 23), { year: 2026, month: 1, day: 15, daysAway: 0 }],
-  ['yesterday waits a year', { month: 1, day: 14 }, at(2026, 1, 15), { year: 2027, month: 1, day: 14, daysAway: 364 }],
-  ['across a year end', { month: 1, day: 5 }, at(2026, 12, 24, 1), { year: 2027, month: 1, day: 5, daysAway: 12 }],
-  ['29 February in a leap year', { month: 2, day: 29 }, at(2028, 2, 1), { year: 2028, month: 2, day: 29, daysAway: 28 }],
-  ['29 February in a normal year', { month: 2, day: 29 }, at(2027, 2, 1), { year: 2027, month: 2, day: 28, daysAway: 27 }],
-  ['29 February the day after it was marked', { month: 2, day: 29 }, at(2027, 3, 1), { year: 2028, month: 2, day: 29, daysAway: 365 }],
-])('%s', (_name, date, referenceDate, expected) => {
-  expect(nextOccurrence(date, referenceDate)).toEqual(expected)
+  ['later this year', { month: 12, day: 25 }, day(2026, 12, 24), day(2026, 12, 25)],
+  ['today, early in the morning', { month: 12, day: 24 }, day(2026, 12, 24), day(2026, 12, 24)],
+  ['today, just before midnight', { month: 12, day: 24 }, day(2026, 12, 24, 23), day(2026, 12, 24)],
+  ['yesterday moves to next year', { month: 12, day: 23 }, day(2026, 12, 24), day(2027, 12, 23)],
+  ['across a year end', { month: 1, day: 1 }, day(2026, 12, 31, 23), day(2027, 1, 1)],
+  ['29 February in a normal year', { month: 2, day: 29 }, day(2027, 1, 10), day(2027, 2, 28)],
+  ['29 February on 28 February of a normal year', { month: 2, day: 29 }, day(2027, 2, 28, 12), day(2027, 2, 28)],
+  ['29 February after it passed in a normal year', { month: 2, day: 29 }, day(2027, 3, 1), day(2028, 2, 29)],
+  ['29 February on 28 February of a leap year', { month: 2, day: 29 }, day(2028, 2, 28), day(2028, 2, 29)],
+  ['29 February on the day itself', { month: 2, day: 29 }, day(2028, 2, 29, 23), day(2028, 2, 29)],
+])('finds the next occurrence: %s', (_, date, today, expected) => {
+  expect(nextOccurrence(date, today)).toEqual(expected)
 })

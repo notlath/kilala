@@ -63,7 +63,7 @@ test('a transaction that aborts after the write is never announced as saved', as
   await expect(page.getByRole('checkbox', { name: 'Time alone first' })).toBeChecked()
   await expect(page.getByText('Saved on this device')).toHaveCount(0)
   await page.reload()
-  await expect(page.getByRole('button', { name: 'Answer this question' })).toBeVisible()
+  await expect(page.getByText('Nothing saved yet.')).toBeVisible()
 })
 
 test('a cleared answer stays cleared, and a stale tab cannot overwrite what replaced it', async ({ page }) => {

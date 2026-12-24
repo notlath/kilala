@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { answer, onboard } from './journey'
+import { answer, hardDayEntry, onboard } from './journey'
 
 test('welcome explains the audience and storage before anything is saved', async ({ page }) => {
   await page.goto('/')
@@ -53,7 +53,7 @@ test('several choices and a note are restored with their source after a refresh'
   await answer(page, 'Physical comfort', 'I noticed it')
   await expect(page.getByRole('tabpanel')).toContainText('You noticed this.')
   await page.reload()
-  await page.getByRole('button', { name: 'Edit answer' }).click()
+  await page.getByRole('button', { name: hardDayEntry }).click()
   await expect(page.getByRole('checkbox', { checked: true })).toHaveCount(2)
   await expect(page.getByRole('checkbox', { name: 'Someone who listens' })).toBeChecked()
   await expect(page.getByRole('radio', { name: 'I noticed it' })).toBeChecked()

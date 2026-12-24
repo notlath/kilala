@@ -1,30 +1,40 @@
+import { useEffect, useState } from 'react'
 import AnswerEditor from '../components/AnswerEditor'
-import AnswerEntry from '../components/AnswerEntry'
 import AskList from '../components/AskList'
 import Icon from '../components/Icon'
-import { questions } from '../catalog'
+import { createLazyScreen } from '../components/LazyScreen'
+import type { QuestionId } from '../catalog'
+import { dashboard } from '../catalog/dashboard'
 import type { ScreenProps } from './ScreenProps'
 
-export default function Today({ editorOpen, ...screen }: ScreenProps & { editorOpen: boolean }) {
+const TodayDetails = createLazyScreen(() => import('../components/TodayDetails'))
+
+type TodayProps = ScreenProps & { editorOpen: boolean; resume: QuestionId | null }
+
+export default function Today({ editorOpen, resume, ...screen }: TodayProps) {
   const { t, guest } = screen
-  const [question] = questions
-  const answer = guest.answers[question.id]
-  const learned = questions.filter(({ id, section }) => guest.answers[id] && section !== 'learn')
-  const state = !answer ? 'unanswered' : answer.source === 'guess' ? 'guess' : 'known'
+  const [today, setToday] = useState(() => new Date())
+  // A tab left open overnight must not keep counting from yesterday.
+  useEffect(() => {
+    const refresh = () => setToday(new Date())
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
+  }, [])
+  const overview = dashboard({ answers: guest.answers, flags: guest.flags, resume }, today)
+  const { next } = overview
   return <>
     <h1>{t('today.title')}</h1>
     <section className="landscape">
-      <h2>{t(question.title)}</h2>
-      <p>{t(`today.${state}`)}</p>
-      <blockquote>“{t(question.ask)}”</blockquote>
-      <AnswerEditor {...screen} question={question} className="primary" defaultOpen={editorOpen}>
-        {t(answer ? 'answer.edit' : 'answer.open')} <Icon name="arrow"/>
-      </AnswerEditor>
+      <h2>{t(next ? next.question.title : 'today.done')}</h2>
+      <p>{t(next ? `today.${next.reason}` : 'today.doneHint')}</p>
+      {next && <>
+        <blockquote>“{t(next.question.ask)}”</blockquote>
+        <AnswerEditor {...screen} question={next.question} className="primary" defaultOpen={editorOpen}>
+          {t(guest.answers[next.question.id] ? 'answer.edit' : 'answer.open')} <Icon name="arrow"/>
+        </AnswerEditor>
+      </>}
     </section>
     <AskList {...screen}/>
-    {learned.length > 0 && <section className="learned">
-      <h2>{t('today.learned')}</h2>
-      {learned.map(item => <AnswerEntry key={item.id} {...screen} question={item}/>)}
-    </section>}
+    <TodayDetails {...screen} overview={overview}/>
   </>
 }

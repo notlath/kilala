@@ -24,6 +24,13 @@ async function waitFor(name: string) {
   checkNames(name)
 }
 
+// Entries end with the day they were last updated, so they are found by how they start.
+function refOf(start: string) {
+  const entry = visible().find(({ label }) => label?.startsWith(start))
+  if (!entry) throw Error('No entry starts with ' + start + JSON.stringify(visible().map(({ label }) => label)))
+  return entry.ref
+}
+
 function checkText(...texts: string[]) {
   const missing = texts.filter(text => !document.body.innerText.includes(text))
   if (missing.length) throw Error('Missing text ' + JSON.stringify(missing))
@@ -66,8 +73,9 @@ async function run() {
   checkText('Give Mika a little room', 'Time alone first', 'They told me')
 
   await act({ref: 'Main navigation', action: 'setValue', args: ['Today']})
-  await waitFor('Emotional needs Time alone first They told me')
-  checkNames('Main navigation', 'Settings', 'Edit answer')
+  await waitFor('Emotional needs 1 of 7 answered')
+  checkNames('Main navigation', 'Settings', 'Answer this question', 'Ask-list (0)', 'Add Mika’s birthday')
+  checkText('How does Mika usually ask for support?', 'Time alone first', 'They told me: 1', 'It is my guess: 0')
   if (location.search === '?erase') {
     await act({ref: 'Settings', action: 'press'})
     await waitFor('Delete all data')
@@ -165,8 +173,20 @@ async function run() {
   checkText('Same answer')
 
   await act({ref: 'Main navigation', action: 'setValue', args: ['Today']})
-  await waitFor('Edit answer')
-  await act({ref: 'Edit answer', action: 'press'})
+  await waitFor('Food and dining 1 of 6 answered')
+  checkText('Which cuisines does Miks enjoy?', 'Birthday', '3 of 52 answered', 'They told me: 1', 'It is my guess: 1', 'Facts, no source needed: 1')
+  await act({ref: refOf('What are Miks’s favorite foods or dishes?'), action: 'press'})
+  await waitFor('Save answer')
+  await act(
+    {ref: 'How do you know', action: 'setValue', args: ['They told me']},
+    {ref: 'Save answer', action: 'press'},
+  )
+  await act({ref: 'Main navigation', action: 'setValue', args: ['Today']})
+  await waitFor('Food and dining 1 of 6 answered')
+  checkText('3 of 52 answered', 'They told me: 2', 'It is my guess: 0')
+
+  await act({ref: 'Emotional needs 1 of 7 answered', action: 'toggle'})
+  await act({ref: refOf('When Miks has a hard day'), action: 'press'})
   await waitFor('Ask my partner')
   await act({ref: 'Ask my partner', action: 'toggle'})
   await act({ref: 'Cancel', action: 'press'})

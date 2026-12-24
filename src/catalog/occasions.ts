@@ -1,14 +1,12 @@
-export type Occurrence = { year: number; month: number; day: number; daysAway: number }
+import type { CalendarDate } from './types'
 
-// The next yearly return of a date, counted in local calendar days. In a normal year 29 February falls on the 28th.
-export function nextOccurrence(date: { month: number; day: number }, referenceDate: number): Occurrence {
-  const now = new Date(referenceDate)
-  const today = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
-  const inYear = (year: number) => {
-    const day = Math.min(date.day, new Date(Date.UTC(year, date.month, 0)).getUTCDate())
-    // UTC days are all 24 hours long, so a clock change cannot shift the count.
-    return { year, month: date.month, day, daysAway: (Date.UTC(year, date.month - 1, day) - today) / 86_400_000 }
+// The local calendar day on or after today. In a normal year, 29 February falls on 28 February.
+export function nextOccurrence({ month, day }: Pick<CalendarDate, 'month' | 'day'>, today: Date) {
+  const start = new Date(today.getFullYear(), today.getMonth(), today.getDate())
+  const occurrenceIn = (year: number) => {
+    const lastDay = new Date(year, month, 0).getDate()
+    return new Date(year, month - 1, Math.min(day, lastDay))
   }
-  const thisYear = inYear(now.getFullYear())
-  return thisYear.daysAway < 0 ? inYear(now.getFullYear() + 1) : thisYear
+  const current = occurrenceIn(start.getFullYear())
+  return current < start ? occurrenceIn(start.getFullYear() + 1) : current
 }

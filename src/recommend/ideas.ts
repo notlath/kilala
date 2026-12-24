@@ -1,6 +1,6 @@
-import type { AnswerValue, QuestionId, Source } from '../catalog'
+import type { QuestionId, Source } from '../catalog'
 import { parts } from '../catalog/compare'
-import { nextOccurrence, type Occurrence } from '../catalog/occasions'
+import { upcomingDates } from '../catalog/dashboard'
 import type { Answer } from '../store/records'
 import { budgetBands, dateIdeas, giftIdeas, timeBands, type DateIdea, type GiftIdea } from './catalog'
 import { evaluatePolicy, readAnswer, sortRecommendations, type AllowedQuestionId } from './policy'
@@ -99,23 +99,12 @@ export function unknownGift({ answers }: RecommendationProfile) {
     : { id: 'gift.unknown', title: 'plan.unknown.title', prompt: 'plan.unknown.prompt' } as const
 }
 
-const occasions = ['date.birthday', 'date.anniversary', 'date.other'] as const satisfies readonly QuestionId[]
-export type Occasion = Occurrence & { questionId: (typeof occasions)[number]; label: string | null }
+export type Occasion = ReturnType<typeof upcomingDates>[number]
 
 // The only reader of dates here. An occasion orders and names; it says nothing about taste.
 export function giftOccasion(profile: RecommendationProfile, referenceDate: number): Occasion | null {
   if (chose(profile, 'gift.types', 'noGifts').length) return null
-  const [nearest] = occasions
-    .flatMap(questionId => datesIn(profile.answers[questionId]?.value)
-      .map((date): Occasion => ({ questionId, label: date.label, ...nextOccurrence(date, referenceDate) })))
-    .filter(({ daysAway }) => daysAway <= 30)
-    .sort((left, right) => left.daysAway - right.daysAway)
-  return nearest ?? null
-}
-
-function datesIn(value: AnswerValue | undefined) {
-  if (value?.type === 'date') return [{ label: null, month: value.month, day: value.day }]
-  return value?.type === 'dates' ? value.entries : []
+  return upcomingDates(profile, new Date(referenceDate)).find(({ days }) => days <= 30) ?? null
 }
 
 // Typed entries that equal no catalog tag. Words used as they are, such as a wish, need no match.
