@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CMPTBL · Discovery flow</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edece5;color:#183e35;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1270px;margin:auto;padding:32px 3% 48px}
+header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+strong,.label,nav{font-size:12px;letter-spacing:.11em;text-transform:uppercase;font-weight:750}
+strong{font-size:18px;letter-spacing:.17em}
+nav a{color:inherit;padding:13px 8px;text-underline-offset:6px}
+h1,h2,h3,blockquote{font:normal 36px/1.1 Georgia,serif;letter-spacing:-.035em;margin:14px 0}
+h1{font-size:clamp(36px,4vw,58px);margin:24px 0 32px}
+h3,blockquote{font-size:26px}p{margin:10px 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+section{display:flex;flex-direction:column;gap:18px;min-width:0}
+article{flex:1;background:#fffef9;border-radius:28px;box-shadow:0 8px 24px #2334290a;padding:24px;display:flex;flex-direction:column;gap:20px;border:1px solid #d7d9ce}
+small{font-size:14px;color:#49635a}
+.tag{color:#77401f;background:#fbe4c7;border-radius:30px;padding:6px 12px;font-size:14px;font-weight:650}
+.good{color:#174c38;background:#d8ecdb}
+.hero{background:#153f35;color:#fffef9;border-radius:20px;padding:20px}
+.hero .label{color:#c3e4c7}
+.action{padding:14px;border-radius:14px;background:#184e40;color:white;text-align:center;font-weight:650;margin-top:auto}
+.hero .action{background:#f8deaa;color:#193f36;margin:16px 0 0}
+.item{border-top:1px solid #dce0d5;padding:13px 0;display:flex;gap:12px;align-items:center}
+.dot{width:19px;height:19px;flex:none;border-radius:50%;border:1px solid #647b70}
+.on{background:#245846;border:4px solid #fff;outline:2px solid #245846}
+.mark{color:#e59169;font-size:28px;line-height:1}
+aside{background:#f3f1e9;border-radius:16px;padding:18px}
+footer{margin-top:24px;font-size:14px}
+svg{width:100%;height:auto;display:block}
+@media(max-width:960px){.grid{grid-template-columns:1fr;gap:40px}main{max-width:520px}article{padding:20px}}
+@media(max-width:420px){main{padding:20px 12px}nav{gap:2px}h2{font-size:32px}}
+@media print{main{padding:0}nav{display:none}.grid{grid-template-columns:repeat(3,1fr)}article{padding:12px}body{font-size:13px}h2{font-size:26px}}
+</style>
+<main>
+<header><strong><span class="mark">✳</span> CMPTBL</strong><nav aria-label="Jump to screen"><a href="#ask">01 Ask</a><a href="#save">02 Update</a><a href="#act">03 Act</a></nav></header>
+<h1>What helps after a hard day?</h1>
+<div class="grid">
+<section id="ask"><div class="label">01　/　Today</div>
+<article>
+<div class="row"><b>Mika &amp; me</b><small>On this device</small></div>
+<div><h2>One thing to ask Mika</h2><p>You think advice might help after a hard day.</p><span class="tag">It is my guess</span></div>
+<div class="hero"><div class="label">Try asking</div>
+<blockquote>“When you’ve had a rough day, what helps you most?”</blockquote>
+<svg viewBox="0 0 300 86" aria-hidden="true"><circle cx="218" cy="45" r="32" fill="#f7c07b"/><path fill="#91bfa4" d="M0 68Q56 16 131 51T300 39V86H0Z"/><path fill="#477965" d="M0 53Q60 84 161 57T300 62V86H0Z"/><path d="M9 78Q119 49 146 70T293 72" stroke="#efdfb2" stroke-width="2" fill="none"/></svg>
+<div class="action">Update after asking →</div></div>
+<div><div class="row"><b>Emotional needs</b><small>2 of 7 answered</small></div><p><small>1 confirmed · 1 guess</small></p></div>
+</article></section>
+<section id="save"><div class="label">02　/　My Partner</div>
+<article>
+<div class="row"><b>←　Emotional needs</b><small>Edit answer</small></div>
+<div><h2>What helps Mika most?</h2><small>Choose all that apply.</small></div>
+<div>
+<div class="item"><span class="dot"></span>Someone who listens</div>
+<div class="item"><span class="dot"></span>Practical help</div>
+<div class="item"><span class="dot"></span>Advice, if asked for</div>
+<div class="item"><span class="dot on"></span><b>Time alone first</b></div>
+<small>+ More choices</small></div>
+<aside><b>How do you know?</b><p><span class="tag good">✓ They told me</span></p><small>I noticed it　 /　 It is my guess</small></aside>
+<div class="action">Save &amp; see suggestion →</div>
+</article></section>
+<section id="act"><div class="label">03　/　Insights</div>
+<article>
+<div class="row"><b>Support</b><small>✓ Saved on this device</small></div>
+<div><h2>Give Mika a little room.</h2><p>Let Mika know you’re around, then leave space for a reply.</p></div>
+<aside><div class="label">Words to try</div><blockquote>“I’m here when you feel like talking. Take your time.”</blockquote></aside>
+<div><div class="label">Why this suggestion</div><h3>Time alone first</h3><span class="tag good">They told me</span><p><small>Emotional needs · Edit answer</small></p></div>
+<div class="action">Back to Today</div>
+</article></section>
+</div>
+<footer>Design study · Fictional profile · Selected states only. Use the links above to move between screens. Screen controls are illustrative.</footer>
+</main></html>

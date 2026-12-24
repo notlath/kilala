@@ -1,0 +1,25 @@
+@import "@ui-sdk/core/layer.css";
+
+:root {
+  font: 100%/1.5 system-ui, sans-serif;
+  color: #173f36;
+  background: #fbfaf5;
+  --pine: #184e40;
+  --muted: #53675f;
+  --line: #dadfd4;
+  --serif: Georgia, 'Times New Roman', serif;
+  scrollbar-color: #678477 #f7f4ec;
+  caret-color: var(--pine);
+  font-variant-numeric: tabular-nums;
+}
+* { box-sizing: border-box }
+body, h1, h2, p { margin: 0 }
+h1,h2 { font: 400 2rem/1.1 var(--serif); letter-spacing: -.03em; text-wrap: balance }
+button,a { color: inherit; font: inherit; touch-action: manipulation; text-underline-offset: .25em }
+button { background: transparent; cursor: pointer; border: 0; padding: 0; min-height: 44px }
+button:active { transform: scale(.985) }
+:focus-visible { outline: 3px solid #9d4121; outline-offset: 3px }
+::selection { color: white; background: #326456 }
+@media(prefers-reduced-motion:reduce) {
+  *, *::before,*::after { transition: none !important; animation: none !important }
+}
