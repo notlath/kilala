@@ -28,4 +28,6 @@ The nickname and pronouns are stored on the profile, not as answers, so recommen
 
 Self-reports use the partner question's ID under a separate self profile, which is stored with the first one. `Guest.self` keeps them out of `Guest.answers`, the only answers `recommend` receives. Us pairs the two by question ID through the pure `compare` in `src/catalog/compare.ts`. It never judges a guess, or the sensitive questions listed there.
 
+Today shows what the pure `dashboard` in `src/catalog/dashboard.ts` returns: the next question, coverage, source counts and upcoming dates. Coverage counts answered partner questions in the nine sections. "Not sure" counts as answered but not as evidence. Today loads its text and progress below the first question on demand, so new Today text belongs in `src/i18n/todayDetails.ts`. `nextOccurrence` in `src/catalog/occasions.ts` finds the next local day of a birthday or occasion.
+
 `AnswerPrompt` in `src/components` shows the question to ask beside a guessed answer, and says when an answer needs confirming.

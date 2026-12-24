@@ -1,6 +1,6 @@
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
-import { answer, onboard } from './journey'
+import { answer, hardDayEntry, onboard } from './journey'
 import { production } from './production'
 
 test.use({ baseURL: production })
@@ -29,7 +29,7 @@ for (const taglish of [false, true]) {
     }
     await context.setOffline(true)
     await page.reload()
-    await page.getByRole('button', { name: taglish ? 'Baguhin ang sagot' : 'Edit answer' }).click()
+    await page.getByRole('button', { name: taglish ? /^Kapag mahirap ang araw/ : hardDayEntry }).click()
     await expect(page.getByLabel('Note')).toHaveValue('Qponm')
     await page.getByRole('checkbox', { name: /Advice/ }).uncheck()
     await page.getByRole('checkbox', { name: /Time alone/ }).check()

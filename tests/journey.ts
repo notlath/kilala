@@ -1,5 +1,8 @@
 import type { Page } from '@playwright/test'
 
+// Today lists the first answer under its question. The question itself opens from "Answer this question".
+export const hardDayEntry = /^When \w+ has a hard day/
+
 export async function onboard(page: Page, nickname = 'Mika') {
   await page.goto('/')
   await page.getByRole('button', { name: 'Start' }).click()
