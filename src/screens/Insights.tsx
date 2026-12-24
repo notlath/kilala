@@ -7,7 +7,7 @@ import { createTranslator } from '../i18n'
 import { insightsMessages, recommend, supportDefault, supportReferral, type Recommendation } from '../recommend'
 import type { ScreenProps } from './ScreenProps'
 
-const matchedCategories = ['communication', 'support'] as const
+const matchedCategories = ['communication', 'support', 'activities', 'discovery'] as const
 
 export default function Insights(screen: ScreenProps) {
   const { locale, guest } = screen
@@ -15,25 +15,34 @@ export default function Insights(screen: ScreenProps) {
   const [referenceDate] = useState(() => Date.now())
   const profile = { answers: guest.answers, flags: guest.flags }
   const suggestions = recommend(profile, { referenceDate })
-  const unmatched = suggestions.every(item => !item.because.length)
+  const empty = suggestions.every(item => !item.because.length && (item.kind !== 'ask' || !item.questionId))
   const genericSupport = supportDefault(profile)
 
-  const renderCard = (item: Recommendation) => <article className="detail" key={item.id}>
-    <h3>{t(item.title, item.values)}</h3>
-    {item.kind === 'action' ? <p>{t(item.body, item.values)}</p> : <blockquote>“{t(item.prompt)}”</blockquote>}
-    {item.warnings.map(warning => <p className="warning" key={warning}>{t(warning)}</p>)}
-    {item.because.map(reason => {
-      const question = findQuestion(reason.questionId)
-      return <div className="because" key={reason.questionId}>
-        <h4>{t('insights.because')}</h4>
-        <p>{t(question.title)}</p>
-        <AnswerSummary t={screen.t} locale={locale} answer={reason}/>
-        <AnswerEditor {...screen} question={question} className="edit">{t('answer.edit')}</AnswerEditor>
-        {reason.stale && <p className="warning">{t('recommendation.stale')}</p>}
-        <AnswerPrompt t={screen.t} question={question} source={reason.source} asked={item.kind === 'ask'}/>
-      </div>
-    })}
-  </article>
+  const renderCard = (item: Recommendation) => {
+    const unanswered = !item.because.length && item.kind === 'ask' && item.questionId ? findQuestion(item.questionId) : null
+    return <article className="detail" key={item.id}>
+      <h3>{t(item.title, item.values)}</h3>
+      {item.kind === 'action' ? <p>{t(item.body, item.values)}</p> : <blockquote>“{t(item.prompt)}”</blockquote>}
+      {item.warnings.map(warning => <p className="warning" key={warning}>{t(warning)}</p>)}
+      {item.because.map(reason => {
+        const question = findQuestion(reason.questionId)
+        return <div className="because" key={reason.questionId}>
+          <h4>{t('insights.because')}</h4>
+          {item.title !== question.title && <p>{t(question.title)}</p>}
+          <AnswerSummary t={screen.t} locale={locale} answer={reason}/>
+          <AnswerEditor {...screen} question={question} className="edit">{t('answer.edit')}</AnswerEditor>
+          {reason.stale && <p className="warning">{t('recommendation.stale')}</p>}
+          <AnswerPrompt t={screen.t} question={question} source={reason.source} asked={item.kind === 'ask'}/>
+        </div>
+      })}
+      {unanswered && <>
+        <p>{t('answer.unanswered')}</p>
+        <AnswerEditor {...screen} question={unanswered} className="edit" ariaLabel={`${t('answer.open')}: ${t(unanswered.title)}`}>
+          {t('answer.open')}
+        </AnswerEditor>
+      </>}
+    </article>
+  }
 
   const supportNotices = <div className="support-notes">
     {genericSupport && <div className="support-guide">
@@ -48,10 +57,10 @@ export default function Insights(screen: ScreenProps) {
 
   return <>
     <h1>{t('insights.title')}</h1>
-    <p>{t(unmatched ? 'insights.empty' : 'insights.intro')}</p>
-    {unmatched ? <>
+    <p>{t(empty ? 'insights.empty' : 'insights.intro')}</p>
+    {empty ? <>
       <section className="category">
-        <h2>{t('insights.category.discovery')}</h2>
+        <h2>{t('insights.category.starters')}</h2>
         {suggestions.map(renderCard)}
         {!guest.answers[questions[0].id] && <AnswerEditor {...screen} question={questions[0]} className="primary">{t('answer.open')}</AnswerEditor>}
       </section>

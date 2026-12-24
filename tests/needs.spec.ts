@@ -104,7 +104,7 @@ test('a guess shows its question beside the answer until it is confirmed', async
 })
 
 for (const source of ['I noticed it', 'It is my guess']) {
-  test(`a boundary marked "${source}" says it needs confirming and suggests nothing`, async ({ page }) => {
+  test(`a boundary marked "${source}" says it needs confirming and only prompts to ask`, async ({ page }) => {
     await openSection(page, 'Relationship habits')
     for (const _ of [1, 2, 3, 4, 5, 6]) await button(page, 'Skip').click()
     await page.getByLabel('Your list').fill('No surprise visits')
@@ -116,8 +116,10 @@ for (const source of ['I noticed it', 'It is my guess']) {
     await expect(panel(page)).toContainText(notice)
     await expectAccessibleAt320(page)
     await page.getByRole('tab', { name: 'Insights' }).click()
-    await expect(panel(page)).toContainText('No suggestions about Mika yet.')
-    await expect(panel(page)).not.toContainText('No surprise visits')
+    await expect(panel(page)).toContainText('Are there boundaries you’d like me to know and respect?')
+    await expect(panel(page)).toContainText(notice)
+    await expect(panel(page).getByRole('heading', { name: 'Relationship activities' })).toHaveCount(0)
+    await expect(panel(page).getByRole('heading', { name: 'Communication tips' })).toHaveCount(0)
   })
 }
 

@@ -6,7 +6,7 @@ import type { InsightsMessageKey } from './messages'
 // Flags are questions the guest wants to ask. They say nothing about the partner.
 export type RecommendationProfile = { answers: AnswerMap; flags: readonly QuestionId[] }
 export type RecommendationContext = { referenceDate: number }
-export type RecommendationCategory = 'communication' | 'support' | 'discovery'
+export type RecommendationCategory = 'communication' | 'support' | 'activities' | 'discovery'
 
 export type Reason = {
   questionId: QuestionId
@@ -18,11 +18,14 @@ export type Reason = {
 export type Recommendation = {
   id: string
   category: RecommendationCategory
-  title: InsightsMessageKey
+  title: MessageKey | InsightsMessageKey
   because: Reason[]
   warnings: InsightsMessageKey[]
   values?: Record<string, string>
-} & ({ kind: 'action'; body: InsightsMessageKey } | { kind: 'ask'; prompt: MessageKey | InsightsMessageKey })
+} & (
+  | { kind: 'action'; body: InsightsMessageKey }
+  | { kind: 'ask'; prompt: MessageKey | InsightsMessageKey; questionId?: QuestionId }
+)
 
 export type SupportNotice = {
   id: string
