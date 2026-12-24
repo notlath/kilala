@@ -1,8 +1,9 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import AnswerEditor from '../components/AnswerEditor'
 import AnswerSummary from '../components/AnswerSummary'
 import Icon from '../components/Icon'
+import ProjectionPrompt from '../components/ProjectionPrompt'
 import SectionFlow from '../components/SectionFlow'
 import { findQuestion, questions, sections, type QuestionId } from '../catalog'
 import { formatDay } from '../i18n/format'
@@ -47,14 +48,17 @@ export default function Discover({ resume, onResume, ...screen }: DiscoverProps)
             <p>{t('flow.answered', { answered: answered.length, total: steps.length })}</p>
             {answered.map(answer => {
               const question = findQuestion(answer.questionId)
-              return <AnswerEditor {...screen} key={question.id} question={question} className="entry">
-                <span className="summary">
-                  <b>{t(question.title)}</b>
-                  <AnswerSummary t={t} locale={locale} answer={answer}/>
-                  <span>{t('answer.updated', { date: formatDay(locale, answer.updatedAt) })}</span>
-                </span>
-                <Icon name="right"/>
-              </AnswerEditor>
+              return <Fragment key={question.id}>
+                <AnswerEditor {...screen} question={question} className="entry">
+                  <span className="summary">
+                    <b>{t(question.title)}</b>
+                    <AnswerSummary t={t} locale={locale} answer={answer}/>
+                    <span>{t('answer.updated', { date: formatDay(locale, answer.updatedAt) })}</span>
+                  </span>
+                  <Icon name="right"/>
+                </AnswerEditor>
+                <ProjectionPrompt t={t} question={question} source={answer.source}/>
+              </Fragment>
             })}
             <Button className="primary" onClick={() => move(next.id)}>
               {t(`flow.${state}`, { section: t(section.title) })}

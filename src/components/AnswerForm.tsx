@@ -120,7 +120,7 @@ export default function AnswerForm({
         </RadioGroup>
         {sourceIssue && <FieldDescription className="field-problem">{describe(sourceIssue)}</FieldDescription>}
       </Field>}
-      <WrittenField label={t('answer.note')} hint={t('answer.noteHint')} error={describe(noteIssue)}
+      <WrittenField label={t('answer.note')} hint={t(question.noteHint ?? 'answer.noteHint')} error={describe(noteIssue)}
         value={draft.note} onChange={note => setDraft({ ...draft, note })}/>
       {(dirty || answer) && <p className="answer-state">
         {dirty ? t('answer.unsaved') : answer && t('answer.updated', { date: formatDay(locale, answer.updatedAt) })}

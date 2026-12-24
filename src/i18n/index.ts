@@ -1,9 +1,12 @@
 import { answer } from './answer'
 import { dates } from './dates'
 import { discover } from './discover'
+import { entertainment } from './entertainment'
 import { flow } from './flow'
+import { food } from './food'
 import { gifts } from './gifts'
 import { insights } from './insights'
+import { lifestyle } from './lifestyle'
 import { needs } from './needs'
 import { privacy } from './privacy'
 import { recovery } from './recovery'
@@ -18,9 +21,12 @@ const en = {
   ...answer.en,
   ...dates.en,
   ...discover.en,
+  ...entertainment.en,
   ...flow.en,
+  ...food.en,
   ...gifts.en,
   ...insights.en,
+  ...lifestyle.en,
   ...needs.en,
   ...privacy.en,
   ...recovery.en,
@@ -43,9 +49,12 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
     ...answer.fil,
     ...dates.fil,
     ...discover.fil,
+    ...entertainment.fil,
     ...flow.fil,
+    ...food.fil,
     ...gifts.fil,
     ...insights.fil,
+    ...lifestyle.fil,
     ...needs.fil,
     ...privacy.fil,
     ...recovery.fil,
