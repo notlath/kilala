@@ -15,7 +15,7 @@ type SectionFlowProps = ScreenProps & {
 }
 
 export default function SectionFlow({
-  t, locale, guest, questionId, focusQuestion, onSaved, onCleared, onMove, onClose,
+  t, locale, guest, questionId, focusQuestion, onSaved, onCleared, onKept, onMove, onClose,
 }: SectionFlowProps) {
   const [drafts, setDrafts] = useState<Partial<Record<QuestionId, AnswerDraft>>>({})
   const heading = useRef<HTMLHeadingElement>(null)
@@ -36,6 +36,7 @@ export default function SectionFlow({
       answer={guest.answers[questionId]} unsaved={drafts[questionId]} last={index === steps.length - 1}
       onSaved={onSaved}
       onCleared={() => { onCleared(questionId); heading.current?.focus() }}
+      onKeep={current => { onKept(questionId, current); heading.current?.focus() }}
       onBack={index > 0 ? unsaved => leave(steps[index - 1].id, unsaved) : undefined}
       onNext={() => leave(steps[index + 1]?.id ?? null)}/>
   </section>

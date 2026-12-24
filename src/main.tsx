@@ -8,3 +8,8 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 )
+
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // Registration can be denied in private browsing. Local editing still works.
+  navigator.serviceWorker.register('/sw.js').catch(() => {})
+}

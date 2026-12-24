@@ -25,7 +25,8 @@ export default function TextAnswer({ guest }: { guest: Guest }) {
   return <main className="wrap">
     <h1>{t(question.title)}</h1>
     <AnswerForm t={t} locale="en" subject={guest.partner} question={question} answer={answer}
-      onSaved={setAnswer} onCleared={() => setAnswer(undefined)}/>
+      onSaved={setAnswer} onCleared={() => setAnswer(undefined)}
+      onKeep={current => setAnswer(current ?? undefined)}/>
     <output>{answer && <AnswerSummary t={t} locale="en" answer={answer}/>}</output>
   </main>
 }

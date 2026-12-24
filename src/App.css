@@ -111,3 +111,6 @@ h1,h2 { overflow-wrap:anywhere }
   .sheet [data-slot="dialog-title"] {font-size:1.6rem}
   .close {top:10px;right:6px}
 }
+.comparison { display:grid; gap:8px; justify-items:start; overflow-wrap:anywhere; padding:16px; background:#f1f4ea; border-radius:12px }
+.recovery { display:grid; justify-items:start; gap:10px; margin-block:12px }
+.recovery p { margin:0 }

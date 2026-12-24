@@ -91,7 +91,7 @@ test('a cleared answer stays cleared, and a stale tab cannot overwrite what repl
   expect(outcome).toMatchObject({
     saved: { status: 'committed', answer: { revision: 1 } },
     staleClear: { status: 'conflict', current: { revision: 1 } },
-    cleared: { status: 'cleared' },
+    cleared: { status: 'committed' },
     resurrected: { status: 'conflict', current: null },
     replaced: { status: 'committed', answer: { revision: 2 } },
     staleSave: { status: 'conflict', current: { value: { options: ['timeAlone'] } } },

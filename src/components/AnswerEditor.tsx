@@ -26,6 +26,7 @@ export default function AnswerEditor({
       <DialogTitle>{t(question.title)}</DialogTitle>
       {open && <AnswerForm t={t} locale={locale} subject={guest.partner} question={question} answer={guest.answers[question.id]}
         onCancel={() => setOpen(false)}
+        onKeep={() => setOpen(false)}
         onCleared={() => { setChanged(true); setOpen(false); onCleared(question.id) }}
         onSaved={next => { setChanged(true); setOpen(false); onSaved(next); onShowInsights() }}/>}
     </DialogContent>

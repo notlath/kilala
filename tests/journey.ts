@@ -12,3 +12,11 @@ export async function answer(page: Page, choice: string, source: string) {
   await page.getByRole('radio', { name: source }).check()
   await page.getByRole('button', { name: 'Save answer' }).click()
 }
+
+export function denyNextWrite() {
+  const put = IDBObjectStore.prototype.put
+  IDBObjectStore.prototype.put = function () {
+    IDBObjectStore.prototype.put = put
+    throw new DOMException('Storage full', 'QuotaExceededError')
+  }
+}

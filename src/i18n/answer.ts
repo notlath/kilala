@@ -43,6 +43,8 @@ const en = {
   'answer.error.source-not-accepted': 'This question doesn’t accept that source. Choose again.',
   'answer.error.note-too-long': 'Shorten the note to 280 characters.',
   'answer.error.conflict': 'This answer changed in another tab. Your draft is still here and wasn’t saved.',
+  'answer.error.clear-conflict': 'This answer changed in another tab, so it wasn’t cleared.',
+  'answer.error.clear-storage-failure': 'Couldn’t clear the answer. It’s still saved.',
   'answer.error.storage-failure': 'Couldn’t save. Your draft is still here.',
 }
 
@@ -91,6 +93,8 @@ const fil: Record<keyof typeof en, string> = {
   'answer.error.source-not-accepted': 'Hindi puwede ang source na iyan sa tanong na ito. Pumili ulit.',
   'answer.error.note-too-long': 'Paikliin ang note sa 280 characters.',
   'answer.error.conflict': 'Nabago ang sagot na ito sa ibang tab. Nandito pa ang draft mo at hindi ito na-save.',
+  'answer.error.clear-conflict': 'Nabago ang sagot na ito sa ibang tab, kaya hindi ito nabura.',
+  'answer.error.clear-storage-failure': 'Hindi nabura ang sagot. Naka-save pa rin ito.',
   'answer.error.storage-failure': 'Hindi na-save. Nandito pa ang draft mo.',
 }
 

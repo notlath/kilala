@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { answer, onboard } from './journey'
+import { answer, denyNextWrite, onboard } from './journey'
 
 const flow = (page: Page) => page.getByRole('tabpanel', { name: 'Discover' })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -166,22 +166,86 @@ test('clearing an answer removes its guidance and survives a reload', async ({ p
   await expect(button(page, 'Answer this question')).toBeVisible()
 })
 
-test('a stale tab cannot clear or overwrite a newer answer', async ({ page, context }) => {
+test('a stale tab compares before it clears a newer answer', async ({ page, context }) => {
   await onboard(page)
   await answer(page, 'Advice, if asked for', 'It is my guess')
   const other = await context.newPage()
   await other.goto('/')
-  await other.getByRole('button', { name: 'Edit answer' }).click()
+  await button(other, 'Edit answer').click()
   await button(page, 'Edit answer').click()
   await page.getByRole('checkbox', { name: 'Advice, if asked for' }).uncheck()
   await answer(page, 'Time alone first', 'They told me')
   await expect(page.getByRole('heading', { name: 'Give Mika a little room' })).toBeVisible()
   await button(other, 'Clear answer').click()
-  await expect(other.getByRole('alert')).toContainText('This answer changed in another tab.')
-  await button(other, 'Save answer').click()
-  await expect(other.getByRole('alert')).toContainText('This answer changed in another tab.')
-  await page.reload()
-  await expect(page.getByRole('tabpanel')).toContainText('Time alone first')
+  await expect(other.getByRole('alert')).toHaveText('This answer changed in another tab, so it wasn’t cleared.')
+  const comparison = other.getByRole('region', { name: 'Compare answers' })
+  await expect(comparison).toContainText('Time alone first')
+  await expect(comparison).not.toContainText('Your draft')
+  await button(other, 'Keep stored answer').click()
+  await expect(other.getByRole('dialog')).toHaveCount(0)
+  await expect(other.getByRole('tabpanel')).toContainText('Time alone first')
+
+  await button(other, 'Edit answer').click()
+  await button(page, 'Edit answer').click()
+  await page.getByLabel('Note').fill('Changed again')
+  await button(page, 'Save answer').click()
+  await expect(page.getByRole('status')).toHaveText('Saved on this device')
+  await button(other, 'Clear answer').click()
+  await button(other, 'Clear it anyway').click()
+  await expect(other.getByRole('status')).toHaveText('Answer cleared')
+  await expect(page.getByRole('tabpanel')).toContainText('What made you smile this week?')
+})
+
+for (const temporary of [false, true]) {
+  test(`a failed clear keeps the answer for ${temporary ? 'a temporary session' : 'retry'}`, async ({ page }) => {
+    await onboard(page)
+    await answer(page, 'Time alone first', 'They told me')
+    await button(page, 'Edit answer').click()
+    await page.evaluate(denyNextWrite)
+    await button(page, 'Clear answer').click()
+    await expect(page.getByRole('alert')).toHaveText('Couldn’t clear the answer. It’s still saved.')
+    await expect(page.getByRole('checkbox', { name: 'Time alone first' })).toBeChecked()
+    await button(page, temporary ? 'Use temporary session' : 'Retry').click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByRole('status')).toContainText(temporary ? 'Temporary session' : 'Answer cleared')
+    await expect(page.getByRole('heading', { name: 'Give Mika a little room' })).toHaveCount(0)
+    await page.reload()
+    await expect(button(page, temporary ? 'Edit answer' : 'Answer this question')).toBeVisible()
+  })
+}
+
+test('a temporary session leaves no resume position behind', async ({ page }) => {
+  await onboard(page)
+  await page.evaluate(denyNextWrite)
+  await answer(page, 'Time alone first', 'They told me')
+  await button(page, 'Use temporary session').click()
+  await page.getByRole('tab', { name: 'Discover' }).click()
+  await button(page, 'Start: Important dates').click()
+  await expect(button(page, 'Use in this tab')).toBeVisible()
+  await expectStoredPosition(page, null)
+})
+
+test('a save in another tab keeps the section draft and its place, then asks before replacing', async ({ page, context }) => {
+  await openSection(page, 'Start: Emotional needs')
+  await page.getByRole('checkbox', { name: 'Physical comfort' }).check()
+  await page.getByRole('radio', { name: 'I noticed it' }).check()
+  const other = await context.newPage()
+  await other.goto('/')
+  await button(other, 'Answer this question').click()
+  await answer(other, 'Time alone first', 'They told me')
+  await expect(other.getByRole('status')).toHaveText('Saved on this device')
+  await expect(page.getByRole('checkbox', { name: 'Physical comfort' })).toBeChecked()
+  await button(page, 'Save answer').click()
+  await expect(page.getByRole('region', { name: 'Compare answers' })).toContainText('Physical comfort')
+  await button(page, 'Keep stored answer').click()
+  await expect(page.getByRole('heading', { name: 'When Mika has a hard day' })).toBeFocused()
+  await expect(flow(page)).toContainText('Question 1 of 3')
+  await expect(page.getByRole('checkbox', { name: 'Time alone first' })).toBeChecked()
+  await expect(page.getByRole('checkbox', { name: 'Physical comfort' })).not.toBeChecked()
+  await page.getByRole('checkbox', { name: 'Practical help' }).check()
+  await button(page, 'Save answer').click()
+  await expect(page.getByRole('status')).toHaveText('Saved on this device')
+  await expect(other.getByRole('tabpanel')).toContainText('Practical help')
 })
 
 test('a text answer keeps what was typed and can be cleared', async ({ page }) => {

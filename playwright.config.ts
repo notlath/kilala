@@ -9,9 +9,12 @@ export default defineConfig({
   forbidOnly: true,
   workers: 2,
   use: { baseURL: `http://localhost:${port}` },
-  webServer: {
+  webServer: [{
     command: `npm run dev -- --port ${port} --strictPort`,
     port,
     reuseExistingServer: false,
-  },
+  }, {
+    command: `npm run build && npm run preview -- --port ${port + 10000} --strictPort`,
+    port: port + 10000,
+  }],
 })

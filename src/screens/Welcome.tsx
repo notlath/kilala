@@ -1,4 +1,6 @@
-import { useState } from 'react'
+import { Session, useDraftSession } from '../session'
+import Recovery from '../components/Recovery'
+import { useContext, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldDescription, FieldError, FieldLabel } from '@ui-sdk/react/field'
 import { Input } from '@ui-sdk/react/input'
@@ -10,6 +12,7 @@ import { createGuest, nicknameLimit, type Guest } from '../store'
 const pronounChoices = ['she', 'he', 'they'] as const
 
 export default function Welcome({ onCreated, ...language }: LanguageProps & { onCreated: (guest: Guest) => void }) {
+  const session = useContext(Session)
   const { t } = language
   const [started, setStarted] = useState(false)
   if (started) return <GuestForm t={t} onCreated={onCreated}/>
@@ -18,8 +21,10 @@ export default function Welcome({ onCreated, ...language }: LanguageProps & { on
     <p>{t('welcome.purpose')}</p>
     <ul>
       <li>{t('welcome.adults')}</li>
-      <li>{t('welcome.visibility')}</li>
-      <li>{t('welcome.loss')}</li>
+      {session.temporary ? <li>{t('recovery.active')}</li> : <>
+        <li>{t('welcome.visibility')}</li>
+        <li>{t('welcome.loss')}</li>
+      </>}
     </ul>
     <LanguageControl {...language}/>
     <Button className="primary" onClick={() => setStarted(true)}>{t('welcome.start')}</Button>
@@ -32,12 +37,13 @@ function GuestForm({ t, onCreated }: Pick<LanguageProps, 't'> & { onCreated: (gu
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<'invalid' | 'storage-failure' | null>(null)
 
-  const create = async () => {
+  const session = useDraftSession()
+  const create = async (temporary = session.temporary) => {
     setSaving(true)
     setError(null)
-    const result = await createGuest({ nickname, pronouns })
+    const result = await createGuest({ nickname, pronouns }, temporary)
     setSaving(false)
-    if (result.status === 'committed') return onCreated(result.guest)
+    if (result.status === 'committed' || result.status === 'temporary') return onCreated(result.guest)
     setError(result.status)
   }
 
@@ -61,7 +67,9 @@ function GuestForm({ t, onCreated }: Pick<LanguageProps, 't'> & { onCreated: (gu
         </label>)}
       </RadioGroup>
     </Field>
-    {error === 'storage-failure' && <p role="alert" className="failure">{t('welcome.saveFailed')}</p>}
-    <Button type="submit" className="primary" disabled={saving} focusableWhenDisabled>{t('welcome.continue')}</Button>
+    {error === 'storage-failure' ? <>
+      <p role="alert" className="failure">{t('welcome.saveFailed')}</p>
+      <Recovery t={t} retry={() => create()} resume={() => create(true)}/>
+    </> : <Button type="submit" className="primary" disabled={saving} focusableWhenDisabled>{t('welcome.continue')}</Button>}
   </form>
 }

@@ -1,0 +1,93 @@
+import { createContext, useContext, useEffect, useState } from 'react'
+import type { QuestionId } from './catalog'
+import { createTranslator, type Locale } from './i18n'
+import { loadGuest, saveLocale, type Guest } from './store'
+import { changes, databaseEvents } from './store/database'
+
+type Notice = 'blocked' | 'changed' | 'newer' | null
+export const Session = createContext({
+  temporary: false,
+  start: () => {},
+  setEditing: (_editing: boolean) => {},
+  notice: null as Notice,
+  localeFailed: false,
+})
+
+// A refresh can replace the recommendation that owns the editor. Defer it until dismissal.
+export function useDraftSession() {
+  const session = useContext(Session)
+  const setEditing = session.setEditing
+  useEffect(() => {
+    setEditing(true)
+    return () => setEditing(false)
+  }, [setEditing])
+  return session
+}
+
+export function useGuestSession() {
+  const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const [locale, setLocale] = useState<Locale>('en')
+  const [localeFailed, setLocaleFailed] = useState(false)
+  const [guest, setGuest] = useState<Guest | null>(null)
+  // Undefined until storage has been read once. Later refreshes keep this tab's own place.
+  const [resume, setResume] = useState<QuestionId | null>()
+  const t = createTranslator(locale, guest?.partner)
+
+  const [temporary, setTemporary] = useState(false)
+  const start = () => {
+    setTemporary(true)
+    setLocaleFailed(false)
+    setStatus('ready')
+  }
+  const [notice, setNotice] = useState<Notice>(null)
+  useEffect(() => {
+    const blocked = () => setNotice('blocked')
+    const changed = () => setNotice('changed')
+    const settled = () => setNotice(previous => previous === 'blocked' ? null : previous)
+    databaseEvents.addEventListener('blocked', blocked)
+    databaseEvents.addEventListener('versionchange', changed)
+    databaseEvents.addEventListener('settled', settled)
+    return () => {
+      databaseEvents.removeEventListener('blocked', blocked)
+      databaseEvents.removeEventListener('versionchange', changed)
+      databaseEvents.removeEventListener('settled', settled)
+    }
+  }, [])
+  const [editing, setEditing] = useState(false)
+  const [refresh, setRefresh] = useState(0)
+  useEffect(() => {
+    const changed = (event: MessageEvent) => {
+      if (event.data?.type === 'committed') setRefresh(count => count + 1)
+    }
+    changes?.addEventListener('message', changed)
+    return () => changes?.removeEventListener('message', changed)
+  }, [])
+  useEffect(() => {
+    if (editing || temporary) return
+    const controller = new AbortController()
+    loadGuest().then(result => {
+      if (controller.signal.aborted) return
+      if (result.status === 'storage-failure') {
+        if (result.error instanceof DOMException && result.error.name === 'VersionError') setNotice('newer')
+        return setStatus('failed')
+      }
+      if (!localeFailed) setLocale(result.locale ?? 'en')
+      setGuest(result.guest)
+      setResume(current => current === undefined ? result.resume : current)
+      setStatus('ready')
+    })
+    return () => controller.abort()
+  }, [editing, refresh, temporary, localeFailed])
+  useEffect(() => { document.documentElement.lang = locale }, [locale])
+
+  const session = { temporary, start, notice: temporary ? null : notice, setEditing, localeFailed }
+  const language = {
+    t,
+    locale,
+    onLocaleChange: async (next: Locale) => {
+      if (!temporary) setLocaleFailed((await saveLocale(next)).status !== 'committed')
+      setLocale(next)
+    },
+  }
+  return { status, guest, setGuest, resume: resume ?? null, setResume, language, session, retry: () => setRefresh(count => count + 1) }
+}
