@@ -180,3 +180,20 @@ test('every write for an erased profile is refused and leaves storage empty', as
     loaded: { guest: null, locale: null, resume: null },
   })
 })
+
+test('only a committed guest requests persistence and onboarding never waits for permission', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const { createGuest } = await import('/src/store/index.ts')
+    let calls = 0
+    navigator.storage.persist = () => {
+      calls++
+      return new Promise<boolean>(() => {})
+    }
+    const details = { nickname: 'Mika', pronouns: null }
+    await createGuest(details, true)
+    const before = calls
+    const guest = await createGuest(details)
+    return { before, calls, status: guest.status }
+  })
+  expect(result).toEqual({ before: 0, calls: 1, status: 'committed' })
+})

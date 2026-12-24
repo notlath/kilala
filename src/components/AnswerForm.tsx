@@ -32,6 +32,7 @@ type AnswerFormProps = {
   onCleared: () => void
   // The guest kept the version another tab stored.
   onKeep: (current: Answer | null) => void
+  onBusyChange?: (busy: boolean) => void
   onCancel?: () => void
   onBack?: (unsaved: AnswerDraft | undefined) => void
   // Moves on without saving, so the committed answer stays as it was.
@@ -42,11 +43,15 @@ type AnswerFormProps = {
 }
 
 export default function AnswerForm({
-  t, locale, subject, question, answer, unsaved, onSaved, onCleared, onKeep, onCancel, onBack, onNext, last, ask,
+  t, locale, subject, question, answer, unsaved, onSaved, onCleared, onKeep, onBusyChange, onCancel, onBack, onNext, last, ask,
 }: AnswerFormProps) {
   const [draft, setDraft] = useState(unsaved ?? draftFrom(answer))
   const [attempted, setAttempted] = useState(false)
-  const [busy, setBusy] = useState(false)
+  const [busy, setPending] = useState(false)
+  const setBusy = (next: boolean) => {
+    setPending(next)
+    onBusyChange?.(next)
+  }
   const [failure, setFailure] = useState<Failure | null>(null)
   const session = useDraftSession()
   // The revision this draft started from, so a refresh cannot make a stale draft look current.
@@ -61,11 +66,14 @@ export default function AnswerForm({
   const noteIssue = issues.find(issue => issue === 'note-too-long')
   const accepted = sources.filter(({ id }) => !question.sources || question.sources.includes(id))
 
+  const edit = (change: Partial<AnswerDraft>) => {
+    if (!busy) setDraft({ ...draft, ...change })
+  }
+
   const settle = (next: Answer | undefined) => {
     setAttempted(false)
     setRevision(next?.revision ?? 0)
-    // Show what is stored, unless the user kept typing while it was being written.
-    setDraft(current => current === draft ? draftFrom(next) : current)
+    setDraft(draftFrom(next))
   }
 
   const save = async (expected = revision, temporary = session.temporary) => {
@@ -107,11 +115,11 @@ export default function AnswerForm({
       }}
     >
       <AnswerField t={t} locale={locale} question={question} value={draft.value} issue={valueIssue} error={describe(valueIssue)}
-        onChange={value => setDraft({ ...draft, value })}/>
+        onChange={value => edit({ value })}/>
       {takesSource(question, subject.role) && <Field invalid={sourceIssue ? true : undefined}>
         <FieldLabel>{t('answer.source')}</FieldLabel>
         <FieldDescription>{t('answer.sourceHint')}</FieldDescription>
-        <RadioGroup className="answer-sources" value={draft.source} onValueChange={source => setDraft({ ...draft, source })}>
+        <RadioGroup className="answer-sources" value={draft.source} onValueChange={source => edit({ source })}>
           {accepted.map(({ id, label }) => (
             <label key={id}>
               <Radio value={id}>
@@ -125,7 +133,7 @@ export default function AnswerForm({
       </Field>}
       <AnswerPrompt t={t} question={question} source={draft.source}/>
       <WrittenField label={t('answer.note')} hint={t(question.noteHint ?? 'answer.noteHint')} error={describe(noteIssue)}
-        value={draft.note} onChange={note => setDraft({ ...draft, note })}/>
+        value={draft.note} onChange={note => edit({ note })}/>
       {ask}
       {(dirty || answer) && <p className="answer-state">
         {dirty ? t('answer.unsaved') : answer && t('answer.updated', { date: formatDay(locale, answer.updatedAt) })}
@@ -141,11 +149,11 @@ export default function AnswerForm({
         clearing={failure.action === 'clear'} draft={validation.valid ? { ...validation.content, questionId: question.id } : null}
         keep={() => keep(failure.current)} replace={() => attempt(failure.current?.revision ?? 0)}/>}
       {!failure && <div className="answer-actions">
-        {onCancel && <Button type="button" onClick={onCancel}>{t('answer.cancel')}</Button>}
-        {onBack && <Button type="button" onClick={() => onBack(dirty ? draft : undefined)}>{t('flow.back')}</Button>}
+        {onCancel && <Button type="button" disabled={busy} focusableWhenDisabled onClick={onCancel}>{t('answer.cancel')}</Button>}
+        {onBack && <Button type="button" disabled={busy} focusableWhenDisabled onClick={() => onBack(dirty ? draft : undefined)}>{t('flow.back')}</Button>}
         {answer && <Button type="button" disabled={busy} focusableWhenDisabled onClick={() => clear()}>{t('answer.clear')}</Button>}
         <Button type="submit" disabled={busy} focusableWhenDisabled>{t(session.temporary ? 'recovery.use' : 'answer.save')}</Button>
-        {onNext && <Button type="button" onClick={onNext}>
+        {onNext && <Button type="button" disabled={busy} focusableWhenDisabled onClick={onNext}>
           {t(dirty || !answer ? 'flow.skip' : last ? 'flow.finish' : 'flow.next')}
         </Button>}
       </div>}
