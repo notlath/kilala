@@ -146,3 +146,8 @@ h1,h2 { overflow-wrap:anywhere }
 .ask-list ul { margin:0; padding-inline-start:1.2rem; overflow-wrap:anywhere }
 .named-date ~ .edit { justify-self:start }
 .named-date + .named-date { border-top:1px solid var(--line); padding-top:16px }
+@media(max-width:360px) {
+  main { overflow-wrap:anywhere }
+  [data-slot="tabs-tab"] { padding-inline:3px; min-width:44px }
+  [data-slot="segmented-control-item"] { padding-inline:4px; min-width:44px }
+}
