@@ -1,6 +1,6 @@
 import { production } from './production'
 import { expect, test } from '@playwright/test'
-import { answer, denyNextWrite, hardDayEntry, onboard } from './journey'
+import { answer, denyNextWrite, hardDayEntry, onboard, pauseNextOpen } from './journey'
 
 test.use({ baseURL: production, viewport: { width: 320, height: 680 } })
 
@@ -101,3 +101,53 @@ test('keeping the stored answer closes the editor without overwriting it', async
   await expect(page.getByText('Time alone first')).toBeVisible()
   await expect(page.getByRole('status')).toBeEmpty()
 })
+
+test('an unknown stored locale falls back to English without replacing guest data', async ({ page }) => {
+  await onboard(page)
+  await answer(page, 'Time alone first', 'They told me')
+  await expect(page.getByRole('status')).toHaveText('Saved on this device')
+  await page.evaluate(() => new Promise<void>(resolve => {
+    const open = indexedDB.open('kilala')
+    open.onsuccess = () => {
+      const transaction = open.result.transaction('settings', 'readwrite')
+      transaction.objectStore('settings').put({ key: 'locale', value: 'zz' })
+      transaction.oncomplete = () => { open.result.close(); resolve() }
+    }
+  }))
+  await page.reload()
+  await expect(page.getByText('Time alone first')).toBeVisible()
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await expect(page.getByRole('button', { name: 'Delete all data' })).toBeVisible()
+})
+
+for (const dialog of [true, false]) {
+  test(`pending save protects the ${dialog ? 'dialog' : 'section'} draft through quota failure`, async ({ page }) => {
+    await onboard(page)
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    if (!dialog) {
+      await button('Cancel').click()
+      await page.getByRole('tab', { name: 'Discover' }).click()
+      await button('Start: Emotional needs').click()
+    }
+    const note = page.getByLabel('Note')
+    await note.fill('Submitted')
+    await page.getByRole('checkbox', { name: 'Time alone first' }).check()
+    await page.getByRole('radio', { name: 'They told me' }).check()
+    await page.evaluate(pauseNextOpen)
+    await button('Save answer').click()
+    await expect(page).toHaveTitle('Paused')
+    await expect(button('Save answer')).toBeFocused()
+    await note.focus()
+    await page.keyboard.insertText('Extra')
+    await expect(note).toHaveValue('Submitted')
+    await expect(button(dialog ? 'Cancel' : 'Skip')).toBeDisabled()
+    if (dialog) await page.keyboard.press('Escape')
+    else await expect(button('All sections')).toBeDisabled()
+    await page.evaluate(denyNextWrite)
+    await page.evaluate(() => window.dispatchEvent(new Event('resume')))
+    await expect(button('Retry')).toBeVisible()
+    await expect(note).toHaveValue('Submitted')
+    await button('Retry').click()
+    await expect(page.getByRole('status')).toHaveText('Saved on this device')
+  })
+}

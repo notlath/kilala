@@ -21,6 +21,7 @@ type SectionFlowProps = ScreenProps & {
 export default function SectionFlow({
   t, locale, guest, subject, answers, questionId, available, title, focusQuestion, onSaved, onCleared, onFlagged, onKept, onMove, onClose,
 }: SectionFlowProps) {
+  const [busy, setBusy] = useState(false)
   const [drafts, setDrafts] = useState<Partial<Record<QuestionId, AnswerDraft>>>({})
   const heading = useRef<HTMLHeadingElement>(null)
   const question = findQuestion(questionId)
@@ -33,10 +34,10 @@ export default function SectionFlow({
     onMove(next)
   }
   return <section className="detail">
-    <Button className="edit" onClick={onClose}>{t('flow.sections')}</Button>
+    <Button className="edit" disabled={busy} focusableWhenDisabled onClick={onClose}>{t('flow.sections')}</Button>
     <p>{t(`section.${question.section}`)} · {t('flow.position', { current: index + 1, total: steps.length })}</p>
     <h2 ref={heading} tabIndex={-1}>{title(question)}</h2>
-    <AnswerForm key={questionId} t={t} locale={locale} subject={subject} question={question}
+    <AnswerForm onBusyChange={setBusy} key={questionId} t={t} locale={locale} subject={subject} question={question}
       answer={answers[questionId]} unsaved={drafts[questionId]} last={index === steps.length - 1}
       onSaved={onSaved}
       onCleared={() => { onCleared(questionId); heading.current?.focus() }}

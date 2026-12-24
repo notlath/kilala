@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { QuestionId, Role } from './catalog'
 import { createTranslator, type Locale } from './i18n'
-import { loadGuest, saveLocale, type Guest } from './store'
+import { loadGuest, saveLocale, workspaceExists, type Guest } from './store'
 import { changes, databaseEvents } from './store/database'
 
 type Notice = 'blocked' | 'changed' | 'newer' | null
@@ -53,6 +53,21 @@ export function useGuestSession() {
       databaseEvents.removeEventListener('settled', settled)
     }
   }, [])
+  const profileId = guest?.partner.id
+  useEffect(() => {
+    if (!profileId || temporary) return
+    const controller = new AbortController()
+    const checkWorkspace = async () => {
+      if (document.visibilityState !== 'visible') return
+      const exists = await workspaceExists(profileId)
+      if (!controller.signal.aborted && exists === false) {
+        databaseEvents.dispatchEvent(new Event('invalidated'))
+      }
+    }
+    document.addEventListener('visibilitychange', checkWorkspace, { signal: controller.signal })
+    return () => controller.abort()
+  }, [profileId, temporary])
+
   // Settings can open over a section draft, so closing one form must not count as closing both.
   const [drafts, setDrafts] = useState(0)
   const editing = drafts > 0

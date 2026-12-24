@@ -330,3 +330,28 @@ for (const width of [320, 1280]) {
     }
   }
 }
+
+test('Enter keeps focus in Day after saving and after quota denial in a section and dialog', async ({ page }) => {
+  await openSection(page, 'Start: Important dates')
+  await page.getByRole('combobox', { name: 'Month' }).click()
+  await page.getByRole('option', { name: 'February' }).click()
+  const day = page.getByLabel('Day', { exact: true })
+  await day.fill('12')
+  await day.press('Enter')
+  await expect(page.getByRole('status')).toHaveText('Saved on this device')
+  await expect(day).toBeFocused()
+
+  const failSave = async () => {
+    await day.fill('13')
+    await page.evaluate(denyNextWrite)
+    await day.press('Enter')
+    await expect(button(page, 'Retry')).toBeVisible()
+    await expect(day).toBeFocused()
+    await expect(day).toHaveValue('13')
+  }
+  await failSave()
+  await button(page, 'All sections').click()
+  await page.getByRole('button', { name: /When is Mika’s birthday/ }).click()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await failSave()
+})
