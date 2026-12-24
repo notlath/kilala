@@ -8,7 +8,7 @@ type Notice = 'blocked' | 'changed' | 'newer' | null
 export const Session = createContext({
   temporary: false,
   start: () => {},
-  setEditing: (_editing: boolean) => {},
+  setDrafts: (_change: (open: number) => number) => {},
   notice: null as Notice,
   localeFailed: false,
 })
@@ -16,11 +16,11 @@ export const Session = createContext({
 // A refresh can replace the recommendation that owns the editor. Defer it until dismissal.
 export function useDraftSession() {
   const session = useContext(Session)
-  const setEditing = session.setEditing
+  const setDrafts = session.setDrafts
   useEffect(() => {
-    setEditing(true)
-    return () => setEditing(false)
-  }, [setEditing])
+    setDrafts(open => open + 1)
+    return () => setDrafts(open => open - 1)
+  }, [setDrafts])
   return session
 }
 
@@ -53,7 +53,9 @@ export function useGuestSession() {
       databaseEvents.removeEventListener('settled', settled)
     }
   }, [])
-  const [editing, setEditing] = useState(false)
+  // Settings can open over a section draft, so closing one form must not count as closing both.
+  const [drafts, setDrafts] = useState(0)
+  const editing = drafts > 0
   const [refresh, setRefresh] = useState(0)
   useEffect(() => {
     const changed = (event: MessageEvent) => {
@@ -80,7 +82,7 @@ export function useGuestSession() {
   }, [editing, refresh, temporary, localeFailed])
   useEffect(() => { document.documentElement.lang = locale }, [locale])
 
-  const session = { temporary, start, notice: temporary ? null : notice, setEditing, localeFailed }
+  const session = { temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
   const language = {
     t,
     locale,

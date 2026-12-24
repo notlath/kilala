@@ -30,6 +30,50 @@ test('need.underStress keeps the documented policy and six stable option IDs', (
   ])
 })
 
+const caring = ['words', 'attention', 'help', 'touch', 'gifts', 'goals', 'hardTimes', 'activities']
+const conflict = ['discussNow', 'needsTime', 'quiet', 'changesTopic']
+
+test.each<[string, string, string, number | null, string[]?]>([
+  ['basic.relationship', 'single', 'none', null, ['dating', 'engaged', 'married']],
+  ['basic.duration', 'single', 'none', null, ['under6Months', 'months6To12', 'years1To3', 'years3To10', 'over10Years']],
+  ['basic.distance', 'single', 'none', null, ['together', 'sameArea', 'longDistance']],
+  ['basic.ageRange', 'single', 'none', null, ['age18To24', 'age25To34', 'age35To44', 'age45To54', 'age55Plus']],
+  ['comm.social', 'single', 'act', 13, ['manyPeople', 'closePeople', 'alone', 'depends']],
+  ['comm.plans', 'single', 'act', 11, ['planned', 'spontaneous', 'mix']],
+  ['comm.directness', 'single', 'act', 8, ['direct', 'hints', 'waits', 'writes']],
+  ['comm.preferredChannel', 'single', 'confirmFirst', 8, ['inPerson', 'call', 'text', 'noPreference']],
+  ['comm.topics', 'list', 'act', 13],
+  ['comm.uncomfortable', 'list', 'confirmFirst', 12],
+  ['comm.goodNews', 'list', 'act', 7],
+  ['need.asksForSupport', 'single', 'act', 3, ['direct', 'hints', 'quiet', 'doesNotAsk']],
+  ['need.stressSigns', 'list', 'act', 4],
+  ['need.currentLoad', 'multi', 'act', 4, ['work', 'family', 'money', 'change', 'nothingUnusual']],
+  ['need.appreciated', 'list', 'confirmFirst', 5],
+  ['need.caring', 'multi', 'confirmFirst', 9, caring],
+  ['need.thanksFor', 'list', 'act', 6],
+  ['habit.showsAffection', 'multi', 'act', 9, caring],
+  ['habit.disagreement', 'single', 'act', 8, conflict],
+  ['habit.myPart', 'single', 'none', 8, conflict],
+  ['habit.afterConflict', 'single', 'confirmFirst', 12, ['closeness', 'spaceFirst', 'solution', 'notSure']],
+  ['habit.talkTiming', 'single', 'confirmFirst', 8, ['immediately', 'later', 'planned', 'notSure']],
+  ['habit.qualityTime', 'multi', 'confirmFirst', 9, ['conversation', 'activity', 'quiet', 'goingOut', 'withOthers']],
+  ['habit.boundaries', 'list', 'confirmedOnly', null],
+  ['habit.expectations', 'list', 'confirmedOnly', 2],
+])('%s keeps its documented type, source policy, factor and options', (id, type, sourcePolicy, factor, optionIds) => {
+  const question = questions.find(item => item.id === id)
+  expect(question).toMatchObject({ type, sourcePolicy, factor })
+  expect(question && 'options' in question ? question.options.map(option => option.id) : undefined).toEqual(optionIds)
+})
+
+test('every choice question offers "Something else" except the age range', () => {
+  expect(questions.filter(question => 'custom' in question && !question.custom).map(({ id }) => id)).toEqual(['basic.ageRange'])
+})
+
+test('the hard-day question stays first, and profile and astrology fields are not questions', () => {
+  expect(questions[0].id).toBe('need.underStress')
+  expect(questions.filter(({ id }) => ['basic.nickname', 'basic.pronoun', 'basic.zodiacOptIn'].includes(id))).toEqual([])
+})
+
 test('a complete draft is normalized to catalog order with a trimmed note', () => {
   expect(validateDraft(underStress, 'partner', {
     value: { type: 'multi', options: ['timeAlone', 'listen', 'timeAlone'] },

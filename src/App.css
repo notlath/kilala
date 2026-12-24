@@ -49,13 +49,15 @@ blockquote { margin: 4px 0 24px; font-style: italic }
 .because h3 { margin:0; font-size:.8rem; font-weight:620; color:var(--muted) }
 .because h3,.because p { flex-basis:100%; max-width:none; margin:0 }
 .answer-value { overflow-wrap:anywhere }
+p.answer-prompt { margin:10px 0; padding:12px 14px; border-radius:12px; background:#fbe5cb; overflow-wrap:anywhere }
 .edit { font-weight:600; color:var(--pine); text-decoration:underline }
 .saved { margin:0; font-weight:600; color:var(--pine) }
 .failure { color:#8f2d1d; font-weight:600 }
 h1,h2 { overflow-wrap:anywhere }
-.welcome { max-width:640px; display:grid; justify-items:start; gap:22px }
+:is(.welcome,.profile) { max-width:640px; display:grid; justify-items:start; gap:22px }
 .welcome ul { margin:0; padding-inline-start:1.2rem; display:grid; gap:8px }
-.welcome [data-slot="field"] { width:100% }
+:is(.welcome,.profile) [data-slot="field"] { width:100% }
+.sheet .profile { margin-bottom:24px }
 [data-slot="field"] { min-width:0 }
 [data-slot="field-label"] { display:block; font-weight:620 }
 [data-slot="field"] [data-slot="field-description"] { margin:6px 0 0; font-size:.9rem; color:var(--muted) }

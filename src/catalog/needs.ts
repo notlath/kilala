@@ -1,5 +1,17 @@
 import type { QuestionDefinition } from './types'
 
+// need.caring and habit.showsAffection offer the same choices.
+export const caringActions = [
+  { id: 'words', label: 'need.caring.words' },
+  { id: 'attention', label: 'need.caring.attention' },
+  { id: 'help', label: 'need.caring.help' },
+  { id: 'touch', label: 'need.caring.touch' },
+  { id: 'gifts', label: 'need.caring.gifts' },
+  { id: 'goals', label: 'need.caring.goals' },
+  { id: 'hardTimes', label: 'need.caring.hardTimes' },
+  { id: 'activities', label: 'need.caring.activities' },
+] as const
+
 export const needs = [
   {
     id: 'need.underStress',
@@ -43,5 +55,51 @@ export const needs = [
     factor: 4,
     title: 'need.stressSigns.title',
     ask: 'need.stressSigns.ask',
+  },
+  {
+    id: 'need.currentLoad',
+    section: 'needs',
+    type: 'multi',
+    custom: true,
+    sourcePolicy: 'act',
+    factor: 4,
+    title: 'need.currentLoad.title',
+    ask: 'need.currentLoad.ask',
+    options: [
+      { id: 'work', label: 'need.currentLoad.work' },
+      { id: 'family', label: 'need.currentLoad.family' },
+      { id: 'money', label: 'need.currentLoad.money' },
+      { id: 'change', label: 'need.currentLoad.change' },
+      { id: 'nothingUnusual', label: 'need.currentLoad.nothingUnusual' },
+    ],
+  },
+  {
+    id: 'need.appreciated',
+    section: 'needs',
+    type: 'list',
+    sourcePolicy: 'confirmFirst',
+    factor: 5,
+    title: 'need.appreciated.title',
+    ask: 'need.appreciated.ask',
+  },
+  {
+    id: 'need.caring',
+    section: 'needs',
+    type: 'multi',
+    custom: true,
+    sourcePolicy: 'confirmFirst',
+    factor: 9,
+    title: 'need.caring.title',
+    ask: 'need.caring.ask',
+    options: caringActions,
+  },
+  {
+    id: 'need.thanksFor',
+    section: 'needs',
+    type: 'list',
+    sourcePolicy: 'act',
+    factor: 6,
+    title: 'need.thanksFor.title',
+    ask: 'need.thanksFor.ask',
   },
 ] as const satisfies readonly QuestionDefinition[]

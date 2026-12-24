@@ -74,7 +74,10 @@ export default function App() {
       <TabsList aria-label={t('nav.label')}>
         {destinations.map(name => <TabsTab key={name} value={name}><Icon name={name}/>{t(`nav.${name}`)}</TabsTab>)}
       </TabsList>
-      <Settings {...language}/>
+      <Settings {...language} partner={guest.partner} onPartnerSaved={partner => {
+        setGuest(current => current && { ...current, partner })
+        announce('answer.saved')
+      }}/>
     </div></header>
     <main className="wrap" tabIndex={-1} ref={main}>
       <StorageNotice t={t}/>

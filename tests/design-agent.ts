@@ -83,6 +83,17 @@ async function run() {
   await act({ref: 'Finish section', action: 'press'})
   await waitFor('Review: Important dates')
   checkText('February 29')
+
+  await act({ref: 'Settings', action: 'press'})
+  await waitFor('Save details')
+  checkNames('Nickname', 'Pronouns (optional)', 'Language', 'Save details')
+  await act(
+    {ref: 'Nickname', action: 'setValue', args: ['Miks']},
+    {ref: 'Pronouns (optional)', action: 'setValue', args: ['She / her']},
+    {ref: 'Save details', action: 'press'},
+  )
+  await waitFor('Review: Important dates')
+  checkText('Discover Miks')
 }
 
 window.addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(() => {

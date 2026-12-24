@@ -14,7 +14,7 @@ export type AnswerValue =
   | { type: 'list'; entries: string[] }
   | { type: 'date'; month: number; day: number; year: number | null }
 
-export type SectionId = 'gifts' | 'needs' | 'dates'
+export type SectionId = 'basics' | 'communication' | 'gifts' | 'needs' | 'habits' | 'dates'
 export type SectionDefinition = { id: SectionId; title: MessageKey; order: number }
 
 export type QuestionDefinition = {

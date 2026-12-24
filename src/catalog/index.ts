@@ -1,6 +1,9 @@
 import type { MessageKey } from '../i18n'
+import { basics } from './basics'
+import { communication } from './communication'
 import { dates } from './dates'
 import { gifts } from './gifts'
+import { habits } from './habits'
 import { needs } from './needs'
 import type { QuestionDefinition, Source } from './types'
 
@@ -8,7 +11,7 @@ export { sections } from './sections'
 export type { AnswerValue, Role, SectionId, Source } from './types'
 
 // Onboarding and Today open the first question, so need.underStress stays first. Sections set their own order.
-const catalog = [...needs, ...gifts, ...dates] as const
+const catalog = [...needs, ...basics, ...communication, ...habits, ...gifts, ...dates] as const
 
 export type QuestionId = (typeof catalog)[number]['id']
 export type Question = QuestionDefinition & { id: QuestionId }
