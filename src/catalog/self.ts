@@ -1,7 +1,7 @@
 import { questions, type Question, type QuestionId } from '.'
 
 // Me asks these with the partner question's own ID, so the same ID under each profile is a pair.
-// Left out: shared or purely factual details (basics, dates), reported wishes (gift.wishes), habit.myPart,
+// Left out: shared or purely factual details (basics, the dates themselves), reported wishes (gift.wishes), habit.myPart,
 // which is already about the user, and need.thanksFor, which is about the partner's efforts.
 export const selfQuestionIds = [
   'comm.social', 'comm.plans', 'comm.directness', 'comm.preferredChannel', 'comm.topics', 'comm.uncomfortable',
@@ -14,6 +14,7 @@ export const selfQuestionIds = [
   'need.caring',
   'habit.showsAffection', 'habit.disagreement', 'habit.afterConflict', 'habit.talkTiming', 'habit.qualityTime',
   'habit.boundaries', 'habit.expectations',
+  'date.celebrations',
 ] as const satisfies readonly QuestionId[]
 
 export type SelfQuestionId = (typeof selfQuestionIds)[number]

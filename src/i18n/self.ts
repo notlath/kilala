@@ -45,6 +45,7 @@ const en: Record<SelfQuestionId, string> = {
   'habit.qualityTime': 'Which type of time together do you like most?',
   'habit.boundaries': 'Which boundaries matter to you?',
   'habit.expectations': 'What do you expect from the relationship?',
+  'date.celebrations': 'Which celebrations matter to you?',
 }
 
 const fil: Record<SelfQuestionId, string> = {
@@ -89,6 +90,7 @@ const fil: Record<SelfQuestionId, string> = {
   'habit.qualityTime': 'Anong klaseng oras na magkasama ang pinakagusto mo?',
   'habit.boundaries': 'Anong boundaries ang mahalaga sa ’yo?',
   'habit.expectations': 'Ano ang inaasahan mo sa relasyon?',
+  'date.celebrations': 'Aling mga okasyon ang mahalaga sa ’yo?',
 }
 
 export type SelfTitles = Record<Locale, Partial<Record<QuestionId, string>>>

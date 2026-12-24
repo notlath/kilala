@@ -57,6 +57,7 @@ const en = {
   'us.topic.habit.qualityTime': 'Time together',
   'us.topic.habit.boundaries': 'Boundaries',
   'us.topic.habit.expectations': 'Expectations',
+  'us.topic.date.celebrations': 'Celebrations',
 } satisfies Record<`us.topic.${SelfQuestionId}`, string> & Record<string, string>
 
 const fil: Record<keyof typeof en, string> = {
@@ -115,6 +116,7 @@ const fil: Record<keyof typeof en, string> = {
   'us.topic.habit.qualityTime': 'Oras na magkasama',
   'us.topic.habit.boundaries': 'Mga boundary',
   'us.topic.habit.expectations': 'Mga inaasahan',
+  'us.topic.date.celebrations': 'Mga okasyon',
 }
 
 export const us = { en, fil }

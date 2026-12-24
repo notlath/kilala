@@ -77,7 +77,7 @@ Every #2–15 ticket ends in the same two requirements. **T** means test-first c
 | #8.4 | hard-day:40 and questionnaire:68 check corrected guess and invalid leap dates. ask-list:215 removes and clears named dates. |
 | #8.5 | T |
 | #8.6 | L |
-| #9.1 | catalog/self:6,16 checks 41 IDs, omitted set and unique titles per locale. Partner-only journey in hard-day. |
+| #9.1 | catalog/self:6,16 checks 42 IDs, omitted set and unique titles per locale. Partner-only journey in hard-day. |
 | #9.2 | me:35 checks null source, edit, skip, clear and reload. ask-list checks no self flag. |
 | #9.3 | me:75 and recommend/insights:139 compare progress and ranked results with self inputs. |
 | #9.4 | T |
@@ -215,3 +215,13 @@ After building each final artifact ran `PORT=5209 timeout 300 node scripts/phase
 - `npm run build` passed including TypeScript, with a chunk-size warning.
 - `PORT=5209 npx playwright test --workers=2 --trace retain-on-failure` passed 233 of 233 in 3.3 minutes, including both production privacy journeys, UI SDK agent onboarding, correction, recovery, deletion and Taglish controls, and 65 cases named for axe. No retries, skips or blank launches in this run.
 - `git diff --check` passed. Both preview and development ports were released.
+
+## Addendum: celebrations in Me
+
+Me now also asks `date.celebrations`, and Us compares it with the partner answer. The dates themselves stay out of Me. This changed application files after 22f1c82, so the affected checks ran again on 24 December 2026, on the commit that adds this section.
+
+- `npm run lint`, `npm test` (331 of 331) and `npm run build` passed.
+- First full browser run: 233 of 234. favorites-gifts:83 opened a blank page, and its trace shows `net::ERR_NETWORK_CHANGED`, caused by an unrelated container on the test machine. Second full run: 234 of 234.
+- Same measurement script and limits as above: English 1542 ms p75 and 111 ms save p95, Taglish 1593 ms and 98 ms, 184,110 bytes (179.80 KiB) of startup JavaScript.
+
+The manual keyboard, screenshot and heap reviews were not repeated. The release hold is unchanged.

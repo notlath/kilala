@@ -5,10 +5,10 @@ import { selfQuestions } from './self'
 
 test('every question is either asked in Me or deliberately left out', () => {
   const asked = selfQuestions.map(question => question.id)
-  expect(asked).toHaveLength(41)
+  expect(asked).toHaveLength(42)
   expect(questions.map(question => question.id).filter(id => !asked.includes(id)).sort()).toEqual([
     'basic.ageRange', 'basic.distance', 'basic.duration', 'basic.relationship',
-    'date.anniversary', 'date.birthday', 'date.celebrations', 'date.other',
+    'date.anniversary', 'date.birthday', 'date.other',
     'gift.wishes', 'habit.myPart', 'learn.questions', 'need.thanksFor',
   ])
 })
