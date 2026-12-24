@@ -3,7 +3,3 @@
 [data-slot="collapsible-trigger"]:hover b { text-decoration: underline; text-underline-offset: 4px; }
 [data-slot="collapsible-trigger"] > svg { flex: none; width: 17px; color: var(--muted); }
 [data-slot="collapsible-trigger"][data-open] > svg { rotate: 90deg; }
-
-@media (min-width: 701px) {
-  [data-slot="collapsible-panel"] { padding-inline-start: 16px; }
-}

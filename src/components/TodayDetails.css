@@ -9,3 +9,7 @@
 
 .learned h3 { margin: 0; font: inherit; }
 .learned .summary { min-width: 0; overflow-wrap: anywhere; }
+
+@media (min-width: 701px) {
+  .learned [data-slot="collapsible-panel"] { padding-inline-start: 16px; }
+}

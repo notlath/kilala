@@ -20,8 +20,8 @@ export default function Insights(screen: ScreenProps) {
   const t = createTranslator(locale, guest.partner, insightsMessages)
   const session = useContext(Session)
   const [referenceDate] = useState(() => Date.now())
-  // Flagging a question moves its card, which would close the editor open on it. So flags count from the next read of the answers,
-  // which follows when the editor closes.
+  // Flagging a question moves its card, which would close the editor open on it and lose the draft.
+  // So new flags count from the next read of the answers, which follows when the editor closes.
   const [seen, setSeen] = useState({ answers, flags: guest.flags })
   if (seen.answers !== answers) setSeen({ answers, flags: guest.flags })
   const [failed, setFailed] = useState(false)
