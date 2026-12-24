@@ -1,23 +1,32 @@
 import { expect, test } from 'vitest'
 import { questions } from '../catalog'
-import { createTranslator, messages, type MessageKey } from '.'
+import { insightsMessages } from '../recommend/messages'
+import { createTranslator, messages } from '.'
 import { formatCalendarDate, formatDay, monthNames } from './format'
 
-const placeholders = (text: string): string[] => text.match(/\{\w+\}/g) ?? []
+type MessageArea = { en: Record<string, string>; fil: Record<string, string> }
 
-test('Taglish uses only placeholders the English message defines', () => {
-  const unknown = Object.entries(messages.fil).filter(([key, text]) =>
-    !placeholders(text).every(name => messages.en[key as MessageKey].includes(name)))
+const placeholders = (text: string): string[] => text.match(/\{\w+\}/g) ?? []
+const areas = (): MessageArea[] => {
+  const modules = import.meta.glob<Record<string, unknown>>(['./*.ts', '!./index.ts', '!./*.test.ts'], { eager: true })
+  return Object.values(modules)
+    .flatMap(module => Object.values(module))
+    .filter((value): value is MessageArea => Boolean(value && typeof value === 'object' && 'en' in value && 'fil' in value))
+}
+
+test('Taglish uses only placeholders the English message defines across all areas', () => {
+  const unknown = areas().flatMap(area => Object.entries(area.fil).filter(([key, text]) =>
+    !placeholders(text).every(name => area.en[key]?.includes(name))))
   expect(unknown).toEqual([])
 })
 
 test('pronouns change wording only and a nickname is inserted verbatim', () => {
   const body = (pronouns: 'she' | 'he' | 'they' | null) =>
-    createTranslator('en', { nickname: '$& {them}', pronouns })('support.timeAlone.body')
+    createTranslator('en', { nickname: '$& {them}', pronouns }, insightsMessages)('support.timeAlone.body')
   expect(body('she')).toContain('Let her know')
   expect(body('he')).toContain('Let him know')
   expect(body(null)).toBe(body('they'))
-  expect(createTranslator('en', { nickname: '$& {them}', pronouns: null })('support.timeAlone.title'))
+  expect(createTranslator('en', { nickname: '$& {them}', pronouns: null }, insightsMessages)('support.timeAlone.title'))
     .toBe('Give $& {them} a little room')
 })
 
@@ -27,11 +36,8 @@ test('named values are inserted verbatim and never expanded again', () => {
 })
 
 test('no two areas define the same key', () => {
-  const modules = import.meta.glob<Record<string, unknown>>(['./*.ts', '!./index.ts', '!./*.test.ts'], { eager: true })
-  const keys = Object.values(modules)
-    .flatMap(module => Object.values(module))
-    .flatMap(area => area && typeof area === 'object' && 'en' in area ? Object.keys(area.en as object) : [])
-  expect(keys.length).toBeGreaterThanOrEqual(Object.keys(messages.en).length)
+  const keys = areas().flatMap(area => Object.keys(area.en))
+  expect(keys.length).toBeGreaterThan(Object.keys(messages.en).length)
   expect(keys.filter((key, index) => keys.indexOf(key) !== index)).toEqual([])
 })
 
