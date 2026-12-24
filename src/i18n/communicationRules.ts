@@ -1,0 +1,43 @@
+const en = {
+  'commRule.timing.askTitle': 'Ask when to have a difficult talk',
+  'commRule.timing.title': 'Ask for a good time before a difficult talk',
+  'commRule.timing.body': 'Check with {nickname} for a good time before starting a difficult topic.',
+  'commRule.gentleStart.title': 'Start with what you feel and need',
+  'commRule.gentleStart.body': 'Begin with what you feel and need, rather than starting with what {nickname} did wrong.',
+  'commRule.pattern.title': 'Notice the push-and-step-back pattern',
+  'commRule.pattern.body': 'One person pushes while the other steps back. This pattern is common, and each role can make the other stronger. You can change your own part.',
+  'commRule.channel.askTitle': 'Ask how to discuss important topics',
+  'commRule.channel.inPerson.title': 'Talk in person for important topics',
+  'commRule.channel.inPerson.body': 'When something matters, aim to talk with {nickname} in person when you can.',
+  'commRule.channel.call.title': 'Use a voice or video call for important topics',
+  'commRule.channel.call.body': 'For important conversations, a voice or video call may work well for {nickname}.',
+  'commRule.channel.text.title': 'Use text messages for important topics',
+  'commRule.channel.text.body': 'Starting important topics by text can give {nickname} space to think before replying.',
+  'commRule.hints.title': 'Ask open questions regularly',
+  'commRule.hints.body': 'Check in with open questions rather than waiting for {nickname} to raise a problem.',
+  'commRule.goodNews.title': 'Ask about {nickname}’s good news',
+  'commRule.goodNews.body': 'Ask {nickname} about “{item}”. Show genuine interest and ask follow-up questions.',
+}
+
+const fil: Record<keyof typeof en, string> = {
+  'commRule.timing.askTitle': 'Itanong kung kailan magandang mag-usap tungkol sa mahirap na bagay',
+  'commRule.timing.title': 'Magtanong muna ng tamang oras bago ang mahirap na usapan',
+  'commRule.timing.body': 'Tanungin muna si {nickname} kung kailan magandang mag-usap bago buksan ang mahirap na topic.',
+  'commRule.gentleStart.title': 'Magsimula sa nararamdaman at kailangan mo',
+  'commRule.gentleStart.body': 'Simulan sa nararamdaman at kailangan mo, hindi sa kung ano ang nagawang mali ni {nickname}.',
+  'commRule.pattern.title': 'Pansinin ang pattern ng pagtulak at pag-atras',
+  'commRule.pattern.body': 'May isang nagpupumilit mag-usap at may isang umaatras. Karaniwan ito, at puwedeng magpalakas sa isa’t isa ang bawat kilos. Puwede mong baguhin ang sarili mong bahagi.',
+  'commRule.channel.askTitle': 'Itanong kung paano gustong pag-usapan ang mahahalagang bagay',
+  'commRule.channel.inPerson.title': 'Mag-usap nang personal sa mahahalagang bagay',
+  'commRule.channel.inPerson.body': 'Kapag mahalaga ang pag-uusapan, subukang kausapin si {nickname} nang personal hangga’t maaari.',
+  'commRule.channel.call.title': 'Gumamit ng voice o video call sa mahahalagang bagay',
+  'commRule.channel.call.body': 'Para sa mahahalagang usapan, puwedeng mas akma kay {nickname} ang voice o video call.',
+  'commRule.channel.text.title': 'Gumamit ng text o chat sa mahahalagang bagay',
+  'commRule.channel.text.body': 'Ang pagsisimula ng mahalagang topic sa text ay puwedeng magbigay kay {nickname} ng oras mag-isip bago sumagot.',
+  'commRule.hints.title': 'Magtanong nang regular gamit ang open questions',
+  'commRule.hints.body': 'Mag-check in gamit ang open questions imbes na hintaying si {nickname} ang magbukas ng problema.',
+  'commRule.goodNews.title': 'Kumustahin ang good news ni {nickname}',
+  'commRule.goodNews.body': 'Tanungin si {nickname} tungkol sa “{item}”. Magpakita ng interes at magtanong ng follow-up.',
+}
+
+export const communicationRules = { en, fil }

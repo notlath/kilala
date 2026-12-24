@@ -157,7 +157,7 @@ test('clearing an answer removes its guidance and survives a reload', async ({ p
   await onboard(page)
   await answer(page, 'Time alone first', 'They told me')
   await expect(page.getByRole('heading', { name: 'Give Mika a little room' })).toBeVisible()
-  await button(page, 'Edit answer').click()
+  await page.locator('.detail', { hasText: 'Give Mika a little room' }).getByRole('button', { name: 'Edit answer', exact: true }).click()
   await button(page, 'Clear answer').click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.getByRole('status')).toHaveText('Answer cleared')
@@ -188,7 +188,7 @@ test('a stale tab compares before it clears a newer answer', async ({ page, cont
   await expect(other.getByRole('tabpanel')).toContainText('Time alone first')
 
   await button(other, 'Edit answer').click()
-  await button(page, 'Edit answer').click()
+  await page.locator('.detail', { hasText: 'Give Mika a little room' }).getByRole('button', { name: 'Edit answer', exact: true }).click()
   await page.getByLabel('Note').fill('Changed again')
   await button(page, 'Save answer').click()
   await expect(page.getByRole('status')).toHaveText('Saved on this device')
@@ -202,7 +202,7 @@ for (const temporary of [false, true]) {
   test(`a failed clear keeps the answer for ${temporary ? 'a temporary session' : 'retry'}`, async ({ page }) => {
     await onboard(page)
     await answer(page, 'Time alone first', 'They told me')
-    await button(page, 'Edit answer').click()
+    await page.locator('.detail', { hasText: 'Give Mika a little room' }).getByRole('button', { name: 'Edit answer', exact: true }).click()
     await page.evaluate(denyNextWrite)
     await button(page, 'Clear answer').click()
     await expect(page.getByRole('alert')).toHaveText('Couldn’t clear the answer. It’s still saved.')
