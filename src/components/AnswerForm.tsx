@@ -66,6 +66,10 @@ export default function AnswerForm({
   const noteIssue = issues.find(issue => issue === 'note-too-long')
   const accepted = sources.filter(({ id }) => !question.sources || question.sources.includes(id))
 
+  const edit = (change: Partial<AnswerDraft>) => {
+    if (!busy) setDraft({ ...draft, ...change })
+  }
+
   const settle = (next: Answer | undefined) => {
     setAttempted(false)
     setRevision(next?.revision ?? 0)
@@ -110,28 +114,26 @@ export default function AnswerForm({
         if (!busy && failure?.status !== 'conflict') save()
       }}
     >
-      <div className="answer-inputs" inert={busy}>
-        <AnswerField t={t} locale={locale} question={question} value={draft.value} issue={valueIssue} error={describe(valueIssue)}
-          onChange={value => setDraft({ ...draft, value })}/>
-        {takesSource(question, subject.role) && <Field invalid={sourceIssue ? true : undefined}>
-          <FieldLabel>{t('answer.source')}</FieldLabel>
-          <FieldDescription>{t('answer.sourceHint')}</FieldDescription>
-          <RadioGroup className="answer-sources" value={draft.source} onValueChange={source => setDraft({ ...draft, source })}>
-            {accepted.map(({ id, label }) => (
-              <label key={id}>
-                <Radio value={id}>
-                  <RadioIndicator />
-                </Radio>
-                {t(label)}
-              </label>
-            ))}
-          </RadioGroup>
-          {sourceIssue && <FieldDescription className="field-problem">{describe(sourceIssue)}</FieldDescription>}
-        </Field>}
-        <AnswerPrompt t={t} question={question} source={draft.source}/>
-        <WrittenField label={t('answer.note')} hint={t(question.noteHint ?? 'answer.noteHint')} error={describe(noteIssue)}
-          value={draft.note} onChange={note => setDraft({ ...draft, note })}/>
-      </div>
+      <AnswerField t={t} locale={locale} question={question} value={draft.value} issue={valueIssue} error={describe(valueIssue)}
+        onChange={value => edit({ value })}/>
+      {takesSource(question, subject.role) && <Field invalid={sourceIssue ? true : undefined}>
+        <FieldLabel>{t('answer.source')}</FieldLabel>
+        <FieldDescription>{t('answer.sourceHint')}</FieldDescription>
+        <RadioGroup className="answer-sources" value={draft.source} onValueChange={source => edit({ source })}>
+          {accepted.map(({ id, label }) => (
+            <label key={id}>
+              <Radio value={id}>
+                <RadioIndicator />
+              </Radio>
+              {t(label)}
+            </label>
+          ))}
+        </RadioGroup>
+        {sourceIssue && <FieldDescription className="field-problem">{describe(sourceIssue)}</FieldDescription>}
+      </Field>}
+      <AnswerPrompt t={t} question={question} source={draft.source}/>
+      <WrittenField label={t('answer.note')} hint={t(question.noteHint ?? 'answer.noteHint')} error={describe(noteIssue)}
+        value={draft.note} onChange={note => edit({ note })}/>
       {ask}
       {(dirty || answer) && <p className="answer-state">
         {dirty ? t('answer.unsaved') : answer && t('answer.updated', { date: formatDay(locale, answer.updatedAt) })}
