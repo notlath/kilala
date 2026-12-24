@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import type { AnswerValue, QuestionId, Source } from '../catalog'
 import { plan } from '../i18n/plan'
 import type { Answer } from '../store/records'
-import { emptyPlan, giftOccasion, recommend, unknownGift, uninterpreted } from '.'
+import { emptyPlan, giftOccasion, recommend, uninterpreted } from '.'
 import type { RecommendationContext } from './types'
 
 const now = new Date(2026, 0, 15, 23, 30).getTime()
@@ -18,8 +18,10 @@ function profile(...rows: Row[]): { flags: QuestionId[]; answers: Partial<Record
   return { flags: [], answers: Object.fromEntries(answers) }
 }
 
+// What the rules give. insights.test.ts covers the questions that fill a category without a match.
 function pick(category: 'dates' | 'gifts', rows: Row[], context: Partial<RecommendationContext> = {}) {
-  return recommend(profile(...rows), { referenceDate: now, ...context }).filter(item => item.category === category)
+  return recommend(profile(...rows), { referenceDate: now, ...context })
+    .filter(item => item.category === category && !item.id.startsWith('ask.gaps.'))
 }
 const ids = (...args: Parameters<typeof pick>) => pick(...args).map(item => item.id)
 
@@ -44,20 +46,13 @@ test('typed text matches a tag only when it is equal, ignoring case', () => {
   expect(ids('dates', [['life.hobbies', list('pottery at home'), 'confirmed']])).toEqual([])
 })
 
-test.each<[string, string[], Source, boolean]>([
-  ['a known food', ['Shrimp'], 'confirmed', false],
-  ['a known cuisine and food', ['Korean', 'BEEF'], 'confirmed', false],
-  ['a known food that is only a guess', ['Shrimp'], 'guess', true],
-  ['a known food that was only observed', ['Shrimp'], 'observed', true],
-  ['a sentence about a food in the idea', ['Allergic to peanuts'], 'confirmed', true],
-  ['another form of a food in the idea', ['peanut'], 'confirmed', true],
-  ['a known and an unknown entry', ['Shrimp', 'Allergic to peanuts'], 'confirmed', true],
-  ['a food in no idea', ['Okra'], 'confirmed', true],
-  ['a catalog word that is not a food', ['Horror'], 'confirmed', true],
-])('the food check stays until every restriction is confirmed and understood: %s', (_name, entries, source, checked) => {
-  const [item] = pick('dates', [thai, ['food.restrictions', list(...entries), source]])
-  expect(item.id).toBe('date.thaiSpiceDinner')
-  expect(item.warnings).toEqual(checked ? ['plan.foodCheck'] : [])
+test('confirmed, known restrictions remove matching ideas and still leave the food check on the others', () => {
+  const casual: Row = ['food.dining', multi('casual'), 'confirmed']
+  const items = pick('dates', [thai, casual, ['food.restrictions', list('Shrimp', 'Pasta'), 'confirmed']])
+  expect(items.map(item => item.id)).toContain('date.thaiSpiceDinner')
+  expect(items.map(item => item.id)).not.toContain('date.chineseDimSumLunch')
+  expect(items.map(item => item.id)).not.toContain('date.italianPastaEvening')
+  for (const item of items) expect(item.warnings).toEqual(['plan.foodCheck'])
 })
 
 test.each<[RecommendationContext['budget'], string[]]>([
@@ -279,7 +274,7 @@ test('favorite flowers need more than a guess and respect a limit on flowers', (
 
 test('a guess shared by dates and gifts is asked once', () => {
   const items = recommend(profile(books, ['ent.genres', multi('anime'), 'guess']), { referenceDate: now })
-  expect(items.filter(item => item.category !== 'discovery').map(item => item.id)).toEqual(['date.ask.ent.genres'])
+  expect(items.filter(item => item.because.length).map(item => item.id)).toEqual(['date.ask.ent.genres'])
 })
 
 test.each<[string, QuestionId[], string[]]>([
@@ -299,10 +294,9 @@ test.each<[string, QuestionId[], string[]]>([
   expect(new Set(asks.map(item => item.prompt)).size).toBe(asks.length)
 })
 
-test('without gift answers there is one general question and no invented reason', () => {
-  expect(unknownGift(profile(anime))).toEqual({ id: 'gift.unknown', title: 'plan.unknown.title', prompt: 'plan.unknown.prompt' })
-  expect(unknownGift(profile(['gift.colors', list('Green'), 'guess']))).toBeNull()
-  expect(ids('gifts', [anime])).toEqual([])
+test('without gift answers the wish is asked once, with no invented reason', () => {
+  const items = recommend(profile(anime), { referenceDate: now }).filter(item => item.kind === 'ask' && item.questionId === 'gift.wishes')
+  expect(items).toMatchObject([{ category: 'gifts', prompt: 'gift.wishes.ask', because: [] }])
 })
 
 test.each<[string, Row, number | null]>([
@@ -330,8 +324,8 @@ test('the nearest occasion is named, and it orders gifts first without choosing 
   })
   const order = (...rows: Row[]) => [...new Set(recommend(profile(books, anime, ['comm.directness', single('hints'), 'confirmed'], ...rows), { referenceDate: now })
     .map(item => item.category))]
-  expect(order()).toEqual(['communication', 'dates', 'gifts', 'discovery'])
-  expect(order(trip)).toEqual(['gifts', 'communication', 'dates', 'discovery'])
+  expect(order()).toEqual(['communication', 'support', 'activities', 'dates', 'gifts', 'discovery'])
+  expect(order(trip)).toEqual(['gifts', 'communication', 'support', 'activities', 'dates', 'discovery'])
   expect(pick('gifts', [books, anime, trip])).toEqual(pick('gifts', [books, anime]))
   expect(giftOccasion(profile(trip, noGifts('guess')), now)).toBeNull()
 })

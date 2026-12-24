@@ -70,6 +70,7 @@ test('activities respect policies, caring needs two values, and edits remove sta
   // Only one caring value was selected, so act.caring must not fire yet.
   await expect(activities.getByRole('heading', { name: /encouraging word/i })).toHaveCount(0)
   // Guessed afterConflict becomes a confirmFirst ask under activities and is not duplicated in discovery.
+  await button(page, 'Show 1 more: Relationship activities').click()
   await expect(activities.getByRole('heading', { name: 'Ask what helps Mika reconnect after a disagreement' })).toBeVisible()
   const discovery = insights.locator('section.category', { has: page.getByRole('heading', { name: 'Questions to ask' }) })
   await expect(discovery.getByText('After we disagree, what helps you feel okay again?')).toHaveCount(0)
@@ -98,6 +99,8 @@ test('activities respect policies, caring needs two values, and edits remove sta
   await page.keyboard.press('Escape')
   await expect(insights.getByRole('heading', { name: 'Mga gawaing pang-relasyon' })).toBeVisible()
   await expect(insights.getByRole('heading', { name: 'Mga tanong na puwedeng itanong' })).toBeVisible()
+  // An observed answer comes after the confirmed ones, so its card is behind the control.
+  await page.getByRole('button', { name: /^Magpakita pa ng \d+: Mga gawaing pang-relasyon$/ }).click()
   await expect(insights.getByRole('heading', { name: 'Magpasalamat nang partikular kay Mika' })).toBeVisible()
 
   await insights.locator('.detail', { hasText: 'Making morning coffee' })
@@ -162,7 +165,8 @@ test('discovery orders flagged, guesses, stale and gaps, opens editors, and upda
   await expect(cards.nth(2)).toContainText('Is this still true?')
   await expect(cards.nth(2)).toContainText('Saying it directly')
   await expect(cards.nth(2)).toContainText('They told me')
-  await expect(cards.nth(3)).toContainText('What has Mika mentioned wanting?')
+  await discovery.getByRole('button', { name: /^Show \d+ more: Questions to ask$/ }).click()
+  await expect(cards.nth(3)).toContainText('What did Mika say about expectations from the relationship?')
   await expect(cards.nth(3)).toContainText('Not answered yet')
   await expect(cards.nth(3)).not.toContainText('Because')
 
@@ -171,13 +175,15 @@ test('discovery orders flagged, guesses, stale and gaps, opens editors, and upda
   await button(page, 'Save answer').click()
   await expect(discovery.getByRole('heading', { name: 'Is this still true?' })).toHaveCount(0)
 
-  // Answer an unanswered gap directly from discovery -> opens editor and removes the gap.
-  const wishesGap = discovery.locator('article.detail', { hasText: 'What has Mika mentioned wanting?' })
+  // Gifts matches no rule, so it asks its own gap, once. Answering it there opens the editor and removes the gap.
+  await expect(insights.getByRole('heading', { name: 'What has Mika mentioned wanting?' })).toHaveCount(1)
+  const wishesGap = insights.locator('section.category', { has: page.getByRole('heading', { name: 'Gift suggestions' }) })
+    .locator('article.detail', { hasText: 'What has Mika mentioned wanting?' })
   await wishesGap.getByRole('button', { name: 'Answer this question: What has Mika mentioned wanting?', exact: true }).click()
   await page.getByLabel('Your list').fill('Ceramic mug')
   await page.getByRole('radio', { name: 'They told me' }).check()
   await button(page, 'Save answer').click()
-  await expect(discovery.locator('article.detail', { hasText: 'What has Mika mentioned wanting?' })).toHaveCount(0)
+  await expect(insights.getByRole('heading', { name: 'What has Mika mentioned wanting?' })).toHaveCount(0)
 
   // Resolve the flagged question and guess from another tab -> both disappear at once here.
   const other = await context.newPage()

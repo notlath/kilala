@@ -118,8 +118,13 @@ for (const source of ['I noticed it', 'It is my guess']) {
     await page.getByRole('tab', { name: 'Insights' }).click()
     await expect(panel(page)).toContainText('Are there boundaries you’d like me to know and respect?')
     await expect(panel(page)).toContainText(notice)
-    await expect(panel(page).getByRole('heading', { name: 'Relationship activities' })).toHaveCount(0)
-    await expect(panel(page).getByRole('heading', { name: 'Communication tips' })).toHaveCount(0)
+    // Every category only asks its own unanswered questions. The boundary is a reason once, for its own question.
+    for (const name of ['Relationship activities', 'Communication tips', 'Emotional support', 'Date ideas', 'Gift suggestions']) {
+      const category = panel(page).locator('section.category', { has: page.getByRole('heading', { name }) })
+      await expect(category).toContainText('Not answered yet')
+      await expect(category).not.toContainText('Because')
+    }
+    await expect(panel(page).getByRole('heading', { name: 'Because' })).toHaveCount(1)
   })
 }
 

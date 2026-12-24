@@ -130,7 +130,7 @@ Notes:
 
 Options for `food.dining`: Home-cooked meal; Casual restaurant; Fine dining; Street food; Cafe; Food delivery at home.
 
-Note for `food.restrictions`: The question asks which foods to avoid. It does not ask for the reason. The reason can show health or religion data. Each recommendation that involves food tells the user to confirm restrictions, unless the source is `confirmed` and the engine can interpret each entry (`RECOMMENDATION_ENGINE.md`, Section 7).
+Note for `food.restrictions`: The question asks which foods to avoid. It does not ask for the reason. The reason can show health or religion data. Each recommendation that involves food tells the user to confirm restrictions, whatever the source is (`RECOMMENDATION_ENGINE.md`, Section 7).
 
 ### S3b — Favorites: Entertainment
 

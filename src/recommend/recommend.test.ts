@@ -47,7 +47,7 @@ test('the guest’s own questions and facts alone stay in the empty-profile stat
     .toEqual(recommend({ answers: {}, flags: [] }, context))
 
   const flaggedOnly = recommend({ answers: { 'learn.questions': own }, flags: ['need.underStress'] }, context)
-  expect(flaggedOnly[0]).toMatchObject({
+  expect(flaggedOnly.find(item => item.category === 'discovery')).toMatchObject({
     id: 'ask.flagged.need.underStress',
     category: 'discovery',
     kind: 'ask',
@@ -292,7 +292,7 @@ test.each<['confirmed' | 'observed' | 'guess', 'action' | 'ask', string[]]>([
     flags: [],
     answers: { 'need.caring': answer('need.caring', { type: 'multi', options: ['words'], custom: ['Writing letters'] }, source) },
   }, context).filter(item => item.category === 'activities')
-  expect(single).toEqual([])
+  expect(single.filter(item => !item.id.startsWith('ask.gaps.'))).toEqual([])
 
   const multi = recommend({
     flags: [],
@@ -403,13 +403,13 @@ test('discovery prioritizes flagged, then guesses, then stale, then gaps, by fac
     'ask.stale.comm.directness',
     'ask.stale.habit.disagreement',
     // 4. Gaps (factor 2..8 unanswered, excluding habit.myPart, learn.questions, habit.talkTiming notSure)
-    'ask.gaps.gift.wishes',
     'ask.gaps.habit.expectations',
-    'ask.gaps.need.underStress',
-    'ask.gaps.need.stressSigns',
-    'ask.gaps.need.currentLoad',
     'ask.gaps.comm.preferredChannel',
   ])
+  // Support and gifts match no rule here, so their gaps are asked there instead.
+  expect(items.filter(item => item.category === 'support').map(item => item.id))
+    .toEqual(['ask.gaps.need.underStress', 'ask.gaps.need.stressSigns', 'ask.gaps.need.currentLoad'])
+  expect(items.filter(item => item.category === 'gifts')[0].id).toBe('ask.gaps.gift.wishes')
 
   // Unanswered prompts never fabricate a because entry
   const flaggedUnanswered = discovery.find(item => item.id === 'ask.flagged.habit.afterConflict')

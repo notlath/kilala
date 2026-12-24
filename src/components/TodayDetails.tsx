@@ -8,6 +8,7 @@ import type { ScreenProps } from '../screens/ScreenProps'
 import AnswerEditor from './AnswerEditor'
 import AnswerEntry from './AnswerEntry'
 import Icon from './Icon'
+import './collapsible.css'
 import './TodayDetails.css'
 
 export default function TodayDetails({ overview, ...screen }: ScreenProps & { overview: Dashboard }) {
