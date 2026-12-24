@@ -3,7 +3,7 @@ import AskControl from './components/AskControl'
 import Recovery, { StorageNotice } from './components/Recovery'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import Icon from './components/Icon'
-import { findQuestion, type QuestionId } from './catalog'
+import { findQuestion, type QuestionId, type Role } from './catalog'
 import { needsAsking } from './catalog/validate'
 import type { MessageKey } from './i18n'
 import { Session, useGuestSession, useWorkspaceReset } from './session'
@@ -11,7 +11,7 @@ import { createLazyScreen } from './components/LazyScreen'
 import Settings from './screens/Settings'
 import Today from './screens/Today'
 import Welcome from './screens/Welcome'
-import { saveResume, type Answer } from './store'
+import { saveResume, selfProfile, type Answer } from './store'
 import './App.css'
 
 const Discover = createLazyScreen(() => import('./screens/Discover'))
@@ -28,6 +28,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
   const { t } = language
   const [onboarded, setOnboarded] = useState(false)
   const [tab, setTab] = useState<(typeof destinations)[number]>('today')
+  const [discovering, setDiscovering] = useState<Role>('partner')
   const [notice, setNotice] = useState<{ id: number; message: MessageKey; saved?: QuestionId } | null>(null)
   const [announcement, setAnnouncement] = useState(message)
   const main = useRef<HTMLElement>(null)
@@ -61,37 +62,46 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
     setAnnouncement('')
     setNotice(current => ({ id: (current?.id ?? 0) + 1, message, saved }))
   }
-  const show = (questionId: QuestionId, answer: Answer | null) => setGuest(current => {
-    if (!current) return current
-    const others = Object.fromEntries(Object.entries(current.answers).filter(([id]) => id !== questionId))
-    return { ...current, answers: answer ? { ...others, [questionId]: answer } : others }
-  })
-  const screen = {
-    t,
-    locale: language.locale,
-    guest,
-    onSaved: (answer: Answer) => {
-      show(answer.questionId, answer)
-      announce('answer.saved', answer.questionId)
-    },
-    onCleared: (questionId: QuestionId) => {
-      show(questionId, null)
-      announce('answer.cleared')
-    },
-    onFlagged: (questionId: QuestionId, flagged: boolean) => {
-      setGuest(current => {
-        if (!current) return current
-        const others = current.flags.filter(id => id !== questionId)
-        return { ...current, flags: flagged ? [...others, questionId] : others }
-      })
-      announce(flagged ? 'ask.added' : 'ask.removed')
-    },
-    onKept: show,
-    onShowInsights: () => {
-      setOnboarded(false)
-      setTab('insights')
-    },
+  const screenFor = (role: Role) => {
+    const owned = role === 'self' ? 'self' : 'answers'
+    const show = (questionId: QuestionId, answer: Answer | null) => setGuest(current => {
+      if (!current) return current
+      const others = Object.fromEntries(Object.entries(current[owned]).filter(([id]) => id !== questionId))
+      return { ...current, [owned]: answer ? { ...others, [questionId]: answer } : others }
+    })
+    return {
+      t,
+      locale: language.locale,
+      guest,
+      subject: role === 'self' ? selfProfile(guest.partner.id) : guest.partner,
+      answers: guest[owned],
+      onSaved: (answer: Answer) => {
+        show(answer.questionId, answer)
+        // Only a partner answer can settle a question on the ask-list.
+        announce('answer.saved', role === 'partner' ? answer.questionId : undefined)
+      },
+      onCleared: (questionId: QuestionId) => {
+        show(questionId, null)
+        announce('answer.cleared')
+      },
+      onFlagged: (questionId: QuestionId, flagged: boolean) => {
+        setGuest(current => {
+          if (!current) return current
+          const others = current.flags.filter(id => id !== questionId)
+          return { ...current, flags: flagged ? [...others, questionId] : others }
+        })
+        announce(flagged ? 'ask.added' : 'ask.removed')
+      },
+      onKept: show,
+      onShowInsights: () => {
+        // A self-report never changes Insights.
+        if (role === 'self') return
+        setOnboarded(false)
+        setTab('insights')
+      },
+    }
   }
+  const screen = screenFor('partner')
   const saved = notice?.saved && findQuestion(notice.saved)
   const answer = saved && guest.answers[saved.id]
   return <Session value={session}><Tabs value={tab} onValueChange={value => {
@@ -119,12 +129,15 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
       </p>
       {answer && guest.flags.includes(saved.id) && !needsAsking(saved, answer.source) && <AskControl {...screen} question={saved} remove/>}
       <TabsPanel value="today"><Today {...screen} editorOpen={onboarded}/></TabsPanel>
-      <TabsPanel value="discover"><Discover {...screen} resume={resume} onResume={next => {
-        setResume(next)
+      <TabsPanel value="discover"><Discover {...screenFor(discovering)} onSubject={role => {
+        setDiscovering(role)
+        setNotice(null)
+      }} resume={resume[discovering]} onResume={next => {
+        setResume({ ...resume, [discovering]: next })
         setAnnouncement('')
         setNotice(null)
         // Losing the position is harmless: the section still opens at its first unanswered question.
-        if (!session.temporary) saveResume(next, guest.partner.id)
+        if (!session.temporary) saveResume(next, guest.partner.id, discovering)
       }}/></TabsPanel>
       <TabsPanel value="insights"><Insights {...screen}/></TabsPanel>
     </main>

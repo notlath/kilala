@@ -1,11 +1,15 @@
 import type { QuestionId } from '../catalog'
 import type { Locale, Translate } from '../i18n'
-import type { Answer, Guest } from '../store'
+import type { Answer, Guest, Profile } from '../store'
+import type { AnswerMap } from '../store/records'
 
 export type ScreenProps = {
   t: Translate
   locale: Locale
   guest: Guest
+  // The person whose answers are shown and edited, which in Me is not the partner.
+  subject: Profile
+  answers: AnswerMap
   onSaved: (answer: Answer) => void
   onCleared: (questionId: QuestionId) => void
   onFlagged: (questionId: QuestionId, flagged: boolean) => void

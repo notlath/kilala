@@ -82,10 +82,10 @@ test('a version change closes the old connection and tells the guest to reopen',
   await expect(page.getByText(/Close this tab and reopen/)).toBeVisible()
 })
 
-for (const damaged of [false, true]) {
-  test(`an upgrade ${damaged ? 'rejects a damaged cleared marker' : 'keeps every answer type, the resume position and cleared markers'}`, async ({ page }) => {
+for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'named date'] as const) {
+  test(`an upgrade ${damaged ? `rejects a damaged ${damaged}` : 'keeps every answer type, self-reports, flags, both resume positions and cleared markers'}`, async ({ page }) => {
     const outcome = await page.evaluate(async damaged => {
-      const { clearAnswer, loadGuest, saveAnswer, saveFlag, saveResume } = await import('/src/store/index.ts')
+      const { clearAnswer, loadGuest, saveAnswer, saveFlag, saveResume, selfProfile } = await import('/src/store/index.ts')
       const { openDatabase, request, upgrades } = await import('/src/store/database.ts')
       const { findQuestion } = await import('/src/catalog/index.ts')
       const loaded = await loadGuest()
@@ -96,12 +96,21 @@ for (const damaged of [false, true]) {
         await saveAnswer(partner, findQuestion('gift.wishes'), { value: { type: 'list', entries: ['Film camera'] }, source: 'confirmed', note: '' }, 0),
         await saveAnswer(partner, findQuestion('date.birthday'), { value: { type: 'date', month: '2', day: '29', year: '' }, source: null, note: '' }, 0),
         await saveAnswer(partner, findQuestion('date.other'), { value: { type: 'dates', entries: [{ label: 'First trip', month: '2', day: '29', year: '' }] }, source: null, note: '' }, 0),
+        await saveAnswer(selfProfile(partner.id), findQuestion('need.underStress'), { value: { type: 'multi', options: ['comfort'] }, source: null, note: '' }, 0),
         await clearAnswer(partner, findQuestion('need.underStress'), 1),
         await saveFlag(partner, 'need.underStress', true),
       ]
       await saveResume('need.stressSigns', partner.id)
+      await saveResume('food.favorites', partner.id, 'self')
       const db = await openDatabase()
-      if (damaged) await request(db.transaction('settings', 'readwrite').objectStore('settings')
+      if (damaged === 'flag on the self profile') await request(db.transaction('askList', 'readwrite').objectStore('askList')
+        .put({ profileId: selfProfile(partner.id).id, questionId: 'need.underStress' }))
+      if (damaged === 'named date') {
+        const answers = db.transaction('answers', 'readwrite').objectStore('answers')
+        const row = await request(answers.get([partner.id, 'date.other']))
+        await request(answers.put({ ...row, value: { type: 'dates', entries: [{ label: 'First trip', month: 2, day: 30, year: null }] } }))
+      }
+      if (damaged === 'cleared marker') await request(db.transaction('settings', 'readwrite').objectStore('settings')
         .put({ key: `cleared:${partner.id}:need.underStress`, value: -1 }))
       db.close()
       return openDatabase([...upgrades, () => {}]).then(async upgraded => {
@@ -114,6 +123,6 @@ for (const damaged of [false, true]) {
       }, () => 'rejected')
     }, damaged)
     expect(outcome).toEqual(damaged ? 'rejected'
-      : { statuses: Array.from({ length: 6 }, () => 'committed'), answers: 4, settings: 2, flags: 1 })
+      : { statuses: Array(7).fill('committed'), answers: 5, settings: 3, flags: 1 })
   })
 }

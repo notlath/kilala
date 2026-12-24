@@ -52,6 +52,7 @@ blockquote { margin: 4px 0 24px; font-style: italic }
 .because { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:18px; padding:14px 16px; border-radius:12px; background:#f1f4ea }
 .because h3 { margin:0; font-size:.8rem; font-weight:620; color:var(--muted) }
 .because h3,.because p,.because .answer-prompt { flex-basis:100%; max-width:none; margin:0 }
+.subject { margin-block:14px 18px }
 .answer-value { overflow-wrap:anywhere }
 .edit { font-weight:600; color:var(--pine); text-decoration:underline }
 .saved { margin:0; font-weight:600; color:var(--pine) }

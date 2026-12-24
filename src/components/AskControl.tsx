@@ -8,13 +8,13 @@ import { Session } from '../session'
 import { saveFlag } from '../store'
 import Recovery from './Recovery'
 
-type AskControlProps = Pick<ScreenProps, 't' | 'guest' | 'onFlagged'> & {
+type AskControlProps = Pick<ScreenProps, 't' | 'guest' | 'subject' | 'onFlagged'> & {
   question: Question
   // Offers only removal, for a question that is already on the list.
   remove?: boolean
 }
 
-export default function AskControl({ t, guest, onFlagged, question, remove }: AskControlProps) {
+export default function AskControl({ t, guest, subject, onFlagged, question, remove }: AskControlProps) {
   const session = useContext(Session)
   const [failed, setFailed] = useState(false)
   const flagged = guest.flags.includes(question.id)
@@ -24,8 +24,8 @@ export default function AskControl({ t, guest, onFlagged, question, remove }: As
     if (result.status === 'storage-failure') return setFailed(true)
     onFlagged(question.id, !flagged)
   }
-  // Facts and the guest's own answers take no source, and there is nothing to ask the partner about them.
-  if (!takesSource(question, guest.partner.role)) return null
+  // Facts and answers about the guest take no source, and there is nothing to ask the partner about them.
+  if (!takesSource(question, subject.role)) return null
   return <div className="ask">
     {remove
       ? <Button className="edit" aria-label={`${t('ask.remove')}: ${t(question.title)}`} onClick={() => change()}>{t('ask.remove')}</Button>

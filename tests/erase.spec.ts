@@ -168,7 +168,7 @@ for (const pending of [true, false]) {
   })
 }
 
-for (const action of ['Clear answer', 'Skip', 'Save details']) {
+for (const action of ['Clear answer', 'Skip', 'Save details', 'Save answer']) {
   for (const pending of [true, false]) {
     test(`a ${pending ? 'pending' : 'late'} ${action} without BroadcastChannel cannot write after an erase`, async ({ page, context }) => {
       await setup(page)
@@ -183,6 +183,12 @@ for (const action of ['Clear answer', 'Skip', 'Save details']) {
       if (action === 'Save details') {
         await stale.getByRole('button', { name: 'Settings' }).click()
         await stale.getByLabel('Nickname').fill('Late')
+      }
+      if (action === 'Save answer') {
+        await stale.getByRole('tab', { name: 'Discover' }).click()
+        await stale.getByRole('radio', { name: 'Me', exact: true }).click()
+        await stale.getByRole('button', { name: 'Start: Emotional needs' }).click()
+        await stale.getByRole('checkbox', { name: 'Physical comfort' }).check()
       }
       const write = stale.getByRole('button', { name: action })
       await expect(write).toBeVisible()

@@ -302,7 +302,7 @@ for (const width of [320, 1280]) {
         await expect(page.getByRole('dialog')).toBeVisible()
         await page.keyboard.press('Escape')
         await page.getByRole('tab').nth(1).click()
-        const starts = page.getByRole('tabpanel').getByRole('button')
+        const starts = page.getByRole('tabpanel').locator('section').getByRole('button')
         await expect(starts).toHaveCount(sections.length)
         const expectAccessible = async () => {
           const { violations } = await new AxeBuilder({ page })
