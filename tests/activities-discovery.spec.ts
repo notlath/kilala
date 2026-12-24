@@ -90,6 +90,8 @@ test('activities respect policies, caring needs two values, and edits remove sta
   await page.getByRole('checkbox', { name: 'Physical affection' }).check()
   await button(page, 'Save answer').click()
   await expect(activities.getByRole('heading', { name: 'Share an encouraging word with Mika' })).toBeVisible()
+  // A second card of one rule comes after the first card of each other rule, so it is behind the control.
+  await activities.getByRole('button', { name: /^Show \d+ more: Relationship activities$/ }).click()
   await expect(activities.getByRole('heading', { name: 'Offer gentle physical affection' })).toBeVisible()
   await expect(activities.locator('.detail', { hasText: 'Offer gentle physical affection' })).toContainText('Ask Mika first')
 
@@ -99,8 +101,7 @@ test('activities respect policies, caring needs two values, and edits remove sta
   await page.keyboard.press('Escape')
   await expect(insights.getByRole('heading', { name: 'Mga gawaing pang-relasyon' })).toBeVisible()
   await expect(insights.getByRole('heading', { name: 'Mga tanong na puwedeng itanong' })).toBeVisible()
-  // An observed answer comes after the confirmed ones, so its card is behind the control.
-  await page.getByRole('button', { name: /^Magpakita pa ng \d+: Mga gawaing pang-relasyon$/ }).click()
+  // The category is still open, so the observed answer after the confirmed ones shows too.
   await expect(insights.getByRole('heading', { name: 'Magpasalamat nang partikular kay Mika' })).toBeVisible()
 
   await insights.locator('.detail', { hasText: 'Making morning coffee' })

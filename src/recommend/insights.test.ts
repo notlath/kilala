@@ -50,6 +50,35 @@ test('the order in which answers were saved changes nothing', () => {
   for (const shift of rows.keys()) expect(run([...rows.slice(shift), ...rows.slice(0, shift)])).toEqual(expected)
 })
 
+const ofCategory = (items: ReturnType<typeof run>, category: RecommendationCategory) =>
+  items.filter(item => item.category === category).map(item => item.id)
+
+test('each rule shows one card before any rule repeats, with rules in factor order', () => {
+  const items = run([
+    ['comm.goodNews', list('New studio', 'Passed an exam'), 'confirmed'], ['habit.talkTiming', single('later'), 'confirmed'],
+    ['comm.preferredChannel', single('inPerson'), 'confirmed'],
+    ['need.underStress', multi('listen', 'comfort'), 'confirmed'], ['need.currentLoad', multi('work'), 'confirmed'],
+    ['need.thanksFor', list('Morning coffee', 'Driving home'), 'confirmed'], ['need.caring', multi('words', 'help'), 'confirmed'],
+    ['habit.qualityTime', multi('quiet', 'conversation'), 'confirmed'],
+  ])
+  expect(ofCategory(items, 'communication')).toEqual(['comm.goodNews.0', 'comm.timing', 'comm.channel.inPerson', 'comm.goodNews.1'])
+  expect(ofCategory(items, 'support')).toEqual(['support.matched.listen', 'support.noAdvice', 'support.load', 'support.matched.comfort'])
+  expect(ofCategory(items, 'activities')).toEqual([
+    'act.thanks.0', 'act.caring.words', 'act.qualityTime.conversation', 'act.thanks.1', 'act.caring.help', 'act.qualityTime.quiet',
+  ])
+})
+
+test('a confirmed second card of a rule still comes before an observed first card of another', () => {
+  const items = run([
+    ['comm.goodNews', list('New studio', 'Passed an exam'), 'confirmed'], ['comm.directness', single('hints'), 'observed'],
+    ['need.underStress', multi('advice', 'comfort'), 'confirmed'], ['need.currentLoad', multi('work'), 'observed'],
+    ['need.caring', multi('words', 'help'), 'confirmed'], ['need.thanksFor', list('Morning coffee'), 'observed'],
+  ])
+  expect(ofCategory(items, 'communication')).toEqual(['comm.goodNews.0', 'comm.goodNews.1', 'comm.hints'])
+  expect(ofCategory(items, 'support')).toEqual(['support.matched.advice', 'support.matched.comfort', 'support.load'])
+  expect(ofCategory(items, 'activities')).toEqual(['act.caring.words', 'act.caring.help', 'act.thanks.0'])
+})
+
 test.each<[RecommendationCategory, QuestionId, string[]]>([
   ['communication', 'comm.directness', ['ask.gaps.comm.goodNews', 'ask.gaps.comm.directness', 'ask.gaps.comm.preferredChannel']],
   ['support', 'need.currentLoad', ['ask.gaps.need.underStress', 'ask.gaps.need.asksForSupport', 'ask.gaps.need.stressSigns']],
