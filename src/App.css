@@ -45,13 +45,22 @@ blockquote { margin: 4px 0 24px; font-style: italic }
 .guess { --tone:#8f481d; --wash:#fbe5cb }
 .observed { --tone:#59537f; --wash:#ebe7f5 }
 .source { font-size:.8rem; color:var(--tone);background:var(--wash); padding: 4px 10px; border-radius:20px; font-weight:550 }
+.category { max-width:760px; margin-top:32px }
+.category > h2 { font-size:1.8rem; margin-bottom:12px }
 .detail { max-width:760px; margin-top:32px; border-top:1px solid var(--line);padding-top:24px }
+.category .detail { margin-top:20px; padding-top:20px }
+.detail h3 { font:400 1.4rem/1.2 var(--serif); letter-spacing:-.02em; margin:0 0 10px; overflow-wrap:anywhere }
 .detail p { max-width:60ch; margin-bottom:10px }
 .detail blockquote { margin:0 0 10px; font:1.25rem/1.4 var(--serif) }
 .detail .warning { color:var(--muted) }
 .because { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-top:18px; padding:14px 16px; border-radius:12px; background:#f1f4ea }
-.because h3 { margin:0; font-size:.8rem; font-weight:620; color:var(--muted) }
-.because h3,.because p,.because .answer-prompt { flex-basis:100%; max-width:none; margin:0 }
+.because :is(h3,h4) { margin:0; font-size:.8rem; font-weight:620; color:var(--muted) }
+.because :is(h3,h4),.because p,.because .answer-prompt { flex-basis:100%; max-width:none; margin:0 }
+.support-notes { display:grid; gap:14px; margin-top:24px }
+.support-guide,.support-footer { padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:#f6f7f1 }
+.support-guide h3,.support-footer h3 { margin:0 0 6px; font:620 .95rem/1.3 system-ui,sans-serif; color:var(--pine) }
+.support-guide p,.support-footer p { margin:0; max-width:60ch; font-size:.94rem }
+.support-footer p { color:var(--muted) }
 .answer-value { overflow-wrap:anywhere }
 .edit { font-weight:600; color:var(--pine); text-decoration:underline }
 .saved { margin:0; font-weight:600; color:var(--pine) }

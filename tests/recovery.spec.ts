@@ -25,7 +25,7 @@ test('a competing commit preserves an Insights draft and requires a fresh compar
   await expect(comparison).toContainText('Physical comfort')
   await expect(comparison).toContainText('I noticed it')
   expect(await page.getByRole('dialog').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
-  await other.getByRole('button', { name: 'Edit answer' }).click()
+  await other.locator('.detail', { hasText: 'Give Mika a little room' }).getByRole('button', { name: 'Edit answer' }).click()
   await other.getByRole('checkbox', { name: 'Time alone first' }).uncheck()
   await answer(other, 'Practical help', 'They told me')
   await expect(other.getByRole('heading', { name: 'Take one task off Mika’s hands' })).toBeVisible()
@@ -33,7 +33,7 @@ test('a competing commit preserves an Insights draft and requires a fresh compar
   await draft.press('Enter')
   await expect(comparison).toContainText('Practical help')
   await draft.press('Enter')
-  await expect(other.getByText('Physical comfort')).toBeVisible()
+  await expect(other.getByRole('tabpanel')).toContainText('Physical comfort')
   await expect(page.getByText('Offer Mika a hug')).toBeVisible()
 })
 

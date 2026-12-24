@@ -311,7 +311,7 @@ test('Taglish delete works at 320px using the keyboard', async ({ page }) => {
 
 test('ending a temporary session clears the draft and leaves saved data intact', async ({ page }) => {
   await setup(page)
-  await page.getByRole('button', { name: 'Edit answer' }).click()
+  await page.locator('.detail', { hasText: 'Give Mika a little room' }).getByRole('button', { name: 'Edit answer' }).click()
   await page.getByLabel('Note').fill('Temporary')
   await page.evaluate(denyNextWrite)
   await page.getByRole('button', { name: 'Save answer' }).click()

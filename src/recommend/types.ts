@@ -5,13 +5,28 @@ import type { InsightsMessageKey } from './messages'
 
 export type RecommendationProfile = { answers: AnswerMap }
 export type RecommendationContext = { referenceDate: number }
+export type RecommendationCategory = 'communication' | 'support' | 'discovery'
+
+export type Reason = {
+  questionId: QuestionId
+  value: AnswerValue
+  source: Source | null
+  stale?: boolean
+}
 
 export type Recommendation = {
   id: string
-  category: 'support' | 'discovery'
+  category: RecommendationCategory
   title: InsightsMessageKey
-  because: { questionId: QuestionId; value: AnswerValue; source: Source | null }[]
+  because: Reason[]
   warnings: InsightsMessageKey[]
+  values?: Record<string, string>
 } & ({ kind: 'action'; body: InsightsMessageKey } | { kind: 'ask'; prompt: MessageKey | InsightsMessageKey })
+
+export type SupportNotice = {
+  id: string
+  title: InsightsMessageKey
+  body: InsightsMessageKey
+}
 
 export type CategoryRules = (profile: RecommendationProfile, context: RecommendationContext) => Recommendation[]

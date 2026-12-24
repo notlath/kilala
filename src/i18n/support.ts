@@ -12,8 +12,19 @@ const en = {
   'support.comfort.body': 'Ask first if a hug would feel good right now.',
   'support.distraction.title': 'Offer {nickname} a light distraction',
   'support.distraction.body': 'Suggest something easy you both enjoy, like a favorite show.',
+  'support.noAdvice.title': 'Hold off on solutions unless asked',
+  'support.noAdvice.body': 'Do not give solutions unless {nickname} asks for them.',
+  'support.quietSignals.title': 'Check in gently when you spot a stress sign',
+  'support.quietSignals.body': 'When you notice “{sign}”, check in gently. {nickname} may not usually ask for help.',
+  'support.load.title': 'Take one practical task off {nickname}’s plate',
+  'support.load.body': '{nickname} may have a demanding period right now. Ask which practical task would help most this week.',
+  'support.default.title': 'General support when you aren’t sure',
+  'support.default.body': 'Listen first. Then ask: “Do you want me to listen, to help, or to give you space?”',
+  'support.referral.title': 'Limits of this guide',
+  'support.referral.body': 'Kilala is not therapy. For serious or repeated distress, a licensed counselor can help.',
   'recommendation.warning.guess': 'This is your guess. Check it with {nickname} before acting on it.',
   'recommendation.warning.observed': 'You noticed this. {nickname} hasn’t said it directly.',
+  'recommendation.stale': 'Saved more than a year ago. It can be out of date.',
 }
 
 const fil: Record<keyof typeof en, string> = {
@@ -30,8 +41,19 @@ const fil: Record<keyof typeof en, string> = {
   'support.comfort.body': 'Itanong muna kung gusto niya ng yakap ngayon.',
   'support.distraction.title': 'Mag-alok ng magaan na distraction kay {nickname}',
   'support.distraction.body': 'Magyaya ng simpleng bagay na pareho ninyong gusto, tulad ng paboritong show.',
+  'support.noAdvice.title': 'Huwag munang magbigay ng solusyon kung hindi hinihingi',
+  'support.noAdvice.body': 'Huwag munang magbigay ng solusyon maliban kung humingi si {nickname}.',
+  'support.quietSignals.title': 'Mag-check in nang marahan kapag may senyales ng stress',
+  'support.quietSignals.body': 'Kapag napansin mo ang “{sign}”, kumustahin nang marahan si {nickname}. Maaaring hindi siya karaniwang humihingi ng tulong.',
+  'support.load.title': 'Akuin ang isang praktikal na gawain ngayong linggo',
+  'support.load.body': 'Mabigat ang pinagdadaanan ni {nickname} ngayon. Tanungin kung aling praktikal na gawain ang pinakamakakatulong ngayong linggo.',
+  'support.default.title': 'Pangkalahatang gabay kapag hindi ka tiyak',
+  'support.default.body': 'Makinig muna. Saka magtanong: “Gusto mo bang makinig ako, tumulong, o bigyan ka muna ng space?”',
+  'support.referral.title': 'Limitasyon ng gabay na ito',
+  'support.referral.body': 'Hindi therapy ang Kilala. Para sa malala o paulit-ulit na paghihirap, makakatulong ang isang lisensyadong counselor.',
   'recommendation.warning.guess': 'Hula mo pa lang ito. Kumpirmahin muna kay {nickname} bago kumilos.',
   'recommendation.warning.observed': 'Napansin mo ito. Hindi pa ito direktang sinasabi ni {nickname}.',
+  'recommendation.stale': 'Na-save higit isang taon na ang nakalipas. Puwedeng nagbago na ito.',
 }
 
 export const support = { en, fil }
