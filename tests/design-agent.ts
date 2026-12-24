@@ -68,6 +68,20 @@ async function run() {
   await act({ref: 'Main navigation', action: 'setValue', args: ['Today']})
   await waitFor('Emotional needs Time alone first They told me')
   checkNames('Main navigation', 'Settings', 'Edit answer')
+  if (location.search === '?erase') {
+    await act({ref: 'Settings', action: 'press'})
+    await waitFor('Delete all data')
+    await act({ref: 'Delete all data', action: 'press'})
+    await waitFor('Cancel')
+    checkNames('Cancel', 'Delete permanently')
+    await act({ref: 'Cancel', action: 'press'})
+    await waitFor('Delete all data')
+    await act({ref: 'Delete all data', action: 'press'})
+    await waitFor('Delete permanently')
+    await act({ref: 'Delete permanently', action: 'press'})
+    await waitFor('Start')
+    checkText('All Kilala data deleted.')
+  }
 }
 
 window.addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(() => {

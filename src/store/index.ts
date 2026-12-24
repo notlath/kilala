@@ -1,7 +1,7 @@
 import type { Question } from '../catalog'
 import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/validate'
 import type { Locale, Pronouns } from '../i18n'
-import { request, transact } from './database'
+import { request, transact, writeForProfile } from './database'
 import { nicknameLimit, type Answer, type AnswerMap, type Guest, type LocaleSetting, type Profile, type Workspace } from './records'
 
 export type { Answer, Guest, Profile } from './records'
@@ -49,9 +49,9 @@ export async function createGuest(draft: { nickname: string; pronouns: Pronouns 
   }).catch(storageFailure)
 }
 
-export function saveLocale(value: Locale) {
+export function saveLocale(value: Locale, profileId: string | null) {
   const setting: LocaleSetting = { key: 'locale', value }
-  return transact(['settings'], 'readwrite', async transaction => {
+  return writeForProfile(profileId, ['settings'], async transaction => {
     await request(transaction.objectStore('settings').put(setting))
     return { status: 'committed' as const }
   }).catch(storageFailure)
@@ -75,7 +75,7 @@ export async function saveAnswer(
     updatedAt: Date.now(),
   }
   if (temporary) return { status: 'temporary', answer }
-  return transact(['answers'], 'readwrite', async (transaction): Promise<SaveResult> => {
+  return writeForProfile(subject.id, ['answers'], async (transaction): Promise<SaveResult> => {
     const answers = transaction.objectStore('answers')
     const current: Answer | undefined = await request(answers.get([subject.id, question.id]))
     if ((current?.revision ?? 0) !== expectedRevision) return { status: 'conflict', current: current ?? null }
