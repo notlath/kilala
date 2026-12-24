@@ -8,13 +8,4 @@
 .plain { --tone: var(--muted); --wash: #e9ece4; }
 
 .learned h3 { margin: 0; font: inherit; }
-[data-slot="collapsible"] { border-top: 1px solid var(--line); }
-[data-slot="collapsible-trigger"] { display: flex; align-items: center; gap: 16px; width: 100%; padding: 12px 0; text-align: start; }
-[data-slot="collapsible-trigger"]:hover b { text-decoration: underline; text-underline-offset: 4px; }
-[data-slot="collapsible-trigger"] > svg { flex: none; width: 17px; color: var(--muted); }
-[data-slot="collapsible-trigger"][data-open] > svg { rotate: 90deg; }
 .learned .summary { min-width: 0; overflow-wrap: anywhere; }
-
-@media (min-width: 701px) {
-  [data-slot="collapsible-panel"] { padding-inline-start: 16px; }
-}

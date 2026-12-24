@@ -115,7 +115,6 @@ Date ideas use a catalog, not single rules. See Section 7.
 | `gift.byType` | `gift.types` has a value and an interest answer exists. | A gift idea from the catalog that joins the type and the interest. Example: Books + favorite author. An `ask` when the type is a guess, or when every matched interest is a guess. | `confirmFirst` | — |
 | `gift.flowers` | `gift.flowers` has an item. | "{item} for the next occasion." | `confirmFirst` | — |
 | `gift.occasion` | A date in S6 is 30 days or less in the future. | Puts gift ideas first and names the occasion. | — | — |
-| `gift.unknown` | No gift answers exist. | `ask`: "Is there something you want but did not buy for yourself?" | — | Galak et al. 2016. |
 
 ### 6.3 Communication tips
 
@@ -157,7 +156,7 @@ The engine does not include a rule for "invisible support". The evidence is limi
 |---|---|---|
 | `ask.flagged` | A question has `askPartner = true`. | The `askText` of the question. These come first. |
 | `ask.guess` | An answer has the source `guess`. | The `askText`, in order of factor rank. |
-| `ask.gaps` | A question with factor rank 2 to 8 has no answer. | The `askText`, in order of factor rank. |
+| `ask.gaps` | A question with factor rank 2 to 8 has no answer, or a category has no matched rule. | The `askText`, in order of factor rank. See Section 8, item 4. |
 | `ask.stale` | An answer is more than 12 months old. | "Is this still true?" with the answer. |
 | `ask.starter` | The profile is empty or almost empty. | Conversation starters from `QUESTIONNAIRE.md`, S7. |
 
@@ -183,11 +182,12 @@ Initial catalog size: approximately 40 date ideas and 25 gift ideas. This is an 
 
 ## 8. Order and limits
 
-1. Each category shows 3 recommendations maximum. A "Show more" control shows the remainder.
-2. Order in a category: rules with confirmed answers, then observed, then guess. Then by the factor rank in `RESEARCH.md`, Section 5. Date and gift ideas use the order in Section 7.
-3. A category with no matched rule shows 1 to 3 discovery questions for that category.
-4. An empty profile shows only `ask.starter` and a link to the questionnaire. (`PRD.md`, AC10.)
-5. The engine is a pure function: `recommend(profile, context) → Recommendation[]`. The same input gives the same output.
+1. The categories have one order: communication, support, activities, dates, gifts, questions to ask. If an occasion is 30 days or less in the future, gifts come first.
+2. Each category shows 3 recommendations maximum. A "Show more" control shows the remainder.
+3. Order in a category: rules with confirmed answers, then observed, then guess. Then by the factor rank in `RESEARCH.md`, Section 5. Date and gift ideas use the order in Section 7.
+4. A category with no matched rule shows 1 to 3 discovery questions for that category. `categoryQuestions` in `src/recommend/discovery.ts` defines them. Unanswered questions come first. If there are none, the category shows its guessed, old or flagged questions. A question appears once on the screen. If filters or exclusions removed every idea, the category explains that and shows no questions.
+5. An empty profile shows only `ask.starter` and a link to the questionnaire. (`PRD.md`, AC10.)
+6. The engine is a pure function: `recommend(profile, context) → Recommendation[]`. The same input gives the same output.
 
 ### Local feedback and AI personalization
 

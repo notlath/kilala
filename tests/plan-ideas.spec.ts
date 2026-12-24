@@ -1,33 +1,12 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import type { AnswerValue, QuestionId, Source } from '../src/catalog'
-import { denyNextWrite } from './journey'
-
-type Row = [QuestionId, Exclude<AnswerValue, { type: 'date' | 'dates' }> | { type: 'date'; month: string; day: string; year: string }, Source | null]
+import { denyNextWrite, openInsights, type Row } from './journey'
 
 const thai: Row = ['food.cuisines', { type: 'multi', options: ['thai'] }, 'confirmed']
 const beach: Row = ['life.travel', { type: 'multi', options: ['beach'] }, 'confirmed']
 const insights = (page: Page) => page.getByRole('tabpanel', { name: 'Insights' })
 const budget = (page: Page) => page.getByRole('combobox', { name: 'Budget for this plan' })
 const time = (page: Page) => page.getByRole('combobox', { name: 'Time you have' })
-
-async function openInsights(page: Page, rows: Row[]) {
-  await page.goto('/')
-  await expect(page.getByRole('button', { name: 'Start' })).toBeVisible()
-  const statuses = await page.evaluate(async rows => {
-    const { createGuest, saveAnswer } = await import('/src/store/index.ts')
-    const { findQuestion } = await import('/src/catalog/index.ts')
-    const created = await createGuest({ nickname: 'Mika', pronouns: null })
-    if (created.status !== 'committed') throw Error(created.status)
-    const partner = created.guest.partner
-    const results = []
-    for (const [id, value, source] of rows) results.push(await saveAnswer(partner, findQuestion(id), { value, source, note: '' }, 0))
-    return results.map(result => result.status)
-  }, rows)
-  expect(statuses.every(status => status === 'committed')).toBe(true)
-  await page.reload()
-  await page.getByRole('tab', { name: 'Insights' }).click()
-}
 
 async function choose(page: Page, field: ReturnType<typeof budget>, option: string) {
   await field.click()
@@ -43,7 +22,7 @@ test('filters and answers update the ideas at once, explain an empty result and 
   await expect(spice).toContainText('They told me')
   await expect(spice).toContainText('Check first: confirm which foods Mika does not or cannot eat.')
   await expect(count).toHaveText('Date ideas: 3. Gift ideas: 0.')
-  await expect(panel).toContainText('Is there something you want but did not buy for yourself?')
+  await expect(panel.getByText('Is there something you’ve been wanting lately?')).toHaveCount(1)
 
   await choose(page, budget(page), 'Up to ₱500')
   await expect(count).toHaveText('Date ideas: 1. Gift ideas: 0.')
@@ -94,7 +73,7 @@ test('an upcoming birthday puts gifts first and names the day', async ({ page })
   await expect(panel).toContainText('Mika’s birthday: in 12 days, January 5, 2027.')
   await expect(panel.getByRole('heading', { name: 'Mika said they want “Film camera”' })).toBeVisible()
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText([
-    'Fit ideas to your plan', 'Gift suggestions', 'Date ideas', 'Emotional support', 'Questions to ask',
+    'Fit ideas to your plan', 'Gift suggestions', 'Communication tips', 'Emotional support', 'Relationship activities', 'Date ideas', 'Questions to ask',
   ])
 })
 
@@ -105,7 +84,7 @@ test('a flagged guess is asked once, and a filter that is set stays within reach
   ])
   const panel = insights(page)
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText([
-    'Emotional support', 'Fit ideas to your plan', 'Date ideas', 'Gift suggestions', 'Questions to ask',
+    'Communication tips', 'Emotional support', 'Relationship activities', 'Fit ideas to your plan', 'Date ideas', 'Gift suggestions', 'Questions to ask',
   ])
   await choose(page, budget(page), 'More than ₱2,000')
   await page.evaluate(async () => {
@@ -117,10 +96,9 @@ test('a flagged guess is asked once, and a filter that is set stays within reach
   await page.reload()
   await page.getByRole('tab', { name: 'Insights' }).click()
   await expect(panel.getByRole('heading', { level: 2 })).toHaveText([
-    'Emotional support', 'Fit ideas to your plan', 'Questions to ask',
+    'Communication tips', 'Emotional support', 'Relationship activities', 'Fit ideas to your plan', 'Questions to ask',
   ])
   await expect(budget(page)).toHaveText('More than ₱2,000')
-  await expect(panel).not.toContainText('No gift idea fits')
 })
 
 test('a failed save keeps the selection, and a temporary session applies it without writing', async ({ page }) => {

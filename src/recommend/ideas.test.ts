@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import type { AnswerValue, QuestionId, Source } from '../catalog'
 import { plan } from '../i18n/plan'
 import type { Answer } from '../store/records'
-import { emptyPlan, giftOccasion, recommend, unknownGift, uninterpreted } from '.'
+import { emptyPlan, giftOccasion, recommend, uninterpreted } from '.'
 import type { RecommendationContext } from './types'
 
 const now = new Date(2026, 0, 15, 23, 30).getTime()
@@ -18,8 +18,10 @@ function profile(...rows: Row[]): { flags: QuestionId[]; answers: Partial<Record
   return { flags: [], answers: Object.fromEntries(answers) }
 }
 
+// What the rules give. insights.test.ts covers the questions that fill a category without a match.
 function pick(category: 'dates' | 'gifts', rows: Row[], context: Partial<RecommendationContext> = {}) {
-  return recommend(profile(...rows), { referenceDate: now, ...context }).filter(item => item.category === category)
+  return recommend(profile(...rows), { referenceDate: now, ...context })
+    .filter(item => item.category === category && !item.id.startsWith('ask.gaps.'))
 }
 const ids = (...args: Parameters<typeof pick>) => pick(...args).map(item => item.id)
 
@@ -272,7 +274,7 @@ test('favorite flowers need more than a guess and respect a limit on flowers', (
 
 test('a guess shared by dates and gifts is asked once', () => {
   const items = recommend(profile(books, ['ent.genres', multi('anime'), 'guess']), { referenceDate: now })
-  expect(items.filter(item => item.category !== 'discovery').map(item => item.id)).toEqual(['date.ask.ent.genres'])
+  expect(items.filter(item => item.because.length).map(item => item.id)).toEqual(['date.ask.ent.genres'])
 })
 
 test.each<[string, QuestionId[], string[]]>([
@@ -292,10 +294,9 @@ test.each<[string, QuestionId[], string[]]>([
   expect(new Set(asks.map(item => item.prompt)).size).toBe(asks.length)
 })
 
-test('without gift answers there is one general question and no invented reason', () => {
-  expect(unknownGift(profile(anime))).toEqual({ id: 'gift.unknown', title: 'plan.unknown.title', prompt: 'plan.unknown.prompt' })
-  expect(unknownGift(profile(['gift.colors', list('Green'), 'guess']))).toBeNull()
-  expect(ids('gifts', [anime])).toEqual([])
+test('without gift answers the wish is asked once, with no invented reason', () => {
+  const items = recommend(profile(anime), { referenceDate: now }).filter(item => item.kind === 'ask' && item.questionId === 'gift.wishes')
+  expect(items).toMatchObject([{ category: 'gifts', prompt: 'gift.wishes.ask', because: [] }])
 })
 
 test.each<[string, Row, number | null]>([
@@ -323,8 +324,8 @@ test('the nearest occasion is named, and it orders gifts first without choosing 
   })
   const order = (...rows: Row[]) => [...new Set(recommend(profile(books, anime, ['comm.directness', single('hints'), 'confirmed'], ...rows), { referenceDate: now })
     .map(item => item.category))]
-  expect(order()).toEqual(['communication', 'dates', 'gifts', 'discovery'])
-  expect(order(trip)).toEqual(['gifts', 'communication', 'dates', 'discovery'])
+  expect(order()).toEqual(['communication', 'support', 'activities', 'dates', 'gifts', 'discovery'])
+  expect(order(trip)).toEqual(['gifts', 'communication', 'support', 'activities', 'dates', 'discovery'])
   expect(pick('gifts', [books, anime, trip])).toEqual(pick('gifts', [books, anime]))
   expect(giftOccasion(profile(trip, noGifts('guess')), now)).toBeNull()
 })

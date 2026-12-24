@@ -94,13 +94,6 @@ export function emptyPlan(profile: RecommendationProfile, context: Recommendatio
   return { dates: planDates(profile, context).blockers, gifts: planGifts(profile, context).blockers }
 }
 
-export function unknownGift({ answers }: RecommendationProfile) {
-  const known = ['gift.wishes', 'gift.types', 'gift.flowers', 'gift.colors', 'gift.surprises'] as const
-  return known.some(id => answers[id])
-    ? null
-    : { id: 'gift.unknown', title: 'plan.unknown.title', prompt: 'plan.unknown.prompt' } as const
-}
-
 export type Occasion = ReturnType<typeof upcomingDates>[number]
 
 // The only reader of dates here. An occasion orders and names; it says nothing about taste.

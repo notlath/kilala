@@ -2,7 +2,9 @@ import { findQuestion, questions, sections, type AnswerValue, type Question, typ
 import { isUnsure, needsAsking, takesSource } from '../catalog/validate'
 import type { InsightsMessageKey } from './messages'
 import { allowedQuestions, evaluatePolicy, isStale, readAnswer, type AllowedQuestionId } from './policy'
-import type { CategoryRules, Recommendation, RecommendationContext, RecommendationProfile } from './types'
+import type { CategoryRules, Recommendation, RecommendationCategory, RecommendationContext, RecommendationProfile } from './types'
+
+type DiscoveryItem = Extract<Recommendation, { kind: 'ask' }> & { questionId: QuestionId }
 
 export const starters = [
   { id: 'ask.starter.smile', title: 'starter.smile.title', prompt: 'starter.smile.prompt' },
@@ -35,6 +37,17 @@ const askableQuestions: readonly { id: AllowedQuestionId; question: Question }[]
     return (questionnaireIndex.get(left.id) ?? 999) - (questionnaireIndex.get(right.id) ?? 999)
   })
 
+// What a category asks when none of its rules match, in factor order. A question belongs to one category.
+export const categoryQuestions = {
+  communication: ['comm.goodNews', 'comm.directness', 'comm.preferredChannel', 'habit.disagreement', 'habit.talkTiming'],
+  support: ['need.underStress', 'need.asksForSupport', 'need.stressSigns', 'need.currentLoad'],
+  activities: ['need.thanksFor', 'need.caring', 'habit.showsAffection', 'habit.qualityTime', 'habit.afterConflict'],
+  // One question each about food, trips and watching, so the first ideas differ.
+  dates: ['food.cuisines', 'life.travel', 'ent.genres', 'food.dining', 'life.hobbies', 'life.weekend', 'life.wantToTry'],
+  gifts: ['gift.wishes', 'gift.types', 'gift.flowers', 'gift.surprises', 'gift.colors'],
+} as const satisfies Partial<Record<RecommendationCategory, readonly AllowedQuestionId[]>>
+export const ruleCategories = ['communication', 'support', 'activities', 'dates', 'gifts'] as const
+
 export function isEmptyProfile(profile: RecommendationProfile) {
   if (askableQuestions.some(({ id }) => profile.flags.includes(id))) return false
   return !askableQuestions.some(({ id }) => {
@@ -43,15 +56,17 @@ export function isEmptyProfile(profile: RecommendationProfile) {
   })
 }
 
-export function buildDiscovery(
+// Adds the questions to ask. Each question appears once: in a category without a match, or under discovery.
+export function addQuestions(
   profile: RecommendationProfile,
   context: RecommendationContext,
   categoryItems: readonly Recommendation[],
-) {
+  unmatched: readonly (keyof typeof categoryQuestions)[],
+): Recommendation[] {
   const referenceDate = context.referenceDate
   const seen = new Set<QuestionId>()
   const flaggedIds = new Set<QuestionId>()
-  const discoveryItems: Recommendation[] = []
+  const discoveryItems: DiscoveryItem[] = []
 
   for (const { id, question } of askableQuestions) {
     if (!profile.flags.includes(id)) continue
@@ -134,19 +149,22 @@ export function buildDiscovery(
     if (question.factor === null || question.factor < 2 || question.factor > 8) continue
     if (readAnswer(profile, id)) continue
     seen.add(id)
-    discoveryItems.push({
-      id: `ask.gaps.${id}`,
-      category: 'discovery',
-      kind: 'ask',
-      questionId: id,
-      title: question.title,
-      prompt: question.ask,
-      because: [],
-      warnings: [],
-    })
+    discoveryItems.push(gap(id, 'discovery'))
   }
 
-  return { categoryItems: keptCategory, discoveryItems }
+  const placed = unmatched.flatMap(category => {
+    const ids: readonly QuestionId[] = categoryQuestions[category]
+    const gaps = categoryQuestions[category].filter(id => !readAnswer(profile, id) && !flaggedIds.has(id)).map(id => gap(id, category))
+    const others = discoveryItems.filter(item => ids.includes(item.questionId)).map(item => ({ ...item, category }))
+    return (gaps.length ? gaps : others).slice(0, 3)
+  })
+  const shown = new Set(placed.map(item => item.questionId))
+  return [...keptCategory, ...placed, ...discoveryItems.filter(item => !shown.has(item.questionId))]
+}
+
+function gap(id: QuestionId, category: RecommendationCategory): DiscoveryItem {
+  const question = findQuestion(id)
+  return { id: `ask.gaps.${id}`, category, kind: 'ask', questionId: id, title: question.title, prompt: question.ask, because: [], warnings: [] }
 }
 
 function isUsableValue(value: AnswerValue) {
