@@ -1,5 +1,5 @@
 import { findQuestion, questions, sections, type AnswerValue, type Question, type QuestionId, type Source } from '../catalog'
-import { needsAsking, takesSource } from '../catalog/validate'
+import { isUnsure, needsAsking, takesSource } from '../catalog/validate'
 import type { InsightsMessageKey } from './messages'
 import { allowedQuestions, evaluatePolicy, isStale, readAnswer, type AllowedQuestionId } from './policy'
 import type { CategoryRules, Recommendation, RecommendationContext, RecommendationProfile } from './types'
@@ -150,9 +150,8 @@ export function buildDiscovery(
 }
 
 function isUsableValue(value: AnswerValue) {
-  if (value.type === 'single') {
-    return value.option !== null && value.option !== 'notSure' && value.option !== 'noPreference'
-  }
+  if (isUnsure(value)) return false
+  if (value.type === 'single') return value.option !== null && value.option !== 'noPreference'
   if (value.type === 'multi') return value.options.some(option => option !== 'nothingUnusual')
   if (value.type === 'list') return value.entries.length > 0
   if (value.type === 'text') return value.text.trim().length > 0

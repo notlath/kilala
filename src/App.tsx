@@ -130,7 +130,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
         {session.temporary ? t('recovery.active') : notice && <span key={notice.id}>{t(notice.message)}</span>}
       </p>
       {answer && guest.flags.includes(saved.id) && !needsAsking(saved, answer.source) && <AskControl {...screen} question={saved} remove/>}
-      <TabsPanel value="today"><Today {...screen} editorOpen={onboarded}/></TabsPanel>
+      <TabsPanel value="today"><Today {...screen} editorOpen={onboarded} resume={resume.partner}/></TabsPanel>
       <TabsPanel value="discover"><Discover {...screenFor(role)} self={screenFor('self')} view={discovering} onView={view => {
         setDiscovering(view)
         setNotice(null)

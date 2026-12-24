@@ -68,7 +68,7 @@ test('eligible guessed favorites show partner question and projection prompt in 
   await expect(todayPanel).toContainText('Ano ang mga paborito mong pagkain o comfort food?')
   await expect(todayPanel).toContainText('Ito ba talaga ang gusto ni Mika, o ito ang gusto mo?')
 
-  await todayPanel.getByRole('button', { name: /Pagkain at kainan/ }).click()
+  await todayPanel.getByRole('button', { name: /Sinigang/ }).click()
   await page.getByRole('radio', { name: 'Sinabi niya sa akin' }).check()
   await button(page, 'I-save ang sagot').click()
   await page.getByRole('tab', { name: 'Today' }).click()

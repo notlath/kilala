@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { questions, sections } from '../src/catalog'
-import { answer, denyNextWrite, onboard } from './journey'
+import { answer, denyNextWrite, hardDayEntry, onboard } from './journey'
 
 const flow = (page: Page) => page.getByRole('tabpanel', { name: 'Discover' })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -165,7 +165,7 @@ test('clearing an answer removes its guidance and survives a reload', async ({ p
   await expect(page.getByRole('heading', { name: 'Give Mika a little room' })).toHaveCount(0)
   await expect(page.getByRole('tabpanel')).toContainText('What made you smile this week?')
   await page.reload()
-  await expect(button(page, 'Answer this question')).toBeVisible()
+  await expect(page.getByText('Nothing saved yet.')).toBeVisible()
 })
 
 test('a stale tab compares before it clears a newer answer', async ({ page, context }) => {
@@ -173,7 +173,7 @@ test('a stale tab compares before it clears a newer answer', async ({ page, cont
   await answer(page, 'Advice, if asked for', 'It is my guess')
   const other = await context.newPage()
   await other.goto('/')
-  await button(other, 'Edit answer').click()
+  await other.getByRole('button', { name: hardDayEntry }).click()
   await button(page, 'Edit answer').click()
   await page.getByRole('checkbox', { name: 'Advice, if asked for' }).uncheck()
   await answer(page, 'Time alone first', 'They told me')
@@ -187,7 +187,7 @@ test('a stale tab compares before it clears a newer answer', async ({ page, cont
   await expect(other.getByRole('dialog')).toHaveCount(0)
   await expect(other.getByRole('tabpanel')).toContainText('Time alone first')
 
-  await button(other, 'Edit answer').click()
+  await other.getByRole('button', { name: hardDayEntry }).click()
   await page.locator('.detail', { hasText: 'Give Mika a little room' }).getByRole('button', { name: 'Edit answer', exact: true }).click()
   await page.getByLabel('Note').fill('Changed again')
   await button(page, 'Save answer').click()
@@ -212,7 +212,7 @@ for (const temporary of [false, true]) {
     await expect(page.getByRole('status')).toContainText(temporary ? 'Temporary session' : 'Answer cleared')
     await expect(page.getByRole('heading', { name: 'Give Mika a little room' })).toHaveCount(0)
     await page.reload()
-    await expect(button(page, temporary ? 'Edit answer' : 'Answer this question')).toBeVisible()
+    await expect(temporary ? page.getByRole('button', { name: hardDayEntry }) : page.getByText('Nothing saved yet.')).toBeVisible()
   })
 }
 

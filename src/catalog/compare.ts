@@ -1,5 +1,6 @@
 import type { QuestionId } from '.'
 import type { AnswerValue, Role, Source } from './types'
+import { isUnsure } from './validate'
 
 type Compared = { value: AnswerValue; source: Source | null }
 
@@ -39,10 +40,6 @@ export function compare(questionId: QuestionId, partner?: Compared, self?: Compa
       ? { type: 'list', entries: written }
       : { type: 'multi', options, ...(written.length ? { custom: written } : {}) },
   }
-}
-
-function isUnsure(value: AnswerValue) {
-  return value.type === 'single' && value.option === 'notSure'
 }
 
 function parts(value: AnswerValue): { options: string[]; written: string[] } {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { answer, denyNextWrite, onboard } from './journey'
+import { answer, denyNextWrite, hardDayEntry, onboard } from './journey'
 import { production } from './production'
 
 test.use({ baseURL: production, viewport: { width: 320, height: 700 } })
@@ -107,7 +107,7 @@ test('deletion dismisses an editor in another tab and Back cannot restore it', a
   await setup(page)
   const other = await context.newPage()
   await other.goto('/')
-  await other.getByRole('button', { name: 'Edit answer' }).click()
+  await other.getByRole('button', { name: hardDayEntry }).click()
   await other.getByLabel('Note').fill('Unsaved')
   const history = await context.newPage()
   await history.goto('/')
@@ -175,7 +175,7 @@ for (const action of ['Clear answer', 'Skip', 'Save details', 'Save answer']) {
       const stale = await context.newPage()
       await stale.addInitScript(() => Object.defineProperty(window, 'BroadcastChannel', { value: undefined }))
       await stale.goto('/')
-      if (action === 'Clear answer') await stale.getByRole('button', { name: 'Edit answer' }).click()
+      if (action === 'Clear answer') await stale.getByRole('button', { name: hardDayEntry }).click()
       if (action === 'Skip') {
         await stale.getByRole('tab', { name: 'Discover' }).click()
         await stale.getByRole('button', { name: 'Continue: Emotional needs' }).click()
@@ -216,7 +216,7 @@ for (const action of ['Clear answer', 'Skip', 'Save details', 'Save answer']) {
 test('erase removes flags, cleared markers and the resume position, and drops a section draft in another tab', async ({ page, context }) => {
   await setup(page)
   await page.getByRole('tab', { name: 'Today' }).click()
-  await page.getByRole('button', { name: 'Edit answer' }).click()
+  await page.getByRole('button', { name: hardDayEntry }).click()
   await page.getByRole('button', { name: 'Clear answer' }).click()
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Discover' }).click()
@@ -328,7 +328,7 @@ test('ending a temporary session clears the draft and leaves saved data intact',
   await page.getByRole('button', { name: 'End temporary session' }).click()
   await page.getByRole('button', { name: 'Clear this session' }).click()
   await expect(page.getByRole('status')).toHaveText('Temporary session cleared.')
-  await page.getByRole('button', { name: 'Edit answer' }).click()
+  await page.getByRole('button', { name: hardDayEntry }).click()
   await expect(page.getByLabel('Note')).toHaveValue('Sample')
 })
 
@@ -372,7 +372,7 @@ test('a late completion cannot replace welcome with erased answers', async ({ pa
   await setup(page)
   const editor = await context.newPage()
   await editor.goto('/')
-  await editor.getByRole('button', { name: 'Edit answer' }).click()
+  await editor.getByRole('button', { name: hardDayEntry }).click()
   await editor.getByLabel('Note').fill('New draft')
   await editor.evaluate(() => {
     const transaction = IDBDatabase.prototype.transaction
