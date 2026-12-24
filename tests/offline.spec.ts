@@ -108,3 +108,57 @@ test('a complete update waits for the open tab and retains its cached assets', a
     await unlink('dist/update.js')
   }
 })
+
+test('precached Insights, Discover and ask-list chunks open offline without a prior visit', async ({ page, context }) => {
+  const pageRequests: string[] = []
+  page.on('request', request => pageRequests.push(request.url()))
+
+  await onboard(page)
+  await page.getByRole('button', { name: 'Cancel' }).click()
+  await ready(page)
+  await expect.poll(() => page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true)
+  expect(pageRequests.some(url => /\/assets\/(Insights|Discover|AskItems|recommend)-/.test(url))).toBe(false)
+
+  await context.setOffline(true)
+  await page.getByRole('button', { name: 'Ask-list (0)' }).click()
+  await expect(page.getByRole('dialog')).toContainText('What made you smile this week?')
+  await page.keyboard.press('Escape')
+  await page.getByRole('tab', { name: 'Insights' }).click()
+  await expect(page.getByRole('tabpanel', { name: 'Insights' })).toContainText('What made you smile this week?')
+  await page.getByRole('tab', { name: 'Discover' }).click()
+  await expect(page.getByRole('button', { name: 'Start: Food and dining' })).toBeVisible()
+})
+
+test('Insights announces loading and recovers with Retry after a failed chunk load', async ({ browser }) => {
+  const context = await browser.newContext({ baseURL: production, serviceWorkers: 'block' })
+  const page = await context.newPage()
+  try {
+    const state = { attempts: 0, release: () => {} }
+    const firstPending = new Promise<void>(resolve => { state.release = resolve })
+
+    await page.route('**/assets/Insights-*.js', async route => {
+      state.attempts += 1
+      if (state.attempts === 1) {
+        await firstPending
+        await route.abort('failed')
+        return
+      }
+      await route.continue()
+    })
+
+    await onboard(page)
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    expect(state.attempts).toBe(0)
+
+    await page.getByRole('tab', { name: 'Insights' }).click()
+    await expect(page.getByRole('tabpanel', { name: 'Insights' }).getByText('Loading…')).toHaveAttribute('aria-live', 'polite')
+    state.release()
+
+    await expect(page.getByRole('alert')).toHaveText('Couldn’t open this view. Check your connection and try again.')
+    await page.getByRole('button', { name: 'Try again' }).press('Enter')
+    await expect(page.getByRole('tabpanel', { name: 'Insights' })).toContainText('What made you smile this week?')
+    expect(state.attempts).toBe(2)
+  } finally {
+    await context.close()
+  }
+})

@@ -10,6 +10,16 @@ const ask = (page: Page) => page.getByRole('button', { name: 'Ask my partner' })
 const list = (page: Page) => page.getByRole('dialog', { name: 'Things I still want to learn' })
 const openList = (page: Page) => button(page, /^Ask-list/).click()
 
+const row = (page: Page, number: number) => page.getByRole('group', { name: 'Date ' + number })
+
+async function fillDate(page: Page, number: number, name: string, month: string, day: string, year = '') {
+  await row(page, number).getByLabel('Name').fill(name)
+  await row(page, number).getByRole('combobox', { name: 'Month' }).click()
+  await page.getByRole('option', { name: month }).click()
+  await row(page, number).getByLabel('Day', { exact: true }).fill(day)
+  await row(page, number).getByLabel('Year (optional)').fill(year)
+}
+
 async function openSection(page: Page, name: string) {
   await onboard(page)
   await button(page, 'Cancel').click()
@@ -23,7 +33,7 @@ test('a flagged question needs no answer, survives a reload and is answered from
   await expect(ask(page)).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('status')).toHaveText('Added to your ask-list')
   await button(page, 'All sections').click()
-  await expect(page.getByRole('tabpanel')).toContainText('0 of 3 answered')
+  await expect(page.getByRole('tabpanel')).toContainText('0 of 7 answered')
   await expect(button(page, 'Ask-list (1)')).toBeVisible()
   await page.reload()
 
@@ -104,6 +114,27 @@ test('a flagged guess is listed once', async ({ page }) => {
   await expect(list(page).getByRole('heading', { name: 'Check your guesses' })).toHaveCount(0)
 })
 
+test('an observed boundary stays unresolved on the ask-list until it is confirmed', async ({ page }) => {
+  await openSection(page, 'Start: Relationship habits')
+  while (!await page.getByText('Question 7 of 8').isVisible()) await button(page, 'Skip').click()
+  await ask(page).click()
+  await expect(ask(page)).toHaveAttribute('aria-pressed', 'true')
+  await page.getByLabel('Your list').fill('No surprise visits')
+  await page.getByRole('radio', { name: 'I noticed it' }).check()
+  await button(page, 'Save answer').click()
+  await expect(page.getByRole('status')).toHaveText('Saved on this device')
+  await expect(button(page, /^Remove from ask-list/)).toHaveCount(0)
+  await button(page, 'All sections').click()
+  await openList(page)
+  await expect(list(page)).toContainText('This needs confirming.')
+  await expect(list(page)).not.toContainText('You have an answer.')
+  await list(page).getByRole('button', { name: /No surprise visits/ }).click()
+  await page.getByRole('radio', { name: 'They told me' }).check()
+  await button(page, 'Save answer').click()
+  await expect(list(page)).toContainText('You have an answer.')
+  await expect(list(page)).not.toContainText('This needs confirming.')
+})
+
 test('own questions are kept, and facts and own questions cannot be flagged', async ({ page }) => {
   await openSection(page, 'Start: Important dates')
   await expect(page.getByRole('heading', { name: 'When is Mika’s birthday?' })).toBeVisible()
@@ -163,24 +194,16 @@ test('named dates are checked one by one, saved, removed and cleared', async ({ 
   await button(page, 'Skip').click()
   await expect(page.getByRole('heading', { name: 'When is your anniversary with Mika?' })).toBeFocused()
   await button(page, 'Skip').click()
-  const row = (number: number) => page.getByRole('group', { name: 'Date ' + number })
-  const fill = async (number: number, name: string, month: string, day: string, year = '') => {
-    await row(number).getByLabel('Name').fill(name)
-    await row(number).getByRole('combobox', { name: 'Month' }).click()
-    await page.getByRole('option', { name: month }).click()
-    await row(number).getByLabel('Day', { exact: true }).fill(day)
-    await row(number).getByLabel('Year (optional)').fill(year)
-  }
-  await fill(1, 'First trip', 'February', '29')
+  await fillDate(page, 1, 'First trip', 'February', '29')
   await button(page, 'Add a date').press('Enter')
-  await expect(row(2).getByLabel('Name')).toBeFocused()
-  await fill(2, '', 'February', '29', '2023')
+  await expect(row(page, 2).getByLabel('Name')).toBeFocused()
+  await fillDate(page, 2, '', 'February', '29', '2023')
   await button(page, 'Save answer').click()
-  await expect(row(2).getByLabel('Name')).toHaveAccessibleDescription(/Give this date a name/)
-  await row(2).getByLabel('Name').fill('Graduation')
-  await expect(row(2).getByLabel('Day', { exact: true })).toHaveAccessibleDescription(/Enter a date that exists/)
-  await expect(row(1).getByLabel('Day', { exact: true })).not.toHaveAccessibleDescription(/Enter a date/)
-  await row(2).getByLabel('Year (optional)').fill('2024')
+  await expect(row(page, 2).getByLabel('Name')).toHaveAccessibleDescription(/Give this date a name/)
+  await row(page, 2).getByLabel('Name').fill('Graduation')
+  await expect(row(page, 2).getByLabel('Day', { exact: true })).toHaveAccessibleDescription(/Enter a date that exists/)
+  await expect(row(page, 1).getByLabel('Day', { exact: true })).not.toHaveAccessibleDescription(/Enter a date/)
+  await row(page, 2).getByLabel('Year (optional)').fill('2024')
   await button(page, 'Save answer').click()
   await expect(page.getByRole('status')).toHaveText('Saved on this device')
   await button(page, 'All sections').click()
@@ -202,6 +225,35 @@ test('named dates are checked one by one, saved, removed and cleared', async ({ 
   await page.getByRole('tab', { name: 'Discover' }).click()
   await button(page, 'All sections').click()
   await expect(page.getByRole('tabpanel')).not.toContainText('Graduation')
+})
+
+test('named dates saved in two tabs are compared before one replaces the other', async ({ page, context }) => {
+  const openDates = async (tab: Page) => {
+    await tab.getByRole('tab', { name: 'Discover' }).click()
+    await button(tab, 'Start: Important dates').click()
+    await button(tab, 'Skip').click()
+    await button(tab, 'Skip').click()
+  }
+  await onboard(page)
+  await button(page, 'Cancel').click()
+  const other = await context.newPage()
+  await other.goto('/')
+  await openDates(page)
+  await fillDate(page, 1, 'First trip', 'February', '29')
+  await openDates(other)
+  await fillDate(other, 1, 'Graduation', 'March', '1', '2024')
+  await button(other, 'Save answer').click()
+  await expect(other.getByRole('status')).toHaveText('Saved on this device')
+
+  await button(page, 'Save answer').click()
+  const comparison = page.getByRole('region', { name: 'Compare answers' })
+  await expect(comparison).toContainText('Graduation: March 1, 2024')
+  await expect(comparison).toContainText('First trip: February 29')
+  await comparison.getByRole('button', { name: 'Save my draft' }).click()
+  await expect(page.getByRole('status')).toHaveText('Saved on this device')
+  await button(other, 'All sections').click()
+  await expect(other.getByRole('tabpanel')).toContainText('First trip: February 29')
+  await expect(other.getByRole('tabpanel')).not.toContainText('Graduation')
 })
 
 for (const width of [320, 1280]) {

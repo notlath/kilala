@@ -99,6 +99,31 @@ async function run() {
   await waitFor('Continue: Important dates')
   checkText('February 29')
 
+  await act({ref: 'Start: Food and dining', action: 'press'})
+  await waitFor('Your list')
+  checkNames('Your list', 'How do you know?', 'Note (optional)', 'All sections', 'Save answer', 'Skip')
+  await act(
+    {ref: 'Your list', action: 'setValue', args: ['Sinigang']},
+    {ref: 'How do you know', action: 'setValue', args: ['It is my guess']},
+    {ref: 'Save answer', action: 'press'},
+  )
+  await waitFor('Next')
+  checkText('What are your favorite foods or comfort dishes?', 'Is this what Mika likes, or what you like?')
+  await act({ref: 'All sections', action: 'press'})
+  await waitFor('Continue: Food and dining')
+  checkText('Sinigang', 'What are your favorite foods or comfort dishes?', 'Is this what Mika likes, or what you like?')
+
+  await act({ref: 'Settings', action: 'press'})
+  await waitFor('Save details')
+  checkNames('Nickname', 'Pronouns (optional)', 'Language', 'Save details')
+  await act(
+    {ref: 'Nickname', action: 'setValue', args: ['Miks']},
+    {ref: 'Pronouns (optional)', action: 'setValue', args: ['She / her']},
+    {ref: 'Save details', action: 'press'},
+  )
+  await waitFor('Continue: Food and dining')
+  checkText('Discover Miks')
+
   await act({ref: 'Main navigation', action: 'setValue', args: ['Today']})
   await waitFor('Edit answer')
   await act({ref: 'Edit answer', action: 'press'})
@@ -107,7 +132,7 @@ async function run() {
   await act({ref: 'Cancel', action: 'press'})
   await waitFor('Ask-list (1)')
   await act({ref: 'Ask-list (1)', action: 'press'})
-  await waitFor('Remove from ask-list: When Mika has a hard day, what helps most?')
+  await waitFor('Remove from ask-list: When Miks has a hard day, what helps most?')
   checkNames('Things I still want to learn', 'Write your own questions')
 }
 

@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { questions, sections } from '../src/catalog'
 import { answer, denyNextWrite, onboard } from './journey'
 
 const flow = (page: Page) => page.getByRole('tabpanel', { name: 'Discover' })
@@ -24,7 +25,7 @@ async function expectStoredPosition(page: Page, questionId: string | null) {
 test('a guest works through a section with single, custom and list answers', async ({ page }) => {
   await openSection(page, 'Start: Emotional needs')
   await expect(page.getByRole('heading', { name: 'When Mika has a hard day, what helps most?' })).toBeFocused()
-  await expect(flow(page)).toContainText('Question 1 of 3')
+  await expect(flow(page)).toContainText('Question 1 of 7')
   await expect(button(page, 'Back')).toHaveCount(0)
   await page.getByRole('checkbox', { name: 'Someone who listens' }).check()
   await page.getByLabel('Something else (optional)').fill('A drive around the city\n{nickname}’s playlist')
@@ -46,11 +47,12 @@ test('a guest works through a section with single, custom and list answers', asy
   await page.getByLabel('Your list').fill('Short replies\n\nSkips lunch')
   await page.getByRole('radio', { name: 'It is my guess' }).check()
   await button(page, 'Save answer').click()
-  await button(page, 'Finish section').click()
+  await button(page, 'Next').click()
+  for (const _ of [4, 5, 6, 7]) await button(page, 'Skip').click()
 
   await expect(page.getByRole('heading', { name: 'Discover Mika' })).toBeFocused()
   const check = async () => {
-    await expect(flow(page)).toContainText('3 of 3 answered')
+    await expect(flow(page)).toContainText('3 of 7 answered')
     await expect(flow(page)).toContainText('Someone who listens · A drive around the city · {nickname}’s playlist')
     await expect(flow(page)).toContainText('Sends a song')
     await expect(flow(page)).toContainText('Short replies · Skips lunch')
@@ -117,7 +119,7 @@ test('skip keeps the last answer, Back keeps the draft, and neither saves it', a
   await answer(page, 'Time alone first', 'They told me')
   await page.getByRole('tab', { name: 'Discover' }).click()
   await button(page, 'Continue: Emotional needs').click()
-  await expect(flow(page)).toContainText('Question 2 of 3')
+  await expect(flow(page)).toContainText('Question 2 of 7')
   await page.getByRole('radio', { name: 'Gives hints' }).check()
   await expect(flow(page)).toContainText('You have changes that aren’t saved yet.')
   await button(page, 'Back').click()
@@ -127,7 +129,7 @@ test('skip keeps the last answer, Back keeps the draft, and neither saves it', a
   await expect(page.getByRole('radio', { name: 'Gives hints' })).toBeChecked()
   await expect(flow(page)).toContainText('You have changes that aren’t saved yet.')
   await button(page, 'All sections').click()
-  await expect(flow(page)).toContainText('1 of 3 answered')
+  await expect(flow(page)).toContainText('1 of 7 answered')
   await expect(flow(page)).toContainText('Time alone first')
   await expect(flow(page)).not.toContainText('Physical comfort')
   await expect(flow(page)).not.toContainText('Gives hints')
@@ -144,7 +146,7 @@ test('an unfinished section reopens at the same question after a reload', async 
   await expect(page.getByRole('heading', { name: 'How can you tell that Mika is stressed?' })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Discover' })).toBeFocused()
   await expect(page.getByLabel('Your list')).toHaveValue('')
-  await button(page, 'Skip').click()
+  for (const _ of [3, 4, 5, 6, 7]) await button(page, 'Skip').click()
   await expectStoredPosition(page, null)
   await page.reload()
   await page.getByRole('tab', { name: 'Discover' }).click()
@@ -239,7 +241,7 @@ test('a save in another tab keeps the section draft and its place, then asks bef
   await expect(page.getByRole('region', { name: 'Compare answers' })).toContainText('Physical comfort')
   await button(page, 'Keep stored answer').click()
   await expect(page.getByRole('heading', { name: 'When Mika has a hard day' })).toBeFocused()
-  await expect(flow(page)).toContainText('Question 1 of 3')
+  await expect(flow(page)).toContainText('Question 1 of 7')
   await expect(page.getByRole('checkbox', { name: 'Time alone first' })).toBeChecked()
   await expect(page.getByRole('checkbox', { name: 'Physical comfort' })).not.toBeChecked()
   await page.getByRole('checkbox', { name: 'Practical help' }).check()
@@ -287,39 +289,44 @@ test('the section flow works with the keyboard alone', async ({ page }) => {
 
 for (const width of [320, 1280]) {
   for (const language of ['English', 'Taglish']) {
-    test(`every question passes axe and fits ${width}px in ${language}`, async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      await page.setViewportSize({ width, height: 720 })
-      await page.goto('/')
-      await page.getByRole('radio', { name: language }).click()
-      await page.getByRole('main').getByRole('button').click()
-      await page.getByRole('textbox').fill('Maximiliana-Bernadette-Consolacion')
-      await page.keyboard.press('Enter')
-      await expect(page.getByRole('dialog')).toBeVisible()
-      await page.keyboard.press('Escape')
-      const discover = page.getByRole('tab').nth(1)
-      await discover.click()
-      const starts = page.getByRole('tabpanel').getByRole('button')
-      const expectAccessible = async () => {
-        const { violations } = await new AxeBuilder({ page })
-          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-        expect(violations).toEqual([])
-        expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
-      }
-      await expectAccessible()
-      for (const section of [0, 1, 2]) {
-        await starts.nth(section).click()
+    // One test per section, so each stays short as the catalog grows.
+    for (const [index, section] of sections.entries()) {
+      test(`every ${section.id} question passes axe and fits ${width}px in ${language}`, async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: 'reduce' })
+        await page.setViewportSize({ width, height: 720 })
+        await page.goto('/')
+        await page.getByRole('radio', { name: language }).click()
+        await page.getByRole('main').getByRole('button').click()
+        await page.getByRole('textbox').fill('Maximiliana-Bernadette-Consolacion')
+        await page.keyboard.press('Enter')
+        await expect(page.getByRole('dialog')).toBeVisible()
+        await page.keyboard.press('Escape')
+        await page.getByRole('tab').nth(1).click()
+        const starts = page.getByRole('tabpanel').getByRole('button')
+        await expect(starts).toHaveCount(sections.length)
+        const expectAccessible = async () => {
+          const { violations } = await new AxeBuilder({ page })
+            .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+          expect(violations).toEqual([])
+          expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+        }
+        if (index === 0) await expectAccessible()
+        await starts.nth(index).click()
+        let checked = 0
         while (await page.locator('.answer-form').count()) {
           await page.locator('[type=submit]').click()
           await expect(page.getByRole('alert')).not.toBeEmpty()
           await expectAccessible()
           await page.locator('.answer-actions button').last().click()
+          checked++
         }
-      }
-      await starts.nth(2).click()
-      await page.getByRole('combobox').click()
-      await expect(page.getByRole('option')).toHaveCount(12)
-      await expectAccessible()
-    })
+        expect(checked).toBe(questions.filter(question => question.section === section.id).length)
+        if (section.id !== 'dates') return
+        await starts.nth(index).click()
+        await page.getByRole('combobox').click()
+        await expect(page.getByRole('option')).toHaveCount(12)
+        await expectAccessible()
+      })
+    }
   }
 }

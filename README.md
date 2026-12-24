@@ -24,4 +24,6 @@ Playwright needs its browser once: `npx playwright install chromium --only-shell
 | `src/i18n` | English and Taglish messages | Add one file per area with both locales. A key missing from either locale fails the build, and a key defined in two areas fails the tests. `t(key, { name: value })` fills named placeholders. Dates are formatted in `format.ts`. |
 | `src/screens` | One file per destination | Shared controls are in `src/components`. `App.tsx` is only the shell and navigation. |
 
-The nickname and pronouns are stored on the profile, not as answers, so recommendations cannot read them. The Taglish text is a draft that still needs review by Philippine speakers.
+The nickname and pronouns are stored on the profile, not as answers, so recommendations cannot read them. Settings edits them through `saveProfile`. The Taglish text is a draft that still needs review by Philippine speakers.
+
+`AnswerPrompt` in `src/components` shows the question to ask beside a guessed answer, and says when an answer needs confirming.

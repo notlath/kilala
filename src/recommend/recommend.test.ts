@@ -24,6 +24,17 @@ test('an empty profile gets conversation starters only', () => {
   expect(starters.every(item => item.kind === 'ask' && item.category === 'discovery' && !item.because.length)).toBe(true)
 })
 
+test('the guest’s own questions and flags do not leave the empty-profile state', () => {
+  const own = {
+    ...profile([], 'confirmed').answers['need.underStress'],
+    questionId: 'learn.questions' as const,
+    value: { type: 'list' as const, entries: ['What was your first job?'] },
+    source: null,
+  }
+  expect(recommend({ answers: { 'learn.questions': own }, flags: ['need.underStress'] }, context))
+    .toEqual(recommend({ answers: {}, flags: [] }, context))
+})
+
 test('a guess about hard days becomes one question with a warning, never an action', () => {
   expect(recommend(profile(['advice', 'listen'], 'guess'), context)).toEqual([{
     id: 'support.matched.ask',

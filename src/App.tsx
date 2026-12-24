@@ -4,16 +4,18 @@ import Recovery, { StorageNotice } from './components/Recovery'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import Icon from './components/Icon'
 import { findQuestion, type QuestionId } from './catalog'
+import { needsAsking } from './catalog/validate'
 import type { MessageKey } from './i18n'
 import { Session, useGuestSession, useWorkspaceReset } from './session'
-import Discover from './screens/Discover'
-import Insights from './screens/Insights'
+import { createLazyScreen } from './components/LazyScreen'
 import Settings from './screens/Settings'
 import Today from './screens/Today'
 import Welcome from './screens/Welcome'
-import { isResolved, saveResume, type Answer } from './store'
+import { saveResume, type Answer } from './store'
 import './App.css'
 
+const Discover = createLazyScreen(() => import('./screens/Discover'))
+const Insights = createLazyScreen(() => import('./screens/Insights'))
 const destinations = ['today', 'discover', 'insights'] as const
 
 export default function App() {
@@ -91,6 +93,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
     },
   }
   const saved = notice?.saved && findQuestion(notice.saved)
+  const answer = saved && guest.answers[saved.id]
   return <Session value={session}><Tabs value={tab} onValueChange={value => {
     if (!value) return
     setTab(value)
@@ -103,7 +106,10 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
       <TabsList aria-label={t('nav.label')}>
         {destinations.map(name => <TabsTab key={name} value={name}><Icon name={name}/>{t(`nav.${name}`)}</TabsTab>)}
       </TabsList>
-      <Settings {...language} profileId={guest.partner.id} restart={restart}/>
+      <Settings {...language} partner={guest.partner} restart={restart} onPartnerSaved={partner => {
+        setGuest(current => current && { ...current, partner })
+        announce('answer.saved')
+      }}/>
     </div></header>
     <main className="wrap" tabIndex={-1} ref={main}>
       <StorageNotice t={t}/>
@@ -111,7 +117,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
         {announcement}
         {session.temporary ? t('recovery.active') : notice && <span key={notice.id}>{t(notice.message)}</span>}
       </p>
-      {saved && guest.flags.includes(saved.id) && isResolved(guest.answers[saved.id]) && <AskControl {...screen} question={saved} remove/>}
+      {answer && guest.flags.includes(saved.id) && !needsAsking(saved, answer.source) && <AskControl {...screen} question={saved} remove/>}
       <TabsPanel value="today"><Today {...screen} editorOpen={onboarded}/></TabsPanel>
       <TabsPanel value="discover"><Discover {...screen} resume={resume} onResume={next => {
         setResume(next)

@@ -93,6 +93,7 @@ Column "Guess OK" shows if a recommendation can act on a `guess` answer. "No" me
 Notes:
 
 - `basic.pronoun` changes text only. No rule reads it.
+- `basic.ageRange` has no "Something else" option, so that no exact age is stored.
 - `basic.ageRange` and `basic.relationship` are for display only. No rule reads them. Age and marital status are sensitive personal information under RA 10173, Section 3. The questions are optional and use ranges for that reason.
 - The application does not show a generation label. Generation labels do not predict individual behavior. (`RESEARCH.md`, Section 4.13.) See Decision D3 in Section 6.
 - Opting in opens a separate astrology area labeled “For entertainment only. Research does not support zodiac-based personality claims.” The birthday in S6 remains optional.
@@ -212,7 +213,7 @@ Notes:
 
 - `habit.myPart` is about the user. The demand-withdraw pattern has two roles, and the role depends on who wants a change, not on gender. (`RESEARCH.md`, Section 4.11. Strong support for the association only.) The application uses this answer for self-reflection text. It does not label either person.
 - `habit.afterConflict` records a concrete need. It does not record an attachment style. (`RESEARCH.md`, Section 4.3.)
-- `habit.boundaries` and `habit.expectations` accept only what the partner said. The application sets the source to `confirmed`. If the user does not know, the correct action is "Ask my partner".
+- `habit.boundaries` and `habit.expectations` accept all three sources, but an observed or guessed value is never permission: it only prompts the user to ask the partner.
 
 ### S6 — Important Dates
 

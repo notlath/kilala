@@ -1,15 +1,15 @@
 import { questions, type Question, type QuestionId } from '../catalog'
 import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/validate'
-import type { Locale, Pronouns } from '../i18n'
+import type { Locale } from '../i18n'
 import { request, transact, writeForProfile } from './database'
 import {
-  clearedKey, isResolved, nicknameLimit, type Answer, type AskListItem, type ClearedSetting, type Guest, type LocaleSetting,
+  clearedKey, nicknameLimit, type Answer, type AskListItem, type ClearedSetting, type Guest, type LocaleSetting,
   type Profile, type ResumeSetting, type Workspace,
 } from './records'
 
 export type { Answer, Guest, Profile } from './records'
 
-export { isResolved, nicknameLimit }
+export { nicknameLimit }
 
 type StorageFailure = { status: 'storage-failure'; error: unknown }
 export type SaveResult =
@@ -17,6 +17,13 @@ export type SaveResult =
   | { status: 'temporary'; answer: Answer }
   | { status: 'invalid'; issues: DraftIssue[] }
   | { status: 'conflict'; current: Answer | null }
+  | StorageFailure
+export type ProfileDetails = Pick<Profile, 'nickname' | 'pronouns'>
+export type SaveProfileResult =
+  | { status: 'committed'; profile: Profile }
+  | { status: 'temporary'; profile: Profile }
+  | { status: 'invalid' }
+  | { status: 'conflict'; current: Profile }
   | StorageFailure
 export type ClearResult = { status: 'committed' | 'temporary' } | Extract<SaveResult, { status: 'conflict' | 'storage-failure' }>
 
@@ -37,7 +44,7 @@ export function loadGuest() {
 }
 
 // If another tab already created the guest, that guest is returned unchanged.
-export async function createGuest(draft: { nickname: string; pronouns: Pronouns | null }, temporary = false) {
+export async function createGuest(draft: ProfileDetails, temporary = false) {
   const nickname = draft.nickname.trim()
   if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' as const }
   const profile: Profile = { id: crypto.randomUUID(), role: 'partner', nickname, pronouns: draft.pronouns }
@@ -51,6 +58,21 @@ export async function createGuest(draft: { nickname: string; pronouns: Pronouns 
       await request(transaction.objectStore('profiles').add(partner))
     }
     return { status: 'committed' as const, guest: await readGuest(transaction, partner) }
+  }).catch(storageFailure)
+}
+
+// started is the profile the draft began from. A profile has no revision, so its details are compared instead.
+export async function saveProfile(started: Profile, draft: ProfileDetails, temporary = false): Promise<SaveProfileResult> {
+  const nickname = draft.nickname.trim()
+  if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' }
+  const profile: Profile = { ...started, nickname, pronouns: draft.pronouns }
+  if (temporary) return { status: 'temporary', profile }
+  return writeForProfile(started.id, [], async (transaction): Promise<SaveProfileResult> => {
+    const profiles = transaction.objectStore('profiles')
+    const current: Profile = await request(profiles.get(started.id))
+    if (current.nickname !== started.nickname || current.pronouns !== started.pronouns) return { status: 'conflict', current }
+    await request(profiles.put(profile))
+    return { status: 'committed', profile }
   }).catch(storageFailure)
 }
 

@@ -9,6 +9,7 @@ import { formatDay } from '../i18n/format'
 import { useDraftSession } from '../session'
 import { clearAnswer, saveAnswer, type Answer, type Profile } from '../store'
 import AnswerField from './AnswerField'
+import AnswerPrompt from './AnswerPrompt'
 import Conflict from './Conflict'
 import Recovery, { StorageNotice } from './Recovery'
 import WrittenField from './WrittenField'
@@ -122,7 +123,8 @@ export default function AnswerForm({
         </RadioGroup>
         {sourceIssue && <FieldDescription className="field-problem">{describe(sourceIssue)}</FieldDescription>}
       </Field>}
-      <WrittenField label={t('answer.note')} hint={t('answer.noteHint')} error={describe(noteIssue)}
+      <AnswerPrompt t={t} question={question} source={draft.source}/>
+      <WrittenField label={t('answer.note')} hint={t(question.noteHint ?? 'answer.noteHint')} error={describe(noteIssue)}
         value={draft.note} onChange={note => setDraft({ ...draft, note })}/>
       {ask}
       {(dirty || answer) && <p className="answer-state">

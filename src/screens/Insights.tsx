@@ -1,12 +1,15 @@
 import { useState } from 'react'
 import AnswerEditor from '../components/AnswerEditor'
+import AnswerPrompt from '../components/AnswerPrompt'
 import AnswerSummary from '../components/AnswerSummary'
 import { findQuestion, questions } from '../catalog'
-import { recommend } from '../recommend'
+import { createTranslator } from '../i18n'
+import { insightsMessages, recommend } from '../recommend'
 import type { ScreenProps } from './ScreenProps'
 
 export default function Insights(screen: ScreenProps) {
-  const { t, locale, guest } = screen
+  const { locale, guest } = screen
+  const t = createTranslator(locale, guest.partner, insightsMessages)
   const [referenceDate] = useState(() => Date.now())
   const suggestions = recommend({ answers: guest.answers, flags: guest.flags }, { referenceDate })
   const unmatched = suggestions.every(item => !item.because.length)
@@ -22,8 +25,9 @@ export default function Insights(screen: ScreenProps) {
         return <div className="because" key={reason.questionId}>
           <h3>{t('insights.because')}</h3>
           <p>{t(question.title)}</p>
-          <AnswerSummary t={t} locale={locale} answer={reason}/>
+          <AnswerSummary t={screen.t} locale={locale} answer={reason}/>
           <AnswerEditor {...screen} question={question} className="edit">{t('answer.edit')}</AnswerEditor>
+          <AnswerPrompt t={screen.t} question={question} source={reason.source} asked={item.kind === 'ask'}/>
         </div>
       })}
     </section>)}

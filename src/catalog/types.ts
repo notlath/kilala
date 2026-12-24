@@ -18,7 +18,9 @@ export type AnswerValue =
   | { type: 'date' } & CalendarDate
   | { type: 'dates'; entries: ({ label: string } & CalendarDate)[] }
 
-export type SectionId = 'gifts' | 'needs' | 'dates' | 'learn'
+export type SectionId =
+  | 'basics' | 'communication' | 'food' | 'entertainment' | 'lifestyle' | 'gifts' | 'needs' | 'habits' | 'dates'
+  | 'learn'
 export type SectionDefinition = { id: SectionId; title: MessageKey; order: number }
 
 export type QuestionDefinition = {
@@ -30,6 +32,8 @@ export type QuestionDefinition = {
   factor: number | null
   title: MessageKey
   ask: MessageKey
+  noteHint?: MessageKey
+  projectionCheck?: boolean
 } & (
   | { type: 'single' | 'multi'; options: readonly { id: string; label: MessageKey }[]; custom: boolean }
   | { type: 'text' | 'list' | 'date' | 'dates' }

@@ -63,6 +63,11 @@ export function takesSource(question: QuestionDefinition, role: Role) {
   return role === 'partner' && question.sourcePolicy !== 'none'
 }
 
+// A confirmedOnly answer still needs asking when it was only observed.
+export function needsAsking(question: QuestionDefinition, source: Source | null) {
+  return source === 'guess' || (source === 'observed' && question.sourcePolicy === 'confirmedOnly')
+}
+
 export function isEntryTooLong(entry: string) {
   return entry.trim().length > entryLimit
 }
