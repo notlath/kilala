@@ -6,16 +6,27 @@ export type Source = 'confirmed' | 'observed' | 'guess'
 // What a recommendation may do with an unconfirmed answer. 'none' marks a factual question that takes no source.
 export type SourcePolicy = 'none' | 'act' | 'confirmFirst' | 'confirmedOnly'
 
-// One member per response type. Values hold stable option IDs, never display text.
-export type AnswerValue = { type: 'multi'; options: string[] }
+// One member per response type. Options are stable IDs. Custom text is the user's own words and never an ID.
+export type AnswerValue =
+  | { type: 'single'; option: string | null; custom?: string }
+  | { type: 'multi'; options: string[]; custom?: string[] }
+  | { type: 'text'; text: string }
+  | { type: 'list'; entries: string[] }
+  | { type: 'date'; month: number; day: number; year: number | null }
+
+export type SectionId = 'gifts' | 'needs' | 'dates'
+export type SectionDefinition = { id: SectionId; title: MessageKey; order: number }
 
 export type QuestionDefinition = {
   id: string
-  section: 'needs'
-  type: AnswerValue['type']
+  section: SectionId
   sourcePolicy: SourcePolicy
+  // The only sources this question accepts. Leave it out to accept all three.
+  sources?: readonly Source[]
   factor: number | null
   title: MessageKey
   ask: MessageKey
-  options: readonly { id: string; label: MessageKey }[]
-}
+} & (
+  | { type: 'single' | 'multi'; options: readonly { id: string; label: MessageKey }[]; custom: boolean }
+  | { type: 'text' | 'list' | 'date' }
+)

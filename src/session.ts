@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react'
+import type { QuestionId } from './catalog'
 import { createTranslator, type Locale } from './i18n'
 import { loadGuest, saveLocale, type Guest } from './store'
 import { changes, databaseEvents } from './store/database'
@@ -28,6 +29,8 @@ export function useGuestSession() {
   const [locale, setLocale] = useState<Locale>('en')
   const [localeFailed, setLocaleFailed] = useState(false)
   const [guest, setGuest] = useState<Guest | null>(null)
+  // Undefined until storage has been read once. Later refreshes keep this tab's own place.
+  const [resume, setResume] = useState<QuestionId | null>()
   const t = createTranslator(locale, guest?.partner)
 
   const [temporary, setTemporary] = useState(false)
@@ -70,6 +73,7 @@ export function useGuestSession() {
       }
       if (!localeFailed) setLocale(result.locale ?? 'en')
       setGuest(result.guest)
+      setResume(current => current === undefined ? result.resume : current)
       setStatus('ready')
     })
     return () => controller.abort()
@@ -85,7 +89,7 @@ export function useGuestSession() {
       setLocale(next)
     },
   }
-  return { status, guest, setGuest, language, session, retry: () => setRefresh(count => count + 1) }
+  return { status, guest, setGuest, resume: resume ?? null, setResume, language, session, retry: () => setRefresh(count => count + 1) }
 }
 
 // Remount the whole workspace so delayed callbacks can only update an unmounted tree.

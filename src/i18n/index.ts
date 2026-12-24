@@ -1,5 +1,8 @@
 import { answer } from './answer'
+import { dates } from './dates'
 import { discover } from './discover'
+import { flow } from './flow'
+import { gifts } from './gifts'
 import { insights } from './insights'
 import { needs } from './needs'
 import { privacy } from './privacy'
@@ -13,7 +16,10 @@ import { welcome } from './welcome'
 
 const en = {
   ...answer.en,
+  ...dates.en,
   ...discover.en,
+  ...flow.en,
+  ...gifts.en,
   ...insights.en,
   ...needs.en,
   ...privacy.en,
@@ -29,13 +35,16 @@ const en = {
 export type MessageKey = keyof typeof en
 export type Locale = 'en' | 'fil'
 export type Pronouns = 'she' | 'he' | 'they'
-export type Translate = (key: MessageKey) => string
+export type Translate = (key: MessageKey, values?: Record<string, string | number>) => string
 
 export const messages: Record<Locale, Record<MessageKey, string>> = {
   en,
   fil: {
     ...answer.fil,
+    ...dates.fil,
     ...discover.fil,
+    ...flow.fil,
+    ...gifts.fil,
     ...insights.fil,
     ...needs.fil,
     ...privacy.fil,
@@ -49,14 +58,18 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
   },
 }
 
-// Messages may use {nickname} and {them}. The nickname is inserted as typed and never translated.
+// Messages may use {nickname}, {them} and any named value the caller passes.
+// All are filled in one pass, so placeholders inside inserted user text stay as typed.
 export function createTranslator(
   locale: Locale,
   partner?: { nickname: string; pronouns: Pronouns | null },
 ): Translate {
   const text = messages[locale]
-  const values: Record<string, string> = partner
+  const partnerValues: Record<string, string> = partner
     ? { nickname: partner.nickname, them: text[`pronouns.${partner.pronouns ?? 'they'}.object`] }
     : {}
-  return key => text[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => values[name] ?? placeholder)
+  return (key, values) => {
+    const known: Record<string, string | number> = { ...partnerValues, ...values }
+    return text[key].replace(/\{(\w+)\}/g, (placeholder, name: string) => String(known[name] ?? placeholder))
+  }
 }

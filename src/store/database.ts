@@ -1,6 +1,6 @@
 import { questions, sources } from '../catalog'
-import { validateDraft } from '../catalog/validate'
-import { nicknameLimit, type Answer, type AskListItem, type LocaleSetting, type Profile, type Workspace } from './records'
+import { draftFrom, validateDraft } from '../catalog/validate'
+import { clearedKey, nicknameLimit, type Answer, type AskListItem, type Profile, type Setting, type Workspace } from './records'
 
 export const databaseEvents = new EventTarget()
 export const changes = openChannel()
@@ -59,25 +59,32 @@ async function migrate(transaction: IDBTransaction, steps: readonly Upgrade[]) {
   const read = <T>(name: StoreName): Promise<T[]> => request(transaction.objectStore(name).getAll())
   const [workspaces, profiles, answers, flags, settings] = await Promise.all([
     read<Workspace>('workspace'), read<Profile>('profiles'), read<Answer>('answers'),
-    read<AskListItem>('askList'), read<LocaleSetting>('settings'),
+    read<AskListItem>('askList'), read<Setting>('settings'),
   ])
   const validTime = (time: number) => Number.isSafeInteger(time) && time >= 0
   const validId = (id: string) => typeof id === 'string' && id.trim().length > 0
+  const validRevision = (revision: number) => Number.isSafeInteger(revision) && revision > 0
+  const validSetting = (row: Setting) => {
+    if (row.key === 'locale') return ['en', 'fil'].includes(row.value)
+    if (row.key === 'resume') return questions.some(question => question.id === row.value)
+    return validRevision(row.value)
+      && profiles.some(profile => questions.some(question => clearedKey(profile.id, question.id) === row.key))
+  }
   const valid = workspaces.length === (profiles.length ? 1 : 0)
     && workspaces.every(row => validId(row.id) && validTime(row.createdAt))
     && profiles.every(row => validId(row.id) && ['partner', 'self'].includes(row.role)
       && validId(row.nickname) && row.nickname.length <= nicknameLimit
       && (row.pronouns === null || ['she', 'he', 'they'].includes(row.pronouns)))
-    && settings.every(row => row.key === 'locale' && ['en', 'fil'].includes(row.value))
+    && settings.every(validSetting)
     && flags.every(row => profiles.some(profile => profile.id === row.profileId && profile.role === 'partner')
       && questions.some(question => question.id === row.questionId))
     && answers.every(row => {
       const profile = profiles.find(item => item.id === row.profileId)
       const question = questions.find(item => item.id === row.questionId)
-      return profile && question && Number.isSafeInteger(row.revision) && row.revision > 0
+      return profile && question && validRevision(row.revision)
         && validTime(row.updatedAt) && row.value.type === question.type
         && (row.source === null || sources.some(source => source.id === row.source))
-        && validateDraft(question, profile.role, row).valid
+        && validateDraft(question, profile.role, draftFrom(row)).valid
     })
   if (!valid) abort(transaction)
 }

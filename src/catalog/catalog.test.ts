@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest'
-import { findQuestion, questions } from '.'
-import { validateDraft } from './validate'
+import { findQuestion, questions, sections } from '.'
+import type { QuestionDefinition } from './types'
+import { validateDraft, type DraftValue } from './validate'
 
 const underStress = findQuestion('need.underStress')
 const draft = { value: { type: 'multi' as const, options: ['timeAlone'] }, source: 'confirmed' as const, note: '' }
@@ -8,6 +9,18 @@ const draft = { value: { type: 'multi' as const, options: ['timeAlone'] }, sourc
 test('question IDs are unique and no section exceeds eight questions', () => {
   expect(new Set(questions.map(question => question.id)).size).toBe(questions.length)
   expect(questions.filter(({ section }) => questions.filter(other => other.section === section).length > 8)).toEqual([])
+})
+
+test('sections have unique IDs and orders, and every one has questions', () => {
+  expect(new Set(sections.map(section => section.id)).size).toBe(sections.length)
+  expect(sections.map(section => section.order)).toEqual([...new Set(sections.map(section => section.order))].sort((a, b) => a - b))
+  expect(sections.filter(({ id }) => !questions.some(question => question.section === id))).toEqual([])
+})
+
+test('option IDs are unique within each question', () => {
+  const repeated = questions.filter(question => 'options' in question
+    && new Set(question.options.map(option => option.id)).size !== question.options.length)
+  expect(repeated).toEqual([])
 })
 
 test('need.underStress keeps the documented policy and six stable option IDs', () => {
@@ -44,4 +57,71 @@ test('self-reports and factual questions take no partner source', () => {
   expect(validateDraft(underStress, 'self', draft)).toEqual({ valid: false, issues: ['source-not-applicable'] })
   expect(validateDraft({ ...underStress, sourcePolicy: 'none' }, 'partner', draft))
     .toEqual({ valid: false, issues: ['source-not-applicable'] })
+})
+
+const base = { id: 'fixture', section: 'needs', sourcePolicy: 'none', factor: null, title: 'section.needs', ask: 'section.needs' } as const
+const options = [{ id: 'a', label: 'section.needs' }, { id: 'b', label: 'section.needs' }] as const
+const single: QuestionDefinition = { ...base, type: 'single', options, custom: true }
+const multi: QuestionDefinition = { ...base, type: 'multi', options, custom: true }
+const text: QuestionDefinition = { ...base, type: 'text' }
+const list: QuestionDefinition = { ...base, type: 'list' }
+const date: QuestionDefinition = { ...base, type: 'date' }
+const check = (question: QuestionDefinition, value: DraftValue) => {
+  const result = validateDraft(question, 'partner', { value, source: null, note: '' })
+  return result.valid ? result.content.value : result.issues
+}
+const day = (month: string, dayOfMonth: string, year = ''): DraftValue => ({ type: 'date', month, day: dayOfMonth, year })
+
+test.each<[string, QuestionDefinition, DraftValue, unknown]>([
+  ['one option', single, { type: 'single', option: 'b' }, { type: 'single', option: 'b' }],
+  ['a custom choice kept apart from option IDs', single, { type: 'single', option: null, custom: ' {nickname} a ' }, { type: 'single', option: null, custom: '{nickname} a' }],
+  ['options with custom entries', multi, { type: 'multi', options: ['b', 'a'], custom: ['Karaoke', '', 'a'] }, { type: 'multi', options: ['a', 'b'], custom: ['Karaoke', 'a'] }],
+  ['custom entries alone', multi, { type: 'multi', options: [], custom: ['Karaoke'] }, { type: 'multi', options: [], custom: ['Karaoke'] }],
+  ['280 characters of text', text, { type: 'text', text: 'x'.repeat(280) }, { type: 'text', text: 'x'.repeat(280) }],
+  ['20 entries of 60 characters', list, { type: 'list', entries: Array.from({ length: 20 }, (_, index) => String(index).padStart(60, 'x')) }, { type: 'list', entries: Array.from({ length: 20 }, (_, index) => String(index).padStart(60, 'x')) }],
+  ['a list without blank or repeated entries', list, { type: 'list', entries: [' Tea ', '', 'Tea', 'tea'] }, { type: 'list', entries: ['Tea', 'tea'] }],
+  ['a date without a year', date, day('12', '5'), { type: 'date', month: 12, day: 5, year: null }],
+  ['a leap day without a year', date, day('2', '29'), { type: 'date', month: 2, day: 29, year: null }],
+  ['a leap day in a leap year', date, day('2', '29', '2000'), { type: 'date', month: 2, day: 29, year: 2000 }],
+])('accepts %s', (_, question, value, expected) => {
+  expect(check(question, value)).toEqual(expected)
+})
+
+test.each<[string, QuestionDefinition, DraftValue, string[]]>([
+  ['an unselected single choice', single, { type: 'single', option: null }, ['value-required']],
+  ['a blank custom choice', single, { type: 'single', option: null, custom: '  ' }, ['value-required']],
+  ['an unknown single option', single, { type: 'single', option: 'Something' }, ['value-unknown']],
+  ['a long custom choice', single, { type: 'single', option: null, custom: 'x'.repeat(281) }, ['text-too-long']],
+  ['a custom choice the question does not offer', { ...single, custom: false }, { type: 'single', option: null, custom: 'x' }, ['value-unknown']],
+  ['custom entries the question does not offer', { ...multi, custom: false }, { type: 'multi', options: ['a'], custom: ['x'] }, ['value-unknown']],
+  ['a long custom entry', multi, { type: 'multi', options: ['a'], custom: ['x'.repeat(61)] }, ['entry-too-long']],
+  ['a value of another type', text, { type: 'list', entries: ['x'] }, ['value-unknown']],
+  ['blank text', text, { type: 'text', text: ' ' }, ['value-required']],
+  ['281 characters of text', text, { type: 'text', text: 'x'.repeat(281) }, ['text-too-long']],
+  ['a blank list', list, { type: 'list', entries: ['', ' '] }, ['value-required']],
+  ['21 entries', list, { type: 'list', entries: Array.from({ length: 21 }, (_, index) => String(index)) }, ['too-many-entries']],
+  ['an entry of 61 characters', list, { type: 'list', entries: ['x'.repeat(61)] }, ['entry-too-long']],
+  ['no date', date, day('', ''), ['value-required']],
+  ['a month without a day', date, day('2', ''), ['date-invalid']],
+  ['February 30', date, day('2', '30'), ['date-invalid']],
+  ['April 31', date, day('4', '31'), ['date-invalid']],
+  ['month 13', date, day('13', '1'), ['date-invalid']],
+  ['a day that is not a number', date, day('1', '1e1'), ['date-invalid']],
+  ['a leap day in a common year', date, day('2', '29', '2023'), ['date-invalid']],
+  ['a leap day in 1900', date, day('2', '29', '1900'), ['date-invalid']],
+  ['a two-digit year', date, day('2', '28', '99'), ['year-invalid']],
+])('rejects %s', (_, question, value, issues) => {
+  expect(check(question, value)).toEqual(issues)
+})
+
+test('a question can limit which sources it accepts', () => {
+  const wishes = findQuestion('gift.wishes')
+  const save = (source: 'confirmed' | 'guess') =>
+    validateDraft(wishes, 'partner', { value: { type: 'list', entries: ['Film camera'] }, source, note: '' })
+  expect(save('confirmed').valid).toBe(true)
+  expect(save('guess')).toEqual({ valid: false, issues: ['source-not-accepted'] })
+})
+
+test('single, multi, list and date each have a real question', () => {
+  expect(questions.map(question => question.type)).toEqual(expect.arrayContaining(['single', 'multi', 'list', 'date']))
 })

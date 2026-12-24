@@ -8,6 +8,14 @@ const en = {
   'need.underStress.timeAlone': 'Time alone first',
   'need.underStress.comfort': 'Physical comfort',
   'need.underStress.distraction': 'Distraction or fun',
+  'need.asksForSupport.title': 'How does {nickname} usually ask for support?',
+  'need.asksForSupport.ask': 'When you need support, how do you usually let me know?',
+  'need.asksForSupport.direct': 'Asks directly',
+  'need.asksForSupport.hints': 'Gives hints',
+  'need.asksForSupport.quiet': 'Becomes quiet',
+  'need.asksForSupport.doesNotAsk': 'Does not ask',
+  'need.stressSigns.title': 'How can you tell that {nickname} is stressed?',
+  'need.stressSigns.ask': 'What can I look out for when you’re stressed?',
 }
 
 const fil: Record<keyof typeof en, string> = {
@@ -20,6 +28,14 @@ const fil: Record<keyof typeof en, string> = {
   'need.underStress.timeAlone': 'Time alone muna',
   'need.underStress.comfort': 'Yakap o physical comfort',
   'need.underStress.distraction': 'Distraction o masayang gawain',
+  'need.asksForSupport.title': 'Paano karaniwang humihingi ng suporta si {nickname}?',
+  'need.asksForSupport.ask': 'Kapag kailangan mo ng suporta, paano mo ito karaniwang ipinapaalam sa akin?',
+  'need.asksForSupport.direct': 'Direktang humihingi',
+  'need.asksForSupport.hints': 'Nagpaparamdam',
+  'need.asksForSupport.quiet': 'Tumatahimik',
+  'need.asksForSupport.doesNotAsk': 'Hindi humihingi',
+  'need.stressSigns.title': 'Paano mo nalalaman na stressed si {nickname}?',
+  'need.stressSigns.ask': 'Ano ang puwede kong mapansin kapag stressed ka?',
 }
 
 export const needs = { en, fil }

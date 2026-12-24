@@ -1,8 +1,11 @@
-import type { Question } from '../catalog'
+import { questions, type Question, type QuestionId } from '../catalog'
 import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/validate'
 import type { Locale, Pronouns } from '../i18n'
 import { request, transact, writeForProfile } from './database'
-import { nicknameLimit, type Answer, type AnswerMap, type Guest, type LocaleSetting, type Profile, type Workspace } from './records'
+import {
+  clearedKey, nicknameLimit, type Answer, type AnswerMap, type ClearedSetting, type Guest, type LocaleSetting,
+  type Profile, type ResumeSetting, type Workspace,
+} from './records'
 
 export type { Answer, Guest, Profile } from './records'
 
@@ -15,16 +18,19 @@ export type SaveResult =
   | { status: 'invalid'; issues: DraftIssue[] }
   | { status: 'conflict'; current: Answer | null }
   | StorageFailure
+export type ClearResult = { status: 'committed' | 'temporary' } | Extract<SaveResult, { status: 'conflict' | 'storage-failure' }>
 
 const storageFailure = (error: unknown): StorageFailure => ({ status: 'storage-failure', error })
 
 export function loadGuest() {
   return transact(['profiles', 'answers', 'settings'], 'readonly', async transaction => {
     const locale: LocaleSetting | undefined = await request(transaction.objectStore('settings').get('locale'))
+    const resume: ResumeSetting | undefined = await request(transaction.objectStore('settings').get('resume'))
     const partner = await findPartner(transaction)
     return {
       status: 'loaded' as const,
       locale: locale?.value ?? null,
+      resume: questions.find(question => question.id === resume?.value)?.id ?? null,
       guest: partner ? { partner, answers: await readAnswers(transaction, partner) } : null,
     }
   }).catch(storageFailure)
@@ -57,6 +63,15 @@ export function saveLocale(value: Locale, profileId: string | null) {
   }).catch(storageFailure)
 }
 
+// Each tab keeps its own place, so this reports no committed status and other tabs do not refresh.
+export function saveResume(value: QuestionId | null, profileId: string) {
+  return writeForProfile(profileId, ['settings'], async transaction => {
+    const settings = transaction.objectStore('settings')
+    if (value) await request(settings.put({ key: 'resume', value } satisfies ResumeSetting))
+    if (!value) await request(settings.delete('resume'))
+  }).catch(storageFailure)
+}
+
 // expectedRevision is the revision the draft started from, or 0 when the question had no answer.
 export async function saveAnswer(
   subject: Profile,
@@ -75,12 +90,35 @@ export async function saveAnswer(
     updatedAt: Date.now(),
   }
   if (temporary) return { status: 'temporary', answer }
-  return writeForProfile(subject.id, ['answers'], async (transaction): Promise<SaveResult> => {
+  return writeForProfile(subject.id, ['answers', 'settings'], async (transaction): Promise<SaveResult> => {
     const answers = transaction.objectStore('answers')
     const current: Answer | undefined = await request(answers.get([subject.id, question.id]))
     if ((current?.revision ?? 0) !== expectedRevision) return { status: 'conflict', current: current ?? null }
-    await request(answers.put(answer))
-    return { status: 'committed', answer }
+    const cleared: ClearedSetting | undefined =
+      await request(transaction.objectStore('settings').get(clearedKey(subject.id, question.id)))
+    const stored = { ...answer, revision: Math.max(expectedRevision, cleared?.value ?? 0) + 1 }
+    await request(answers.put(stored))
+    return { status: 'committed', answer: stored }
+  }).catch(storageFailure)
+}
+
+// expectedRevision is the revision the user was looking at when they chose to clear.
+export async function clearAnswer(
+  subject: Profile,
+  question: Question,
+  expectedRevision: number,
+  temporary = false,
+): Promise<ClearResult> {
+  if (temporary) return { status: 'temporary' }
+  return writeForProfile(subject.id, ['answers', 'settings'], async (transaction): Promise<ClearResult> => {
+    const answers = transaction.objectStore('answers')
+    const current: Answer | undefined = await request(answers.get([subject.id, question.id]))
+    if (!current) return { status: 'committed' }
+    if (current.revision !== expectedRevision) return { status: 'conflict', current }
+    const cleared: ClearedSetting = { key: clearedKey(subject.id, question.id), value: current.revision }
+    await request(answers.delete([subject.id, question.id]))
+    await request(transaction.objectStore('settings').put(cleared))
+    return { status: 'committed' }
   }).catch(storageFailure)
 }
 

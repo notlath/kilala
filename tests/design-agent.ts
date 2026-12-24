@@ -81,7 +81,23 @@ async function run() {
     await act({ref: 'Delete permanently', action: 'press'})
     await waitFor('Start')
     checkText('All Kilala data deleted.')
+    return
   }
+
+  await act({ref: 'Main navigation', action: 'setValue', args: ['Discover']})
+  await waitFor('Start: Important dates')
+  await act({ref: 'Start: Important dates', action: 'press'})
+  await waitFor('Save answer')
+  checkNames('Month', 'Day', 'Year (optional)', 'Note (optional)', 'All sections', 'Save answer', 'Skip')
+  await act(
+    {ref: 'Month', action: 'setValue', args: ['February']},
+    {ref: 'Day', action: 'setValue', args: ['29']},
+    {ref: 'Save answer', action: 'press'},
+  )
+  await waitFor('Finish section')
+  await act({ref: 'Finish section', action: 'press'})
+  await waitFor('Review: Important dates')
+  checkText('February 29')
 }
 
 window.addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(() => {

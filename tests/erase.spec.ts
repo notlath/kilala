@@ -122,6 +122,20 @@ test('deletion dismisses an editor in another tab and Back cannot restore it', a
   await expect(history.getByText(/Mika/)).toHaveCount(0)
 })
 
+function pauseNextOpen() {
+  const open = IDBFactory.prototype.open
+  IDBFactory.prototype.open = function (name, version) {
+    IDBFactory.prototype.open = open
+    const request = open.call(this, name, version)
+    request.addEventListener('success', event => {
+      event.stopImmediatePropagation()
+      window.addEventListener('resume', () => request.dispatchEvent(new Event('success')), { once: true })
+      document.title = 'Paused'
+    }, { once: true })
+    return request
+  }
+}
+
 for (const pending of [true, false]) {
   test(`${pending ? 'pending' : 'late'} writes without BroadcastChannel cannot restore an erased workspace`, async ({ page, context }) => {
     await onboard(page)
@@ -135,19 +149,7 @@ for (const pending of [true, false]) {
     await stale.getByLabel('Note').fill('Late')
     const save = stale.getByRole('button', { name: 'Save answer' })
     if (pending) {
-      await stale.evaluate(() => {
-        const open = IDBFactory.prototype.open
-        IDBFactory.prototype.open = function (name, version) {
-          IDBFactory.prototype.open = open
-          const request = open.call(this, name, version)
-          request.addEventListener('success', event => {
-            event.stopImmediatePropagation()
-            window.addEventListener('resume', () => request.dispatchEvent(new Event('success')), { once: true })
-            document.title = 'Paused'
-          }, { once: true })
-          return request
-        }
-      })
+      await stale.evaluate(pauseNextOpen)
       await save.click()
       await expect(stale).toHaveTitle('Paused')
     }
@@ -165,6 +167,70 @@ for (const pending of [true, false]) {
     expect((await snapshot(page)).rows).toEqual(before.rows)
   })
 }
+
+for (const action of ['Clear answer', 'Skip']) {
+  for (const pending of [true, false]) {
+    test(`a ${pending ? 'pending' : 'late'} ${action} without BroadcastChannel cannot write after an erase`, async ({ page, context }) => {
+      await setup(page)
+      const stale = await context.newPage()
+      await stale.addInitScript(() => Object.defineProperty(window, 'BroadcastChannel', { value: undefined }))
+      await stale.goto('/')
+      if (action === 'Clear answer') await stale.getByRole('button', { name: 'Edit answer' }).click()
+      if (action === 'Skip') {
+        await stale.getByRole('tab', { name: 'Discover' }).click()
+        await stale.getByRole('button', { name: 'Continue: Emotional needs' }).click()
+      }
+      const write = stale.getByRole('button', { name: action })
+      await expect(write).toBeVisible()
+      if (pending) {
+        await stale.evaluate(pauseNextOpen)
+        await write.click()
+        await expect(stale).toHaveTitle('Paused')
+      }
+      await confirm(page)
+      await expect(page.getByText('All Kilala data deleted.')).toBeVisible()
+      if (!pending) {
+        await onboard(page, 'New')
+        await expect(page.getByRole('dialog')).toBeVisible()
+      }
+      const before = await snapshot(page)
+      if (pending) await stale.evaluate(() => window.dispatchEvent(new Event('resume')))
+      if (!pending) await write.click()
+      await expect(stale.getByText(pending ? 'Get to know your partner' : 'New & me')).toBeVisible()
+      await expect(stale.getByText(/Mika/)).toHaveCount(0)
+      expect((await snapshot(page)).rows).toEqual(before.rows)
+    })
+  }
+}
+
+test('erase removes cleared markers and the resume position, and drops a section draft in another tab', async ({ page, context }) => {
+  await setup(page)
+  await page.getByRole('tab', { name: 'Today' }).click()
+  await page.getByRole('button', { name: 'Edit answer' }).click()
+  await page.getByRole('button', { name: 'Clear answer' }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await page.getByRole('tab', { name: 'Discover' }).click()
+  await page.getByRole('button', { name: 'Start: Emotional needs' }).click()
+  await page.getByRole('button', { name: 'Skip' }).click()
+  await expect.poll(async () => (await snapshot(page)).rows).toEqual(expect.arrayContaining([
+    expect.objectContaining({ key: expect.stringMatching(/^cleared:/), value: 1 }),
+    { key: 'resume', value: 'need.asksForSupport' },
+  ]))
+  const other = await context.newPage()
+  await other.goto('/')
+  await other.getByRole('tab', { name: 'Discover' }).click()
+  await other.getByRole('radio', { name: 'Gives hints' }).check()
+  await confirm(page)
+  await expect(page.getByText('All Kilala data deleted.')).toBeVisible()
+  await expect(other.getByRole('button', { name: 'Start' })).toBeVisible()
+  expect(await snapshot(page)).toEqual({ rows: [], caches: [] })
+  await onboard(other, 'New')
+  await other.getByRole('button', { name: 'Cancel' }).click()
+  await other.getByRole('tab', { name: 'Discover' }).click()
+  await other.getByRole('button', { name: 'Start: Emotional needs' }).click()
+  await other.getByRole('button', { name: 'Skip' }).click()
+  await expect(other.getByRole('radio', { name: 'Gives hints' })).not.toBeChecked()
+})
 
 for (const fault of ['blocked', 'rollback', 'partial']) {
   test(`${fault} deletion tells the truth and allows retry`, async ({ page, context }) => {

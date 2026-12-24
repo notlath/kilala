@@ -12,6 +12,7 @@ const en = {
   'recovery.draft': 'Your draft',
   'recovery.keep': 'Keep stored answer',
   'recovery.replace': 'Save my draft',
+  'recovery.clear': 'Clear it anyway',
 }
 
 const fil: Record<keyof typeof en, string> = {
@@ -28,6 +29,7 @@ const fil: Record<keyof typeof en, string> = {
   'recovery.draft': 'Draft mo',
   'recovery.keep': 'Panatilihin ang naka-save na sagot',
   'recovery.replace': 'I-save ang draft ko',
+  'recovery.clear': 'Burahin pa rin',
 }
 
 export const recovery = { en, fil }

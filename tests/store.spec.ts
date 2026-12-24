@@ -65,3 +65,91 @@ test('a transaction that aborts after the write is never announced as saved', as
   await page.reload()
   await expect(page.getByRole('button', { name: 'Answer this question' })).toBeVisible()
 })
+
+test('a cleared answer stays cleared, and a stale tab cannot overwrite what replaced it', async ({ page }) => {
+  const outcome = await page.evaluate(async () => {
+    const { clearAnswer, createGuest, loadGuest, saveAnswer } = await import('/src/store/index.ts')
+    const { findQuestion } = await import('/src/catalog/index.ts')
+    const created = await createGuest({ nickname: 'Mika', pronouns: null })
+    if (created.status !== 'committed') throw Error(created.status)
+    const partner = created.guest.partner
+    const question = findQuestion('need.underStress')
+    const save = (option: string, revision: number) =>
+      saveAnswer(partner, question, { value: { type: 'multi', options: [option] }, source: 'guess', note: '' }, revision)
+    return {
+      saved: await save('advice', 0),
+      staleClear: await clearAnswer(partner, question, 0),
+      cleared: await clearAnswer(partner, question, 1),
+      afterClear: await loadGuest(),
+      resurrected: await save('advice', 1),
+      replaced: await save('timeAlone', 0),
+      staleSave: await save('advice', 1),
+      staleClearAgain: await clearAnswer(partner, question, 1),
+      final: await loadGuest(),
+    }
+  })
+  expect(outcome).toMatchObject({
+    saved: { status: 'committed', answer: { revision: 1 } },
+    staleClear: { status: 'conflict', current: { revision: 1 } },
+    cleared: { status: 'committed' },
+    resurrected: { status: 'conflict', current: null },
+    replaced: { status: 'committed', answer: { revision: 2 } },
+    staleSave: { status: 'conflict', current: { value: { options: ['timeAlone'] } } },
+    staleClearAgain: { status: 'conflict', current: { value: { options: ['timeAlone'] } } },
+    final: { guest: { answers: { 'need.underStress': { value: { options: ['timeAlone'] }, revision: 2 } } } },
+  })
+  expect(outcome.afterClear).toMatchObject({ status: 'loaded', guest: { answers: {} } })
+  expect(JSON.stringify(outcome.afterClear)).not.toContain('advice')
+})
+
+test('the resume position is stored apart from answers and can be removed', async ({ page }) => {
+  const positions = await page.evaluate(async () => {
+    const { createGuest, loadGuest, saveResume } = await import('/src/store/index.ts')
+    const created = await createGuest({ nickname: 'Mika', pronouns: null })
+    if (created.status !== 'committed') throw Error(created.status)
+    const partnerId = created.guest.partner.id
+    const read = async () => {
+      const loaded = await loadGuest()
+      return loaded.status === 'loaded' && loaded.resume
+    }
+    const before = await read()
+    await saveResume('need.stressSigns', partnerId)
+    const during = await read()
+    await saveResume(null, partnerId)
+    return [before, during, await read()]
+  })
+  expect(positions).toEqual([null, 'need.stressSigns', null])
+})
+
+test('every write for an erased profile is refused and leaves storage empty', async ({ page }) => {
+  const outcome = await page.evaluate(async () => {
+    const { clearAnswer, createGuest, loadGuest, saveAnswer, saveLocale, saveResume } = await import('/src/store/index.ts')
+    const { erase } = await import('/src/store/erase.ts')
+    const { request, transact } = await import('/src/store/database.ts')
+    const { findQuestion } = await import('/src/catalog/index.ts')
+    const created = await createGuest({ nickname: 'Mika', pronouns: null })
+    if (created.status !== 'committed') throw Error(created.status)
+    const partner = created.guest.partner
+    const question = findQuestion('need.underStress')
+    const save = (revision: number) =>
+      saveAnswer(partner, question, { value: { type: 'multi', options: ['advice'] }, source: 'guess', note: '' }, revision)
+    await save(0)
+    const erased = await erase(partner.id, false)
+    const late = await Promise.all([
+      save(1),
+      save(0),
+      clearAnswer(partner, question, 1),
+      saveResume('need.stressSigns', partner.id),
+      saveResume(null, partner.id),
+      saveLocale('fil', partner.id),
+    ])
+    const settings = await transact(['settings'], 'readonly', transaction => request(transaction.objectStore('settings').count()))
+    return { erased, late: late.map(result => result?.status), settings, loaded: await loadGuest() }
+  })
+  expect(outcome).toMatchObject({
+    erased: 'deleted',
+    late: Array.from({ length: 6 }, () => 'storage-failure'),
+    settings: 0,
+    loaded: { guest: null, locale: null, resume: null },
+  })
+})

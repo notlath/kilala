@@ -10,7 +10,7 @@ export default function AnswerEntry({ question, ...screen }: ScreenProps & { que
     <span className="symbol"><Icon name="heart"/></span>
     <span className="summary">
       <b>{screen.t(`section.${question.section}`)}</b>
-      {answer ? <AnswerSummary t={screen.t} answer={answer}/> : <span>{screen.t('answer.unanswered')}</span>}
+      {answer ? <AnswerSummary t={screen.t} locale={screen.locale} answer={answer}/> : <span>{screen.t('answer.unanswered')}</span>}
     </span>
     <Icon name="right"/>
   </AnswerEditor>
