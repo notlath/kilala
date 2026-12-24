@@ -203,7 +203,7 @@ for (const action of ['Clear answer', 'Skip']) {
   }
 }
 
-test('erase removes cleared markers and the resume position, and drops a section draft in another tab', async ({ page, context }) => {
+test('erase removes flags, cleared markers and the resume position, and drops a section draft in another tab', async ({ page, context }) => {
   await setup(page)
   await page.getByRole('tab', { name: 'Today' }).click()
   await page.getByRole('button', { name: 'Edit answer' }).click()
@@ -211,10 +211,12 @@ test('erase removes cleared markers and the resume position, and drops a section
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await page.getByRole('tab', { name: 'Discover' }).click()
   await page.getByRole('button', { name: 'Start: Emotional needs' }).click()
+  await page.getByRole('button', { name: 'Ask my partner' }).click()
   await page.getByRole('button', { name: 'Skip' }).click()
   await expect.poll(async () => (await snapshot(page)).rows).toEqual(expect.arrayContaining([
     expect.objectContaining({ key: expect.stringMatching(/^cleared:/), value: 1 }),
     { key: 'resume', value: 'need.asksForSupport' },
+    expect.objectContaining({ questionId: 'need.underStress' }),
   ]))
   const other = await context.newPage()
   await other.goto('/')

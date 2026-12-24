@@ -4,6 +4,7 @@ import { recommend } from '.'
 
 const context = { referenceDate: Date.UTC(2026, 0, 15) }
 const profile = (options: string[], source: Source) => ({
+  flags: [],
   answers: {
     'need.underStress': {
       profileId: 'partner-1',
@@ -18,7 +19,7 @@ const profile = (options: string[], source: Source) => ({
 })
 
 test('an empty profile gets conversation starters only', () => {
-  const starters = recommend({ answers: {} }, context)
+  const starters = recommend({ answers: {}, flags: [] }, context)
   expect(starters.length).toBeGreaterThan(0)
   expect(starters.every(item => item.kind === 'ask' && item.category === 'discovery' && !item.because.length)).toBe(true)
 })
@@ -60,5 +61,5 @@ test('each selected choice gets one suggestion in catalog order', () => {
 test('answers that match no rule yet still leave conversation starters', () => {
   const custom = profile([], 'confirmed')
   const answer = { ...custom.answers['need.underStress'], value: { type: 'multi' as const, options: [], custom: ['A long walk'] } }
-  expect(recommend({ answers: { 'need.underStress': answer } }, context)).toEqual(recommend({ answers: {} }, context))
+  expect(recommend({ answers: { 'need.underStress': answer }, flags: [] }, context)).toEqual(recommend({ answers: {}, flags: [] }, context))
 })

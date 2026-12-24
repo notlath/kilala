@@ -78,7 +78,7 @@ test('a birthday takes no source, refuses impossible dates and needs no year', a
   await expect(page.getByLabel('Day', { exact: true })).toHaveAccessibleDescription(/Enter a date that exists/)
   await page.getByLabel('Year (optional)').fill('')
   await button(page, 'Save answer').click()
-  await button(page, 'Finish section').click()
+  await button(page, 'All sections').click()
   await expect(flow(page)).toContainText('February 29')
   await page.getByRole('button', { name: 'Settings' }).click()
   await page.getByRole('radio', { name: 'Taglish' }).click()
@@ -281,7 +281,7 @@ test('the section flow works with the keyboard alone', async ({ page }) => {
   await page.keyboard.type('5')
   await page.keyboard.press('Enter')
   await expect(page.getByRole('status')).toHaveText('Saved on this device')
-  await button(page, 'Finish section').press('Enter')
+  await button(page, 'All sections').press('Enter')
   await expect(flow(page)).toContainText('May 5')
 })
 

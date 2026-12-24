@@ -1,14 +1,19 @@
-import type { AnswerValue, QuestionDefinition, Role, Source } from './types'
+import type { AnswerValue, CalendarDate, QuestionDefinition, Role, Source } from './types'
 
 const noteLimit = 280
 const textLimit = 280
 const entryLimit = 60
 const entryCountLimit = 20
+export const namedDateLimit = 10
 
 // Date parts stay as typed until validation, so an incomplete or mistyped date can be corrected.
+export type DateDraft = { month: string; day: string; year: string }
+export const blankDate: DateDraft = { month: '', day: '', year: '' }
+export type NamedDateDraft = { label: string } & DateDraft
 export type DraftValue =
-  | Exclude<AnswerValue, { type: 'date' }>
-  | { type: 'date'; month: string; day: string; year: string }
+  | Exclude<AnswerValue, { type: 'date' | 'dates' }>
+  | { type: 'date' } & DateDraft
+  | { type: 'dates'; entries: NamedDateDraft[] }
 export type AnswerDraft = { value: DraftValue | null; source: Source | null; note: string }
 export type AnswerContent = { value: AnswerValue; source: Source | null; note: string }
 export type ValueIssue =
@@ -17,6 +22,7 @@ export type ValueIssue =
   | 'text-too-long'
   | 'entry-too-long'
   | 'too-many-entries'
+  | 'label-required'
   | 'date-invalid'
   | 'year-invalid'
 export type DraftIssue =
@@ -43,9 +49,14 @@ export function validateDraft(question: QuestionDefinition, role: Role, draft: A
 export function draftFrom(answer?: AnswerContent): AnswerDraft {
   if (!answer) return { value: null, source: null, note: '' }
   const { value, source, note } = answer
-  if (value.type !== 'date') return { value, source, note }
-  const year = value.year === null ? '' : String(value.year)
-  return { value: { type: 'date', month: String(value.month), day: String(value.day), year }, source, note }
+  if (value.type === 'date') return { value: { type: 'date', ...typedDate(value) }, source, note }
+  if (value.type !== 'dates') return { value, source, note }
+  const entries = value.entries.map(entry => ({ label: entry.label, ...typedDate(entry) }))
+  return { value: { type: 'dates', entries }, source, note }
+}
+
+function typedDate({ month, day, year }: CalendarDate): DateDraft {
+  return { month: String(month), day: String(day), year: year === null ? '' : String(year) }
 }
 
 export function takesSource(question: QuestionDefinition, role: Role) {
@@ -84,7 +95,18 @@ function readValue(question: QuestionDefinition, value: DraftValue): AnswerValue
     if (typeof entries === 'string') return entries
     return entries.length ? { type: 'list', entries } : 'value-required'
   }
-  if (question.type === 'date' && value.type === 'date') return readDate(value)
+  if (question.type === 'date' && value.type === 'date') {
+    const date = readDate(value)
+    return typeof date === 'string' ? date : { type: 'date', ...date }
+  }
+  if (question.type === 'dates' && value.type === 'dates') {
+    const rows = value.entries.map(readNamedDate).filter(row => row !== null)
+    const issue = rows.find(row => typeof row === 'string')
+    if (issue) return issue
+    if (rows.length > namedDateLimit) return 'too-many-entries'
+    const entries = rows.filter(row => typeof row !== 'string')
+    return entries.length ? { type: 'dates', entries } : 'value-required'
+  }
   return 'value-unknown'
 }
 
@@ -100,7 +122,17 @@ function readEntries(typed: string[]): string[] | ValueIssue {
   return entries.length > entryCountLimit ? 'too-many-entries' : entries
 }
 
-function readDate(typed: { month: string; day: string; year: string }): AnswerValue | ValueIssue {
+// Null for a row left blank, which is dropped.
+export function readNamedDate(typed: NamedDateDraft) {
+  const label = typed.label.trim()
+  const date = readDate(typed)
+  if (!label) return date === 'value-required' ? null : 'label-required'
+  if (isEntryTooLong(label)) return 'entry-too-long'
+  if (typeof date === 'string') return date === 'value-required' ? 'date-invalid' : date
+  return { label, ...date }
+}
+
+function readDate(typed: DateDraft): CalendarDate | ValueIssue {
   const [month, day, year] = [typed.month.trim(), typed.day.trim(), typed.year.trim()]
   if (!month && !day && !year) return 'value-required'
   if (year && !/^[1-9]\d{3}$/.test(year)) return 'year-invalid'
@@ -108,7 +140,7 @@ function readDate(typed: { month: string; day: string; year: string }): AnswerVa
   // Without a year, a leap year keeps February 29 valid.
   const date = new Date(Date.UTC(Number(year || 2000), Number(month) - 1, Number(day)))
   if (date.getUTCMonth() !== Number(month) - 1 || date.getUTCDate() !== Number(day)) return 'date-invalid'
-  return { type: 'date', month: Number(month), day: Number(day), year: year ? Number(year) : null }
+  return { month: Number(month), day: Number(day), year: year ? Number(year) : null }
 }
 
 function sourceIssue(question: QuestionDefinition, role: Role, source: Source | null) {

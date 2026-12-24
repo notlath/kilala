@@ -3,13 +3,13 @@ import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/val
 import type { Locale, Pronouns } from '../i18n'
 import { request, transact, writeForProfile } from './database'
 import {
-  clearedKey, nicknameLimit, type Answer, type AnswerMap, type ClearedSetting, type Guest, type LocaleSetting,
+  clearedKey, isResolved, nicknameLimit, type Answer, type AskListItem, type ClearedSetting, type Guest, type LocaleSetting,
   type Profile, type ResumeSetting, type Workspace,
 } from './records'
 
 export type { Answer, Guest, Profile } from './records'
 
-export { nicknameLimit }
+export { isResolved, nicknameLimit }
 
 type StorageFailure = { status: 'storage-failure'; error: unknown }
 export type SaveResult =
@@ -23,7 +23,7 @@ export type ClearResult = { status: 'committed' | 'temporary' } | Extract<SaveRe
 const storageFailure = (error: unknown): StorageFailure => ({ status: 'storage-failure', error })
 
 export function loadGuest() {
-  return transact(['profiles', 'answers', 'settings'], 'readonly', async transaction => {
+  return transact(['profiles', 'answers', 'askList', 'settings'], 'readonly', async transaction => {
     const locale: LocaleSetting | undefined = await request(transaction.objectStore('settings').get('locale'))
     const resume: ResumeSetting | undefined = await request(transaction.objectStore('settings').get('resume'))
     const partner = await findPartner(transaction)
@@ -31,7 +31,7 @@ export function loadGuest() {
       status: 'loaded' as const,
       locale: locale?.value ?? null,
       resume: questions.find(question => question.id === resume?.value)?.id ?? null,
-      guest: partner ? { partner, answers: await readAnswers(transaction, partner) } : null,
+      guest: partner ? await readGuest(transaction, partner) : null,
     }
   }).catch(storageFailure)
 }
@@ -41,8 +41,8 @@ export async function createGuest(draft: { nickname: string; pronouns: Pronouns 
   const nickname = draft.nickname.trim()
   if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' as const }
   const profile: Profile = { id: crypto.randomUUID(), role: 'partner', nickname, pronouns: draft.pronouns }
-  if (temporary) return { status: 'temporary' as const, guest: { partner: profile, answers: {} } }
-  return transact(['workspace', 'profiles', 'answers'], 'readwrite', async transaction => {
+  if (temporary) return { status: 'temporary' as const, guest: { partner: profile, answers: {}, flags: [] } satisfies Guest }
+  return transact(['workspace', 'profiles', 'answers', 'askList'], 'readwrite', async transaction => {
     const existing = await findPartner(transaction)
     const workspace: Workspace = { id: crypto.randomUUID(), createdAt: Date.now() }
     const partner = existing ?? profile
@@ -50,8 +50,7 @@ export async function createGuest(draft: { nickname: string; pronouns: Pronouns 
       await request(transaction.objectStore('workspace').add(workspace))
       await request(transaction.objectStore('profiles').add(partner))
     }
-    const guest: Guest = { partner, answers: await readAnswers(transaction, partner) }
-    return { status: 'committed' as const, guest }
+    return { status: 'committed' as const, guest: await readGuest(transaction, partner) }
   }).catch(storageFailure)
 }
 
@@ -122,13 +121,29 @@ export async function clearAnswer(
   }).catch(storageFailure)
 }
 
+// Membership only, so repeating a change is harmless. Saving or clearing an answer never touches it.
+export async function saveFlag(subject: Profile, questionId: QuestionId, flagged: boolean, temporary = false) {
+  if (temporary) return { status: 'temporary' as const }
+  return writeForProfile(subject.id, ['askList'], async transaction => {
+    const askList = transaction.objectStore('askList')
+    const item: AskListItem = { profileId: subject.id, questionId }
+    if (flagged) await request(askList.put(item))
+    if (!flagged) await request(askList.delete([subject.id, questionId]))
+    return { status: 'committed' as const }
+  }).catch(storageFailure)
+}
+
 function findPartner(transaction: IDBTransaction): Promise<Profile | undefined> {
   return request(transaction.objectStore('profiles').index('role').get('partner'))
 }
 
-async function readAnswers(transaction: IDBTransaction, profile: Profile): Promise<AnswerMap> {
-  const answers: Answer[] = await request(
-    transaction.objectStore('answers').getAll(IDBKeyRange.bound([profile.id], [profile.id, []])),
-  )
-  return Object.fromEntries(answers.map(answer => [answer.questionId, answer]))
+async function readGuest(transaction: IDBTransaction, partner: Profile): Promise<Guest> {
+  const own = IDBKeyRange.bound([partner.id], [partner.id, []])
+  const answers: Answer[] = await request(transaction.objectStore('answers').getAll(own))
+  const flags: AskListItem[] = await request(transaction.objectStore('askList').getAll(own))
+  return {
+    partner,
+    answers: Object.fromEntries(answers.map(answer => [answer.questionId, answer])),
+    flags: flags.map(flag => flag.questionId),
+  }
 }

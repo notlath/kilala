@@ -85,7 +85,7 @@ test('a version change closes the old connection and tells the guest to reopen',
 for (const damaged of [false, true]) {
   test(`an upgrade ${damaged ? 'rejects a damaged cleared marker' : 'keeps every answer type, the resume position and cleared markers'}`, async ({ page }) => {
     const outcome = await page.evaluate(async damaged => {
-      const { clearAnswer, loadGuest, saveAnswer, saveResume } = await import('/src/store/index.ts')
+      const { clearAnswer, loadGuest, saveAnswer, saveFlag, saveResume } = await import('/src/store/index.ts')
       const { openDatabase, request, upgrades } = await import('/src/store/database.ts')
       const { findQuestion } = await import('/src/catalog/index.ts')
       const loaded = await loadGuest()
@@ -95,7 +95,9 @@ for (const damaged of [false, true]) {
         await saveAnswer(partner, findQuestion('need.asksForSupport'), { value: { type: 'single', option: null, custom: 'Sends a song' }, source: 'guess', note: '' }, 0),
         await saveAnswer(partner, findQuestion('gift.wishes'), { value: { type: 'list', entries: ['Film camera'] }, source: 'confirmed', note: '' }, 0),
         await saveAnswer(partner, findQuestion('date.birthday'), { value: { type: 'date', month: '2', day: '29', year: '' }, source: null, note: '' }, 0),
+        await saveAnswer(partner, findQuestion('date.other'), { value: { type: 'dates', entries: [{ label: 'First trip', month: '2', day: '29', year: '' }] }, source: null, note: '' }, 0),
         await clearAnswer(partner, findQuestion('need.underStress'), 1),
+        await saveFlag(partner, 'need.underStress', true),
       ]
       await saveResume('need.stressSigns', partner.id)
       const db = await openDatabase()
@@ -103,14 +105,15 @@ for (const damaged of [false, true]) {
         .put({ key: `cleared:${partner.id}:need.underStress`, value: -1 }))
       db.close()
       return openDatabase([...upgrades, () => {}]).then(async upgraded => {
-        const read = upgraded.transaction(['answers', 'settings'])
+        const read = upgraded.transaction(['answers', 'askList', 'settings'])
         const answers = await request(read.objectStore('answers').getAllKeys())
         const settings = await request(read.objectStore('settings').getAllKeys())
+        const flags = await request(read.objectStore('askList').getAllKeys())
         upgraded.close()
-        return { statuses: drafts.map(draft => draft.status), answers: answers.length, settings: settings.length }
+        return { statuses: drafts.map(draft => draft.status), answers: answers.length, settings: settings.length, flags: flags.length }
       }, () => 'rejected')
     }, damaged)
     expect(outcome).toEqual(damaged ? 'rejected'
-      : { statuses: ['committed', 'committed', 'committed', 'committed'], answers: 3, settings: 2 })
+      : { statuses: Array.from({ length: 6 }, () => 'committed'), answers: 4, settings: 2, flags: 1 })
   })
 }

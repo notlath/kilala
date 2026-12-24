@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import AnswerEditor from '../components/AnswerEditor'
 import AnswerSummary from '../components/AnswerSummary'
+import AskList from '../components/AskList'
 import Icon from '../components/Icon'
 import SectionFlow from '../components/SectionFlow'
 import { findQuestion, questions, sections, type QuestionId } from '../catalog'
@@ -61,6 +62,7 @@ export default function Discover({ resume, onResume, ...screen }: DiscoverProps)
             </Button>
           </section>
         })}
+        <AskList {...screen}/>
       </>}
   </>
 }

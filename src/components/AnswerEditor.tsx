@@ -3,6 +3,7 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, Dialog
 import type { Question } from '../catalog'
 import type { ScreenProps } from '../screens/ScreenProps'
 import AnswerForm from './AnswerForm'
+import AskControl from './AskControl'
 import Icon from './Icon'
 
 type AnswerEditorProps = ScreenProps & {
@@ -10,10 +11,12 @@ type AnswerEditorProps = ScreenProps & {
   className: string
   children: ReactNode
   defaultOpen?: boolean
+  // Returns to the ask-list instead of Insights. Flagging is left to the list, which could unmount this editor.
+  stay?: boolean
 }
 
 export default function AnswerEditor({
-  t, locale, guest, onSaved, onCleared, onShowInsights, question, className, children, defaultOpen = false,
+  t, locale, guest, onSaved, onCleared, onFlagged, onShowInsights, question, className, children, defaultOpen = false, stay = false,
 }: AnswerEditorProps) {
   const [open, setOpen] = useState(defaultOpen)
   const [changed, setChanged] = useState(false)
@@ -21,14 +24,15 @@ export default function AnswerEditor({
     <DialogTrigger className={className}>{children}</DialogTrigger>
     <DialogBackdrop className="shade"/>
     {/* Saving or clearing can remove the trigger, so focus goes to the updated screen instead. */}
-    <DialogContent className="sheet" finalFocus={changed ? 'main' : 'trigger'}>
+    <DialogContent className="sheet" finalFocus={changed && !stay ? 'main' : 'trigger'}>
       <DialogClose className="close" aria-label={t('answer.close')}><Icon name="close"/></DialogClose>
       <DialogTitle>{t(question.title)}</DialogTitle>
       {open && <AnswerForm t={t} locale={locale} subject={guest.partner} question={question} answer={guest.answers[question.id]}
         onCancel={() => setOpen(false)}
         onKeep={() => setOpen(false)}
         onCleared={() => { setChanged(true); setOpen(false); onCleared(question.id) }}
-        onSaved={next => { setChanged(true); setOpen(false); onSaved(next); onShowInsights() }}/>}
+        onSaved={next => { setChanged(true); setOpen(false); onSaved(next); if (!stay) onShowInsights() }}
+        ask={!stay && <AskControl t={t} guest={guest} onFlagged={onFlagged} question={question}/>}/>}
     </DialogContent>
   </Dialog>
 }

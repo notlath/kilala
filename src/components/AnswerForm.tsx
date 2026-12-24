@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Field, FieldDescription, FieldLabel } from '@ui-sdk/react/field'
 import { Radio, RadioGroup, RadioIndicator } from '@ui-sdk/react/radio'
@@ -36,10 +36,12 @@ type AnswerFormProps = {
   // Moves on without saving, so the committed answer stays as it was.
   onNext?: () => void
   last?: boolean
+  // The ask-list control. It saves on its own and never touches the draft.
+  ask?: ReactNode
 }
 
 export default function AnswerForm({
-  t, locale, subject, question, answer, unsaved, onSaved, onCleared, onKeep, onCancel, onBack, onNext, last,
+  t, locale, subject, question, answer, unsaved, onSaved, onCleared, onKeep, onCancel, onBack, onNext, last, ask,
 }: AnswerFormProps) {
   const [draft, setDraft] = useState(unsaved ?? draftFrom(answer))
   const [attempted, setAttempted] = useState(false)
@@ -122,6 +124,7 @@ export default function AnswerForm({
       </Field>}
       <WrittenField label={t('answer.note')} hint={t('answer.noteHint')} error={describe(noteIssue)}
         value={draft.note} onChange={note => setDraft({ ...draft, note })}/>
+      {ask}
       {(dirty || answer) && <p className="answer-state">
         {dirty ? t('answer.unsaved') : answer && t('answer.updated', { date: formatDay(locale, answer.updatedAt) })}
       </p>}
@@ -150,7 +153,8 @@ export default function AnswerForm({
 
 // The line the user sees, counting blank lines.
 function longLine({ value }: AnswerDraft) {
-  const entries = value?.type === 'list' ? value.entries : value?.type === 'multi' ? value.custom ?? [] : []
+  const entries = value?.type === 'list' ? value.entries : value?.type === 'multi' ? value.custom ?? []
+    : value?.type === 'dates' ? value.entries.map(entry => entry.label) : []
   return entries.findIndex(isEntryTooLong) + 1
 }
 

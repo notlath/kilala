@@ -1,4 +1,5 @@
 import { answer } from './answer'
+import { ask } from './ask'
 import { dates } from './dates'
 import { discover } from './discover'
 import { flow } from './flow'
@@ -16,6 +17,7 @@ import { welcome } from './welcome'
 
 const en = {
   ...answer.en,
+  ...ask.en,
   ...dates.en,
   ...discover.en,
   ...flow.en,
@@ -41,6 +43,7 @@ export const messages: Record<Locale, Record<MessageKey, string>> = {
   en,
   fil: {
     ...answer.fil,
+    ...ask.fil,
     ...dates.fil,
     ...discover.fil,
     ...flow.fil,

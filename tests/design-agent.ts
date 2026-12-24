@@ -94,10 +94,21 @@ async function run() {
     {ref: 'Day', action: 'setValue', args: ['29']},
     {ref: 'Save answer', action: 'press'},
   )
-  await waitFor('Finish section')
-  await act({ref: 'Finish section', action: 'press'})
-  await waitFor('Review: Important dates')
+  await waitFor('Next')
+  await act({ref: 'All sections', action: 'press'})
+  await waitFor('Continue: Important dates')
   checkText('February 29')
+
+  await act({ref: 'Main navigation', action: 'setValue', args: ['Today']})
+  await waitFor('Edit answer')
+  await act({ref: 'Edit answer', action: 'press'})
+  await waitFor('Ask my partner')
+  await act({ref: 'Ask my partner', action: 'toggle'})
+  await act({ref: 'Cancel', action: 'press'})
+  await waitFor('Ask-list (1)')
+  await act({ref: 'Ask-list (1)', action: 'press'})
+  await waitFor('Remove from ask-list: When Mika has a hard day, what helps most?')
+  checkNames('Things I still want to learn', 'Write your own questions')
 }
 
 window.addEventListener('load', () => requestAnimationFrame(() => requestAnimationFrame(() => {

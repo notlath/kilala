@@ -8,7 +8,7 @@ import type { ScreenProps } from './ScreenProps'
 export default function Insights(screen: ScreenProps) {
   const { t, locale, guest } = screen
   const [referenceDate] = useState(() => Date.now())
-  const suggestions = recommend({ answers: guest.answers }, { referenceDate })
+  const suggestions = recommend({ answers: guest.answers, flags: guest.flags }, { referenceDate })
   const unmatched = suggestions.every(item => !item.because.length)
   return <>
     <h1>{t('insights.title')}</h1>

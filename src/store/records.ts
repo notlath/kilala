@@ -13,6 +13,11 @@ export type Answer = AnswerContent & {
   revision: number
   updatedAt: number
 }
+// A guess still needs asking. Anything the guest saw or was told can come off the ask-list.
+export function isResolved(answer: Answer | undefined) {
+  return answer !== undefined && answer.source !== 'guess'
+}
+
 export type AskListItem = { profileId: string; questionId: QuestionId }
 export type LocaleSetting = { key: 'locale'; value: Locale }
 // The question to reopen while a section is unfinished. It never holds draft text.
@@ -26,4 +31,5 @@ export function clearedKey(profileId: string, questionId: QuestionId): ClearedSe
 }
 
 export type AnswerMap = Partial<Record<QuestionId, Answer>>
-export type Guest = { partner: Profile; answers: AnswerMap }
+// Flags are the questions on the ask-list. They are kept apart from answers.
+export type Guest = { partner: Profile; answers: AnswerMap; flags: QuestionId[] }

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import AskControl from './components/AskControl'
 import Recovery, { StorageNotice } from './components/Recovery'
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs'
 import Icon from './components/Icon'
-import type { QuestionId } from './catalog'
+import { findQuestion, type QuestionId } from './catalog'
 import type { MessageKey } from './i18n'
 import { Session, useGuestSession, useWorkspaceReset } from './session'
 import Discover from './screens/Discover'
@@ -10,7 +11,7 @@ import Insights from './screens/Insights'
 import Settings from './screens/Settings'
 import Today from './screens/Today'
 import Welcome from './screens/Welcome'
-import { saveResume, type Answer } from './store'
+import { isResolved, saveResume, type Answer } from './store'
 import './App.css'
 
 const destinations = ['today', 'discover', 'insights'] as const
@@ -25,7 +26,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
   const { t } = language
   const [onboarded, setOnboarded] = useState(false)
   const [tab, setTab] = useState<(typeof destinations)[number]>('today')
-  const [notice, setNotice] = useState<{ id: number; message: MessageKey } | null>(null)
+  const [notice, setNotice] = useState<{ id: number; message: MessageKey; saved?: QuestionId } | null>(null)
   const [announcement, setAnnouncement] = useState(message)
   const main = useRef<HTMLElement>(null)
   // A change can remove the suggestion that held the open editor, which leaves focus nowhere.
@@ -54,9 +55,9 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
     </main>
   </Session>
 
-  const announce = (message: MessageKey) => {
+  const announce = (message: MessageKey, saved?: QuestionId) => {
     setAnnouncement('')
-    setNotice(current => ({ id: (current?.id ?? 0) + 1, message }))
+    setNotice(current => ({ id: (current?.id ?? 0) + 1, message, saved }))
   }
   const show = (questionId: QuestionId, answer: Answer | null) => setGuest(current => {
     if (!current) return current
@@ -69,11 +70,19 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
     guest,
     onSaved: (answer: Answer) => {
       show(answer.questionId, answer)
-      announce('answer.saved')
+      announce('answer.saved', answer.questionId)
     },
     onCleared: (questionId: QuestionId) => {
       show(questionId, null)
       announce('answer.cleared')
+    },
+    onFlagged: (questionId: QuestionId, flagged: boolean) => {
+      setGuest(current => {
+        if (!current) return current
+        const others = current.flags.filter(id => id !== questionId)
+        return { ...current, flags: flagged ? [...others, questionId] : others }
+      })
+      announce(flagged ? 'ask.added' : 'ask.removed')
     },
     onKept: show,
     onShowInsights: () => {
@@ -81,6 +90,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
       setTab('insights')
     },
   }
+  const saved = notice?.saved && findQuestion(notice.saved)
   return <Session value={session}><Tabs value={tab} onValueChange={value => {
     if (!value) return
     setTab(value)
@@ -101,6 +111,7 @@ function Workspace({ message, restart }: { message: string; restart: (message: s
         {announcement}
         {session.temporary ? t('recovery.active') : notice && <span key={notice.id}>{t(notice.message)}</span>}
       </p>
+      {saved && guest.flags.includes(saved.id) && isResolved(guest.answers[saved.id]) && <AskControl {...screen} question={saved} remove/>}
       <TabsPanel value="today"><Today {...screen} editorOpen={onboarded}/></TabsPanel>
       <TabsPanel value="discover"><Discover {...screen} resume={resume} onResume={next => {
         setResume(next)
