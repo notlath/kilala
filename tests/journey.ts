@@ -23,3 +23,17 @@ export function denyNextWrite() {
     throw new DOMException('Storage full', 'QuotaExceededError')
   }
 }
+
+export function pauseNextOpen() {
+  const open = IDBFactory.prototype.open
+  IDBFactory.prototype.open = function (name, version) {
+    IDBFactory.prototype.open = open
+    const request = open.call(this, name, version)
+    request.addEventListener('success', event => {
+      event.stopImmediatePropagation()
+      window.addEventListener('resume', () => request.dispatchEvent(new Event('success')), { once: true })
+      document.title = 'Paused'
+    }, { once: true })
+    return request
+  }
+}

@@ -6,6 +6,8 @@
   font: 1rem/1.4 system-ui, sans-serif;
 }
 
+.answer-inputs { display: contents; }
+
 :is(.answer-choices, .answer-sources, .pronouns) {
   display: grid;
   gap: 8px;

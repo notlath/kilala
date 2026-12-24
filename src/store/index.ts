@@ -29,6 +29,13 @@ export type ClearResult = { status: 'committed' | 'temporary' } | Extract<SaveRe
 
 const storageFailure = (error: unknown): StorageFailure => ({ status: 'storage-failure', error })
 
+export function workspaceExists(profileId: string) {
+  return transact(['profiles'], 'readonly', async transaction => {
+    const current = await request(transaction.objectStore('profiles').index('role').getKey('partner'))
+    return current === profileId
+  }).catch(storageFailure)
+}
+
 export function loadGuest() {
   return transact(['profiles', 'answers', 'askList', 'settings'], 'readonly', async transaction => {
     const locale: LocaleSetting | undefined = await request(transaction.objectStore('settings').get('locale'))
@@ -37,7 +44,7 @@ export function loadGuest() {
     const partner = await findPartner(transaction)
     return {
       status: 'loaded' as const,
-      locale: locale?.value ?? null,
+      locale: locale?.value === 'fil' || locale?.value === 'en' ? locale.value : null,
       resume: questions.find(question => question.id === resume?.value)?.id ?? null,
       selfResume: questions.find(question => question.id === selfResume?.value)?.id ?? null,
       guest: partner ? await readGuest(transaction, partner) : null,
@@ -51,7 +58,7 @@ export async function createGuest(draft: ProfileDetails, temporary = false) {
   if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' as const }
   const profile: Profile = { id: crypto.randomUUID(), role: 'partner', nickname, pronouns: draft.pronouns }
   if (temporary) return { status: 'temporary' as const, guest: { partner: profile, answers: {}, self: {}, flags: [] } satisfies Guest }
-  return transact(['workspace', 'profiles', 'answers', 'askList'], 'readwrite', async transaction => {
+  const result = await transact(['workspace', 'profiles', 'answers', 'askList'], 'readwrite', async transaction => {
     const existing = await findPartner(transaction)
     const workspace: Workspace = { id: crypto.randomUUID(), createdAt: Date.now() }
     const partner = existing ?? profile
@@ -61,6 +68,16 @@ export async function createGuest(draft: ProfileDetails, temporary = false) {
     }
     return { status: 'committed' as const, guest: await readGuest(transaction, partner) }
   }).catch(storageFailure)
+  if (result.status === 'committed') requestPersistence()
+  return result
+}
+
+async function requestPersistence() {
+  try {
+    await navigator.storage?.persist?.()
+  } catch {
+    // Persistence is optional. The guest has already committed.
+  }
 }
 
 // started is the profile the draft began from. A profile has no revision, so its details are compared instead.

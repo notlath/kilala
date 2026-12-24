@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { answer, denyNextWrite, hardDayEntry, onboard } from './journey'
+import { answer, denyNextWrite, hardDayEntry, onboard, pauseNextOpen } from './journey'
 import { production } from './production'
 
 test.use({ baseURL: production, viewport: { width: 320, height: 700 } })
@@ -121,20 +121,6 @@ test('deletion dismisses an editor in another tab and Back cannot restore it', a
   await expect(history.getByRole('button', { name: 'Start' })).toBeVisible()
   await expect(history.getByText(/Mika/)).toHaveCount(0)
 })
-
-function pauseNextOpen() {
-  const open = IDBFactory.prototype.open
-  IDBFactory.prototype.open = function (name, version) {
-    IDBFactory.prototype.open = open
-    const request = open.call(this, name, version)
-    request.addEventListener('success', event => {
-      event.stopImmediatePropagation()
-      window.addEventListener('resume', () => request.dispatchEvent(new Event('success')), { once: true })
-      document.title = 'Paused'
-    }, { once: true })
-    return request
-  }
-}
 
 for (const pending of [true, false]) {
   test(`${pending ? 'pending' : 'late'} writes without BroadcastChannel cannot restore an erased workspace`, async ({ page, context }) => {
@@ -431,4 +417,25 @@ test('a tab still controlled by the old worker cannot restore its cache or block
   await context.setOffline(true)
   await page.reload()
   await expect(page.getByRole('button', { name: 'Start' })).toBeVisible()
+})
+
+test('returning without BroadcastChannel keeps a draft only while its workspace exists', async ({ page, context }) => {
+  await setup(page)
+  const other = await context.newPage()
+  await other.addInitScript(() => Object.defineProperty(window, 'BroadcastChannel', { value: undefined }))
+  await other.goto('/')
+  await other.getByRole('button', { name: hardDayEntry }).click()
+  await other.getByLabel('Note').fill('Unfinished')
+  const returnToTab = async () => {
+    await other.bringToFront()
+    await other.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  }
+  await returnToTab()
+  await page.bringToFront()
+  await confirm(page)
+  await expect(page.getByRole('status')).toHaveText('All Kilala data deleted.')
+  await expect(other.getByLabel('Note')).toHaveValue('Unfinished')
+  await returnToTab()
+  await expect(other.getByRole('button', { name: 'Start' })).toBeVisible()
+  await expect(other.getByText(/Mika/)).toHaveCount(0)
 })

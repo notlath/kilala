@@ -23,19 +23,25 @@ export default function AnswerEditor({
   t, locale, guest, subject, answers, onSaved, onCleared, onFlagged, onShowInsights, question: offered, title, ariaLabel, className, children,
   defaultOpen = false, stay = false, returnFocus = false,
 }: AnswerEditorProps) {
+  const [busy, setBusy] = useState(false)
   const [open, setOpen] = useState(defaultOpen)
   // Flagging can change which question Today offers. An open editor keeps its own, and the draft with it.
   const [opened, setOpened] = useState(offered)
   const question = open ? opened : offered
   const [changed, setChanged] = useState(false)
-  return <Dialog open={open} onOpenChange={next => { setOpened(offered); setOpen(next); setChanged(false) }}>
+  return <Dialog open={open} onOpenChange={(next, details) => {
+    if (!next && busy) return details.cancel()
+    setOpened(offered)
+    setOpen(next)
+    setChanged(false)
+  }}>
     <DialogTrigger className={className} aria-label={ariaLabel}>{children}</DialogTrigger>
     <DialogBackdrop className="shade"/>
     {/* Saving or clearing can remove the trigger, so focus goes to the updated screen instead. */}
     <DialogContent className="sheet" finalFocus={changed && !stay && !returnFocus ? 'main' : 'trigger'}>
       <DialogClose className="close" aria-label={t('answer.close')}><Icon name="close"/></DialogClose>
       <DialogTitle>{title ?? t(question.title)}</DialogTitle>
-      {open && <AnswerForm t={t} locale={locale} subject={subject} question={question} answer={answers[question.id]}
+      {open && <AnswerForm onBusyChange={setBusy} t={t} locale={locale} subject={subject} question={question} answer={answers[question.id]}
         onCancel={() => setOpen(false)}
         onKeep={() => setOpen(false)}
         onCleared={() => { setChanged(true); setOpen(false); onCleared(question.id) }}
