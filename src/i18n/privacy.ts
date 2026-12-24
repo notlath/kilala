@@ -28,7 +28,7 @@ const fil: Record<keyof typeof en, string> = {
   'privacy.working': 'Binubura ang data sa Kilala…',
   'privacy.deleted': 'Nabura na ang lahat ng data sa Kilala.',
   'privacy.failed': 'Hindi natuloy ang pagbura. Baka may natira pang data. Isara ang ibang Kilala tab at subukan ulit.',
-  'privacy.partial': 'Nabura na ang mga dating record pero hindi namin makumpirmang tapos na ang pagbura. Baka may natira pang data o offline copy. Subukan ulit para ma-check.',
+  'privacy.partial': 'Nabura na ang mga dating record pero hindi makumpirma kung tapos na ang pagbura. Baka may natira pang data o offline copy. Subukan ulit para ma-check.',
   'privacy.scope': 'Sa browser profile na ito sa device na ito lang naka-save ang data mo. Makikita ito ng sinumang gumagamit ng profile na ito.',
   'privacy.loss': 'Puwedeng mawala ang mga sagot mo kapag nag-clear ka ng site data o nagbakante ng space ang browser. Walang backup sa cloud para maibalik ang mga ito.',
   'privacy.processing': 'Hindi gumagamit ng analytics ang Kilala. Sa device na ito lang pinoproseso ang mga sagot mo.',

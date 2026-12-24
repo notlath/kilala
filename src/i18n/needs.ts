@@ -40,7 +40,7 @@ const en = {
 }
 
 const fil: Record<keyof typeof en, string> = {
-  'section.needs': 'Emotional needs',
+  'section.needs': 'Emosyonal na pangangailangan',
   'need.underStress.title': 'Kapag mahirap ang araw ni {nickname}, ano ang pinakanakakatulong?',
   'need.underStress.ask': 'Kapag stressful ang araw mo, ano ang nakakatulong sa ’yo?',
   'need.underStress.listen': 'May makikinig',

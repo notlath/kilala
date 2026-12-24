@@ -14,8 +14,9 @@ export function formatCalendarDate(locale: Locale, date: { month: number; day: n
 }
 
 // Today, tomorrow or a number of days, in the words of the language.
+// Avoids ICU's formal capitalized "Samakalawa" for +2 days in Filipino.
 export function formatDaysAway(locale: Locale, days: number) {
-  return new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }).format(days, 'day')
+  return new Intl.RelativeTimeFormat(locale, { numeric: days >= 0 && days <= 1 ? 'auto' : 'always' }).format(days, 'day')
 }
 
 export function monthNames(locale: Locale) {

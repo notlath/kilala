@@ -39,6 +39,29 @@ function checkText(...texts: string[]) {
 async function run() {
   await waitFor('Start')
   checkNames('Language', 'Start')
+  if (location.search === '?taglish') {
+    await act(
+      {ref: 'Language', action: 'setValue', args: ['Taglish']},
+      {ref: 'Magsimula', action: 'press'},
+    )
+    await waitFor('Nickname')
+    checkNames('Nickname', 'Pronouns (optional)', 'Magpatuloy')
+    await act(
+      {ref: 'Nickname', action: 'setValue', args: ['Mika']},
+      {ref: 'Magpatuloy', action: 'press'},
+    )
+    await waitFor('I-save ang sagot')
+    checkNames('Piliin ang lahat ng tugma.', 'Paano mo nalaman?', 'Note (optional)', 'I-save ang sagot', 'Kanselahin')
+    await act(
+      {ref: 'Piliin ang lahat ng tugma', action: 'setValue', args: [['Time alone muna']]},
+      {ref: 'Paano mo nalaman', action: 'setValue', args: ['Sinabi niya sa akin']},
+      {ref: 'I-save ang sagot', action: 'press'},
+    )
+    await waitFor('Baguhin ang sagot')
+    checkNames('Pangunahing navigation', 'Settings', 'Baguhin ang sagot')
+    checkText('Bigyan muna ng space si Mika', 'Sinabi niya sa akin')
+    return
+  }
   await act({ref: 'Start', action: 'press'})
   await waitFor('Nickname')
   checkNames('Nickname', 'Pronouns (optional)', 'Continue')

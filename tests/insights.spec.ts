@@ -35,29 +35,31 @@ const locales = [
   { language: 'English', headings: ['Communication tips', 'Emotional support', 'Relationship activities', 'Fit ideas to your plan', 'Date ideas', 'Gift suggestions', 'Questions to ask'], more: /^Show \d+ more: / },
   { language: 'Taglish', headings: ['Mga gabay sa komunikasyon', 'Emosyonal na suporta', 'Mga gawaing pang-relasyon', 'Iakma ang mga idea sa plano mo', 'Mga date idea', 'Mga mungkahing regalo', 'Mga tanong na puwedeng itanong'], more: /^Magpakita pa ng \d+: / },
 ]
-for (const { language, headings, more } of locales) {
-  test(`a complete profile starts with three suggestions per category in ${language} at 320px`, async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
-    await page.setViewportSize({ width: 320, height: 720 })
-    await openInsights(page, complete)
-    if (language === 'Taglish') {
-      await page.getByRole('button', { name: 'Settings' }).click()
-      await page.getByRole('radio', { name: 'Taglish' }).click()
-      await page.keyboard.press('Escape')
-    }
-    await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText(headings)
-    for (const name of headings) expect(await category(page, name).getByRole('article').count()).toBeLessThanOrEqual(3)
-    for (const trigger of await panel(page).getByRole('button', { name: more }).all()) await expect(trigger).toHaveAttribute('aria-expanded', 'false')
-    test.info().annotations.push({ type: 'length', description: `${await panel(page).getByRole('article').count()} cards, ${await page.evaluate(() => document.documentElement.scrollHeight)}px` })
+for (const width of [320, 1280]) {
+  for (const { language, headings, more } of locales) {
+    test(`a complete profile starts with three suggestions per category in ${language} at ${width}px`, async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' })
+      await page.setViewportSize({ width, height: 720 })
+      await openInsights(page, complete)
+      if (language === 'Taglish') {
+        await page.getByRole('button', { name: 'Settings' }).click()
+        await page.getByRole('radio', { name: 'Taglish' }).click()
+        await page.keyboard.press('Escape')
+      }
+      await expect(panel(page).getByRole('heading', { level: 2 })).toHaveText(headings)
+      for (const name of headings) expect(await category(page, name).getByRole('article').count()).toBeLessThanOrEqual(3)
+      for (const trigger of await panel(page).getByRole('button', { name: more }).all()) await expect(trigger).toHaveAttribute('aria-expanded', 'false')
+      test.info().annotations.push({ type: 'length', description: `${await panel(page).getByRole('article').count()} cards, ${await page.evaluate(() => document.documentElement.scrollHeight)}px` })
 
-    const ideas = category(page, headings[4])
-    await ideas.getByRole('button', { name: more }).click()
-    expect(await ideas.getByRole('article').count()).toBeGreaterThan(3)
-    const { violations } = await new AxeBuilder({ page })
-      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
-    expect(violations).toEqual([])
-    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
-  })
+      const ideas = category(page, headings[4])
+      await ideas.getByRole('button', { name: more }).click()
+      expect(await ideas.getByRole('article').count()).toBeGreaterThan(3)
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()
+      expect(violations).toEqual([])
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0)
+    })
+  }
 }
 
 test('the rest of a category opens and closes by keyboard, and its first new card is next', async ({ page }) => {

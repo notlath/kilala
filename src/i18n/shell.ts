@@ -1,4 +1,5 @@
 const en = {
+  'shell.title': 'Kilala — Get to know your partner',
   'nav.label': 'Main navigation',
   'nav.today': 'Today',
   'nav.discover': 'Discover',
@@ -13,7 +14,8 @@ const en = {
 }
 
 const fil: Record<keyof typeof en, string> = {
-  'nav.label': 'Main navigation',
+  'shell.title': 'Kilala — Mas kilalanin ang partner mo',
+  'nav.label': 'Pangunahing navigation',
   'nav.today': 'Today',
   'nav.discover': 'Discover',
   'nav.insights': 'Insights',
