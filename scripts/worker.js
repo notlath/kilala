@@ -29,7 +29,7 @@ self.addEventListener('message', event => {
 self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(names => Promise.all(
     names.filter(name => name.startsWith(prefix) && name !== cacheName).map(name => caches.delete(name)),
-  )))
+  )).then(() => self.clients.claim()))
 })
 
 self.addEventListener('fetch', event => {

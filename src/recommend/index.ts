@@ -1,3 +1,6 @@
+export { dateIdeas, giftIdeas } from './catalog'
+export { insightsMessages } from './messages'
+export type { InsightsMessageKey } from './messages'
 import { conversationStarters } from './discovery'
 import { support } from './support'
 import type { CategoryRules } from './types'

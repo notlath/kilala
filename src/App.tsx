@@ -5,14 +5,15 @@ import Icon from './components/Icon'
 import type { QuestionId } from './catalog'
 import type { MessageKey } from './i18n'
 import { Session, useGuestSession, useWorkspaceReset } from './session'
-import Discover from './screens/Discover'
-import Insights from './screens/Insights'
+import { createLazyScreen } from './components/LazyScreen'
 import Settings from './screens/Settings'
 import Today from './screens/Today'
 import Welcome from './screens/Welcome'
 import { saveResume, type Answer } from './store'
 import './App.css'
 
+const Discover = createLazyScreen(() => import('./screens/Discover'))
+const Insights = createLazyScreen(() => import('./screens/Insights'))
 const destinations = ['today', 'discover', 'insights'] as const
 
 export default function App() {
