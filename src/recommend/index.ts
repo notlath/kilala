@@ -9,7 +9,7 @@ import { activities } from './activities'
 import { communication } from './communication'
 import { addQuestions, conversationStarters, isEmptyProfile, ruleCategories } from './discovery'
 import { giftOccasion, planDates, planGifts } from './ideas'
-import { sortRecommendations } from './policy'
+import { showEachRuleFirst, sortRecommendations } from './policy'
 import { support } from './support'
 import type { CategoryRules, RecommendationCategory, RecommendationProfile } from './types'
 
@@ -26,7 +26,7 @@ export const recommend: CategoryRules = (profile, context) => {
   const dates = planDates(profile, context)
   const gifts = planGifts(profile, context)
   const matched = [
-    ...[communication, support, activities].flatMap(rules => sortRecommendations(rules(profile, context))),
+    ...[communication, support, activities].flatMap(rules => showEachRuleFirst(sortRecommendations(rules(profile, context)))),
     ...dates.items,
     ...gifts.items,
   ]

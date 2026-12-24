@@ -102,9 +102,9 @@ test('an observation stays an action and is identified as an observation', () =>
   expect(item).toMatchObject({ id: 'support.matched.comfort', kind: 'action', warnings: ['recommendation.warning.observed'] })
 })
 
-test('each selected choice gets one suggestion in catalog order followed by noAdvice when advice is absent', () => {
+test('each selected choice gets one suggestion in catalog order, with noAdvice after the first when advice is absent', () => {
   expect(recommend(profile(['distraction', 'listen'], 'confirmed'), context).filter(item => item.category === 'support').map(item => item.id))
-    .toEqual(['support.matched.listen', 'support.matched.distraction', 'support.noAdvice'])
+    .toEqual(['support.matched.listen', 'support.noAdvice', 'support.matched.distraction'])
 })
 
 test('answers that match no rule yet still leave conversation starters', () => {
@@ -277,10 +277,10 @@ test.each<['confirmed' | 'observed' | 'guess', string[]]>([
     },
   }, context).filter(item => item.category === 'activities')
 
-  expect(items.map(item => item.id)).toEqual(['act.thanks.0', 'act.thanks.1', 'act.reciprocate.words', 'act.reciprocate.help'])
+  expect(items.map(item => item.id)).toEqual(['act.thanks.0', 'act.reciprocate.words', 'act.thanks.1', 'act.reciprocate.help'])
   for (const item of items) expect(item).toMatchObject({ kind: 'action', warnings })
   expect(items[0].values).toEqual({ item: 'Making breakfast' })
-  expect(items[1].values).toEqual({ item: 'Driving home' })
+  expect(items[2].values).toEqual({ item: 'Driving home' })
 })
 
 test.each<['confirmed' | 'observed' | 'guess', 'action' | 'ask', string[]]>([
@@ -332,7 +332,7 @@ test.each<['confirmed' | 'observed' | 'guess', 'action' | 'ask', string[]]>([
     for (const item of items) expect(item).toMatchObject({ kind: 'ask', warnings })
     return
   }
-  expect(items.map(item => item.id)).toEqual(['act.qualityTime.conversation', 'act.qualityTime.quiet', 'act.afterConflict.spaceFirst'])
+  expect(items.map(item => item.id)).toEqual(['act.qualityTime.conversation', 'act.afterConflict.spaceFirst', 'act.qualityTime.quiet'])
   for (const item of items) expect(item).toMatchObject({ kind: 'action', warnings })
 })
 
@@ -358,8 +358,8 @@ test('act.afterConflict ignores notSure and custom-only text, and activities sor
   }, context).filter(item => item.category === 'activities')
   expect(ordered.map(item => item.id)).toEqual([
     'act.caring.attention',
-    'act.caring.help',
     'act.afterConflict.closeness',
+    'act.caring.help',
     'act.thanks.0',
     'act.qualityTime.ask',
   ])

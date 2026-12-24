@@ -184,7 +184,7 @@ Initial catalog size: approximately 40 date ideas and 25 gift ideas. This is an 
 
 1. The categories have one order: communication, support, activities, dates, gifts, questions to ask. If an occasion is 30 days or less in the future, gifts come first.
 2. Each category shows 3 recommendations maximum. A "Show more" control shows the remainder.
-3. Order in a category: rules with confirmed answers, then observed, then guess. Then by the factor rank in `RESEARCH.md`, Section 5. Date and gift ideas use the order in Section 7.
+3. Order in a category: rules with confirmed answers, then observed, then guess. Then by the factor rank in `RESEARCH.md`, Section 5. In communication, support and activities, items with the same source show the first card of each rule, then the remaining cards in that order. Date and gift ideas use the order in Section 7.
 4. A category with no matched rule shows 1 to 3 discovery questions for that category. `categoryQuestions` in `src/recommend/discovery.ts` defines them. Unanswered questions come first. If there are none, the category shows its guessed, old or flagged questions. A question appears once on the screen. If filters or exclusions removed every idea, the category explains that and shows no questions.
 5. An empty profile shows only `ask.starter` and a link to the questionnaire. (`PRD.md`, AC10.)
 6. The engine is a pure function: `recommend(profile, context) → Recommendation[]`. The same input gives the same output.

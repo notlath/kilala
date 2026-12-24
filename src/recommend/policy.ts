@@ -98,6 +98,16 @@ export function sortRecommendations(items: readonly Recommendation[]): Recommend
   })
 }
 
+// Inside one source level, the first card of each rule comes before a second card of any rule.
+// An ID starts with its category and rule, as in support.matched.listen.
+export function showEachRuleFirst(sorted: readonly Recommendation[]): Recommendation[] {
+  const groupOf = ({ id, because }: Recommendation) => [rankOfReasons(because), ...id.split('.').slice(0, 2)].join('.')
+  const groups = sorted.map(groupOf)
+  const first = new Set(sorted.filter((item, index) => groups.indexOf(groupOf(item)) === index))
+  return [...sorted].sort((left, right) =>
+    rankOfReasons(left.because) - rankOfReasons(right.because) || Number(first.has(right)) - Number(first.has(left)))
+}
+
 function rankOfSource(source: Source | null) {
   return source === null ? 0 : sourceRank[source]
 }
