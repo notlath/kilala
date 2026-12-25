@@ -21,9 +21,10 @@ test('the prompt asks for each part of a plan and says "your partner"', () => {
   expect(system.content).toMatch(/three to five/i)
   expect(system.content).toContain('"your partner"')
   expect(user.role).toBe('user')
-  for (const part of ['Try a Thai dinner spot together', 'Share a curry.', '500 to 2000 pesos', 'together in person', 'food.cuisines: ["Thai"]']) {
+  for (const part of ['Try a Thai dinner spot together', 'Share a curry.', '500 to 2000 pesos', 'together in person', '\ncuisines: ["Thai"]']) {
     expect(user.content).toContain(part)
   }
+  expect(user.content).not.toContain('food.')
 })
 
 // SEA-LION repeated the request instead of answering it when the last thing it read was the request as JSON.
@@ -38,7 +39,7 @@ test('food limits come first and are asked for only when there are any', () => {
     ...request.answers, { questionId: 'food.restrictions', entries: ['Beef'] }, { questionId: 'food.dislikes', entries: ['Okra'] },
   ] })
   expect(system.content).toMatch(/most important first:\n- Treat each food under "Must avoid" as a serious allergy/)
-  expect(user.content).toContain('Must avoid: ["Beef"]\nDislikes: ["Okra"]\nfood.cuisines: ["Thai"]')
+  expect(user.content).toContain('Must avoid: ["Beef"]\nDislikes: ["Okra"]\ncuisines: ["Thai"]')
   expect(planMessages(request)[0].content).not.toMatch(/Must avoid|Dislikes/)
 })
 

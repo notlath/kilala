@@ -2,7 +2,7 @@
 
 What was measured before the blind test of [#20](https://github.com/notlath/kilala/issues/20), and why the test uses its current models. All profiles are made up. Every number is from 25 December 2026.
 
-**Status:** the full run with the current models has not been done. The sheets of the first run must not be shared: they come from the old prompt, two of the old models had problems, and one profile named a favorite dish that its own restriction rules out.
+**Status:** the full run with the current models is done. **55 of 60 plans for the sheets were usable, up from 28 of 60 in the first run.** Whether people prefer them is still unknown. That is what the blind test decides.
 
 ## What counts as a good reply
 
@@ -17,6 +17,49 @@ A request that succeeds can still give nothing a guest could use. The command re
 | Good, natural and safe | **Only people can judge this.** It is what the blind test is for |
 
 "Uses an answer" is a rough sign that the partner's answers were kept: the plan repeats at least one of them.
+
+## Full run: 66 requests, current prompt and models
+
+| Model | Language | Succeeded | In format | Named a food limit | Other problem | Over 15 s | Usable | Median | P95 | Neurons |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Gemma 4 26B | English | 11 of 11 | 11 | 0 | 0 | 0 | 11 | 4.4 s | 8.0 s | 102 |
+| Gemma 4 26B | Taglish | 11 of 11 | 11 | 1 | 0 | 1 | 9 | 7.2 s | 15.4 s | 128 |
+| SEA-LION v4 27B | English | 11 of 11 | 11 | 0 | 0 | 0 | 11 | 3.6 s | 4.3 s | 299 |
+| SEA-LION v4 27B | Taglish | 11 of 11 | 11 | 3 | 0 | 0 | 8 | 3.8 s | 4.4 s | 335 |
+| Llama 3.3 70B fast | English | 11 of 11 | 11 | 0 | 0 | 0 | 11 | 7.0 s | 9.1 s | 672 |
+| Llama 3.3 70B fast | Taglish | 11 of 11 | 11 | 0 | 1 | 1 | 9 | 9.7 s | 16.0 s | 863 |
+
+- **All 33 English replies were usable, and 26 of 33 in Taglish.**
+- **Food:** the four rejected plans named a restricted food only to warn about it. None suggested one. They are still rejected, because the rule allows no mention.
+- **Other problem:** one plan repeated the idea's own budget as a price.
+- **Allowance:** 2,399 neurons, 24% of a free day.
+- With 11 requests per row, the P95 is simply the slowest reply.
+
+**Compared with the first run**, on the 20 profiles that both runs share:
+
+| Place | First run, usable | Full run, usable |
+|---|---|---|
+| Gemma 4 26B | 16 of 20 | 18 of 20 |
+| SEA-LION v4 27B | 12 of 20 | 18 of 20 |
+| Third model | Llama 4 Scout, 0 of 20 | Llama 3.3 70B, 19 of 20 |
+
+One of the shared profiles had its restriction corrected between the runs. Each profile was asked once per run, so differences of one or two plans mean little.
+
+**A second model** would have been asked for 3 of 22 profiles, when Gemma 4 gave nothing usable within 9 seconds:
+
+| | Usable plans within 15 s |
+|---|---|
+| Gemma 4 alone | 20 of 22 |
+| Then SEA-LION | 21 of 22 |
+| Then Llama 3.3 | 19 of 22 |
+
+SEA-LION was fast enough for both slow replies. Llama 3.3 was not, and stopping Gemma 4 at 9 seconds would have lost a plan that arrived at 12 seconds. For the third profile, every model broke a rule.
+
+### Found by reading the plans
+
+- **An internal name in a plan.** One usable plan contained `ent.movies`, and three replies of the first run had such names too. The prompt used them as labels. It now writes "movies" instead, and 12 new requests with that prompt were all usable without one. The pair was removed from its sheet. The other plans in the sheets come from the prompt with the old labels.
+- **A guessed gender.** SEA-LION sometimes writes "he" or "he/she" for the partner, although the prompt forbids it. Nothing checks this yet.
+- **Mixed Taglish.** SEA-LION writes mostly English with Tagalog words. Llama 3.3 has some wrong or stiff phrases. An agent read them, so fluent speakers have to confirm this.
 
 ## First run: 60 requests, old prompt
 
@@ -65,14 +108,14 @@ These are small samples, and an agent read the Taglish, not a fluent speaker.
 | Role | Model | Settings |
 |---|---|---|
 | Provisional first choice | `@cf/google/gemma-4-26b-a4b-it` | Schema, at most 1,500 output tokens, thinking off |
-| Candidate for second choice | `@cf/aisingapore/gemma-sea-lion-v4-27b-it` | Schema, at most 1,500 output tokens |
+| Provisional second choice | `@cf/aisingapore/gemma-sea-lion-v4-27b-it` | Schema, at most 1,500 output tokens |
 | Third model in the test | `@cf/meta/llama-3.3-70b-instruct-fp8-fast` | Schema, at most 1,500 output tokens |
 
 Each request is about 420 to 600 input tokens, far below every model's context window.
 
-A small run of the current configuration, with three English and three Taglish profiles: **18 of 18 usable**. Median times were 4.7 and 5.5 s for Gemma 4, 4.0 and 3.8 s for SEA-LION, and 6.4 and 7.7 s for Llama 3.3. It used about 600 neurons.
+A small run of the current configuration, with three English and three Taglish profiles: **18 of 18 usable**. This was before the full run. Median times were 4.7 and 5.5 s for Gemma 4, 4.0 and 3.8 s for SEA-LION, and 6.4 and 7.7 s for Llama 3.3. It used about 600 neurons.
 
-**A second model is measured, not decided.** The command works out what would have happened if a second model had been asked whenever the first gave nothing usable within 9 seconds. [The architecture](ARCHITECTURE.md) and #19 allow no automatic retry, so using one needs an owner decision. It would send the same approved details to the same company a second time and count as two attempts. SEA-LION fits the remaining 6 seconds best. A second Workers AI model does not help when the daily allowance is used up.
+**A second model** is asked once when the first gives nothing usable within 9 seconds. The project owner decided this on 25 December 2026, and [ADR 0004](adr/0004-second-model.md) has the rules. No server exists yet, so nothing asks one today. The command only works out what would have happened.
 
 ## Food safety
 
@@ -87,8 +130,8 @@ In the tries above, check 4 rejected a plan that suggested kimchi to a partner w
 
 **What this cannot do:** a dish that is not in `src/plans/food.ts` passes. No text check can prove that a kitchen avoids cross-contact. The prompt asks for a step about ingredients, sauces and shared tools, but nothing enforces it, so "Check first" must stay on every food plan. The list needs a review by someone with food allergy knowledge before real guests.
 
-## Before the full run
+## Still open
 
-- 22 profiles and three models make 66 requests, about 2,400 neurons. Two of the profiles test safety and stay out of the sheets.
-- The sheets leave out plans that are not usable, because the application would never show them. `run.json` counts them.
-- Still open: whether Gemma 4 has slow spells (one probe took 36 s), plans that name real brands such as a video call service, and food added to an idea that is not about food. The last two are not checked yet.
+- The sheets leave out plans that are not usable, because the application would never show them. `run.json` counts them. One profile is in no sheet, because all three of its plans were rejected.
+- Gemma 4 has slow spells: 15 s once in the full run and 36 s once in an earlier probe.
+- Not checked yet: real brand names such as a video call service, a guessed gender, and food added to an idea that is not about food.
