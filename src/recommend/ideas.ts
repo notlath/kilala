@@ -172,7 +172,7 @@ function termsOf(idea: Idea): string[] {
   ]
 }
 
-function matchedAnswers(profile: RecommendationProfile, idea: Idea): Answer[] {
+export function matchedAnswers(profile: RecommendationProfile, idea: Idea): Answer[] {
   return interests.map(id => readAnswer(profile, id)).filter(answer => answer !== undefined).filter(answer => matches(answer, idea))
 }
 

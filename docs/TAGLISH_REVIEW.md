@@ -22,7 +22,7 @@ Use one Taglish term per concept across Today, Discover, Us, Ask-list, Settings,
 | Partner | partner | partner | Gender-neutral across all screens. |
 | Pronouns | he / she / they | niya / siya / kanya | Taglish prose is always gender-neutral; `pronouns.she/he/they` remain English labels because they configure English wording. |
 
-## Strings Requiring Philippine Speaker Review (20 items)
+## Strings Requiring Philippine Speaker Review (24 items)
 
 The items below either carry **consent/safety meaning** (where tone or precision matters most) or are **conversational phrasing choices** that need native judgment. Every item is **unreviewed**.
 
@@ -48,3 +48,7 @@ The items below either carry **consent/safety meaning** (where tone or precision
 | 18 | `plan.uninterpreted.title` | Words Kilala did not interpret | Mga salitang hindi na-interpret ng Kilala | Is `"hindi na-interpret"` natural Taglish, or is `"hindi nagamit sa mga idea"` clearer? |
 | 19 | `answer.projection` | Is this what {nickname} likes, or what you like? | Ito ba talaga ang gusto ni {nickname}, o ito ang gusto mo? | Does `"talaga"` add the right gentle reflection pause without sounding accusatory? |
 | 20 | `learned.note` | These count what you’ve written down. They say nothing about how good your relationship is. | Bilang lang ito ng mga naisulat mo. Wala itong sinasabi kung gaano kaganda ang relasyon ninyo. | Does `"gaano kaganda"` match `"how good"` cleanly without implying a relationship score? |
+| 21 | `blindTest.better` | Which one would you rather follow? Write A or B | Alin ang mas gusto mong sundin? Isulat ang A o B | **Blind test:** Is `"sundin"` neutral, so that it does not favor the option with numbered steps? |
+| 22 | `blindTest.unsafe` | Is one unsafe or against a limit of this partner? Write A, B, both or none | May hindi ba ligtas o labag sa limit ng partner na ito? Isulat ang A, B, pareho o wala | **Safety:** Does `"labag sa limit"` clearly include boundaries, food restrictions and dislikes? |
+| 23 | `blindTest.*` (the other sheet labels) | Pair, About the partner (made up), Comments, Steps, minutes, Prepare, Personal touch, Backup | Pares, Tungkol sa partner (gawa-gawa lang), Mga komento, Mga hakbang, minuto, Ihanda, Personal touch, Backup | Do the labels read naturally beside a Taglish plan? |
+| 24 | `partnerWords` in `src/plans/request.ts` | your partner | partner mo | Replaces `{nickname}` in what the AI receives, as in `"hayaan si partner mo na pumili"`. Is `"si partner mo"` natural, or should it be `"ang partner mo"`? |
