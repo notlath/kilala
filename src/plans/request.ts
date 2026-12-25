@@ -24,7 +24,7 @@ export function planRequest(
   const idea = item.kind === 'action' && dateIdeas.find(({ id }) => id === item.id)
   if (!idea) return null
   const t = createTranslator(language, { nickname: partnerWords[language], pronouns: null }, dateIdeaMessages)
-  const nickname = guest.partner.nickname.toLowerCase()
+  const nickname = comparable(guest.partner.nickname)
   const { 'food.restrictions': restrictions, 'food.dislikes': dislikes } = guest.answers
   if (idea.foodRelated && restrictions && writtenIn(restrictions).some(namesPartner)) return null
 
@@ -49,8 +49,13 @@ export function planRequest(
   }
 
   function namesPartner(entry: string) {
-    return entry.toLowerCase().includes(nickname)
+    return comparable(entry).includes(nickname)
   }
+}
+
+// Splits accents from their letters, so é and ñ compare equal however they were typed.
+function comparable(text: string) {
+  return text.toLowerCase().normalize('NFD')
 }
 
 function writtenIn(answer: Answer) {

@@ -1,7 +1,7 @@
 // Calls three real AI models with made-up profiles, for the AI plan blind test. Only a person starts this:
 //   node scripts/blind-test.mjs
 // Nothing else may run it. README.md explains the two environment variables and the files it writes.
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
 
 const account = process.env.CLOUDFLARE_ACCOUNT_ID ?? ''
@@ -24,38 +24,50 @@ const { buildSheets, toCsv } = await vite.ssrLoadModule('/src/plans/blindTest/sh
 await vite.close()
 
 const startedAt = new Date().toISOString()
+const folder = `blind-test-runs/${startedAt.replaceAll(':', '-')}`
+const [share, secret] = [`${folder}/for-participants`, `${folder}/keep-private`]
+await mkdir(secret, { recursive: true })
 const calls = []
+const requests = []
 const results = []
 for (const profile of profiles) {
   const request = firstRequest(profile)
   const plans = []
+  requests.push(planMessages(request))
   // One at a time, so the calls do not slow each other down. A failed call is never repeated.
   for (const { id, settings } of models) {
     const { call, plan } = await ask(id, { messages: planMessages(request), ...settings })
     calls.push({ profile: profile.id, model: id, ...call })
     plans.push(plan)
+    await saveRun()
     console.log(`${calls.length}/${profiles.length * models.length} ${(call.ms / 1000).toFixed(1)} s ${call.error ?? (plan ? 'ok' : 'not in the requested format')}`)
   }
   results.push({ profile, request, plans })
-  if (calls.every(({ error }) => error)) {
-    console.error('Stopped: every model failed on the first profile. Nothing was written.')
+  if (calls.every(({ inFormat }) => !inFormat)) {
+    console.error(`Stopped: no model returned the requested format for the first profile. The replies are in ${secret}/run.json.`)
     process.exit(1)
   }
 }
 
-const folder = `blind-test-runs/${startedAt.replaceAll(':', '-')}`
-const [share, secret] = [`${folder}/for-participants`, `${folder}/keep-private`]
 const { sheets, key } = buildSheets(results, models.map(({ id }) => id), Math.random)
-const summary = summarize(calls)
-await mkdir(share, { recursive: true })
-await mkdir(secret)
+await mkdir(share)
 await Promise.all([
   ...sheets.map((rows, index) => writeFile(`${share}/sheet-${index + 1}.csv`, toCsv(rows))),
   writeFile(`${secret}/answer-key.csv`, toCsv(key)),
-  writeFile(`${secret}/run.json`, JSON.stringify({ startedAt, summary, calls, requests: results.map(({ request }) => planMessages(request)) }, null, 2)),
 ])
-console.table(summary)
+console.table(summarize(calls))
 console.log(`Share only ${share}. ${secret} says which side is AI.`)
+
+// Saved after every reply, so stopping a run keeps them. Renamed into place, so the file is always complete.
+async function saveRun() {
+  const file = `${secret}/run.json`
+  await writeFile(`${file}.part`, hide(JSON.stringify({ startedAt, summary: summarize(calls), calls, requests }, null, 2)))
+  await rename(`${file}.part`, file)
+}
+
+function hide(text) {
+  return text.replaceAll(token, '[token]').replaceAll(new RegExp(account, 'gi'), '[account]')
+}
 
 async function ask(model, body) {
   const started = performance.now()
@@ -73,7 +85,7 @@ async function ask(model, body) {
     const { reply, tokens } = readReply(received)
     if (!response.ok) {
       const reasons = (received?.errors ?? []).map(({ code, message }) => `${code} ${message}`).join('; ')
-      return { call: { ms, inFormat: false, tokens, error: `HTTP ${response.status} ${reasons}`.replaceAll(token, '[token]'), reply }, plan: null }
+      return { call: { ms, inFormat: false, tokens, error: hide(`HTTP ${response.status} ${reasons}`), reply }, plan: null }
     }
     const plan = readPlan(reply)
     return { call: { ms, inFormat: plan !== null, tokens, error: null, reply }, plan }

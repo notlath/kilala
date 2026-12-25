@@ -45,11 +45,13 @@ Today shows what the pure `dashboard` in `src/catalog/dashboard.ts` returns: the
 | Variable | Value |
 |---|---|
 | `CLOUDFLARE_ACCOUNT_ID` | The account ID of a Cloudflare account on the Workers Free plan |
-| `CLOUDFLARE_AUTH_TOKEN` | A [Workers AI API token](https://developers.cloudflare.com/workers-ai/get-started/rest-api/). The command never prints or saves it |
+| `CLOUDFLARE_AUTH_TOKEN` | A [Workers AI API token](https://developers.cloudflare.com/workers-ai/get-started/rest-api/) |
+
+The command never prints or saves either value.
 
 On the Free plan, requests past the daily allowance fail instead of adding a charge. On a paid plan they are billed.
 
 Each run writes a new folder in `blind-test-runs`, which git ignores:
 
 - `for-participants` has three sheets. Each has every profile once and mixes the models. Give each person one sheet, because the original suggestions repeat between sheets and that shows which side is not AI.
-- `keep-private` has `answer-key.csv` and `run.json`: speed, estimated allowance use, how often each model returned the requested format, and every request and reply.
+- `keep-private` has `answer-key.csv` and `run.json`: speed, estimated allowance use, how often each model returned the requested format, and every request and reply. `run.json` is saved after each reply, so it survives a run that stops early. The sheets and the key are written only when a run finishes.

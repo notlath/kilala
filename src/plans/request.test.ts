@@ -93,6 +93,12 @@ test('private details stay out of the request, although the rules used some of t
   expect(JSON.stringify(sent)).not.toMatch(/SECRET|Zephyrine/i)
 })
 
+test('private details stay out of a request that is not about food', () => {
+  const sent = request('date.creativeWorkshop', [pottery, ...secrets])
+  expect(sent?.answers).toEqual([{ questionId: 'life.hobbies', entries: ['Pottery'] }])
+  expect(JSON.stringify(sent)).not.toMatch(/SECRET|Zephyrine/i)
+})
+
 test.each<[Source, string[]]>([
   ['confirmed', ['Thai', 'Casual restaurant']],
   ['observed', ['Thai']],
@@ -125,6 +131,18 @@ test('a typed entry that contains the nickname is held back, in any case', () =>
     { questionId: 'food.favorites', entries: ['Pad thai'] },
     { questionId: 'food.cuisines', entries: ['Thai'] },
   ])
+})
+
+// The same letter can be one character or a plain letter and a separate accent, depending on the keyboard.
+test.each([
+  ['José', 'JOSE\u0301 mug'],
+  ['Jose\u0301', 'Jos\u00e9 mug'],
+  ['Ni\u00f1o', 'Mug ni Nin\u0303o'],
+  ['Nin\u0303o', 'Mug ni NI\u00d1O'],
+  ['Jose', 'Jose\u0301 mug'],
+])('the nickname %s is recognized in %s, however its accent was typed', (nickname, entry) => {
+  const rows: Row[] = [['life.hobbies', list('Pottery', entry), 'confirmed']]
+  expect(request('date.creativeWorkshop', rows, { nickname })?.answers).toEqual([{ questionId: 'life.hobbies', entries: ['Pottery'] }])
 })
 
 test('a food idea gives no request when a restriction would be held back', () => {
