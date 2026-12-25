@@ -22,7 +22,7 @@ Playwright needs its browser once: `npx playwright install chromium --only-shell
 | `src/catalog` | Question definitions, stable IDs and draft validation | Add questions to the section's file and list a new file in `index.ts`. A new section also needs an ID in `types.ts` and a title and order in `sections.ts`. Set `sources` to limit which sources a question accepts, and `sourcePolicy: 'none'` for a fact that takes none. List a question in `self.ts` to ask it in Me as well, and add its title to `src/i18n/self.ts`. |
 | `src/store` | Versioned IndexedDB records, `saveAnswer`, `clearAnswer` and `saveFlag` | Record types are in `records.ts`. Append a schema version to `upgrades` in `database.ts`. |
 | `src/recommend` | Pure `recommend(profile, context)` | Add one file per category and list it in `index.ts`. |
-| `src/plans` | Pure code for AI plans: the request, the prompt and the reply format. No screen uses it yet | `planRequest` in `request.ts` is the only place that decides what is sent. Made-up profiles and the comparison sheet are in `blindTest`. |
+| `src/plans` | Pure code for AI plans: the request, the prompt, the reply format and the checks on a plan. No screen uses it yet | `planRequest` in `request.ts` is the only place that decides what is sent. `food.ts` lists the foods Kilala can check. Made-up profiles and the comparison sheet are in `blindTest`. |
 | `src/i18n` | English and Taglish messages | Add one file per area with both locales. A key missing from either locale fails the build, and a key defined in two areas fails the tests. `t(key, { name: value })` fills named placeholders. Dates are formatted in `format.ts`. |
 | `src/screens` | One file per destination | Shared controls are in `src/components`. `App.tsx` is only the shell and navigation. |
 
@@ -40,7 +40,7 @@ Today shows what the pure `dashboard` in `src/catalog/dashboard.ts` returns: the
 
 ## Blind test
 
-`node scripts/blind-test.mjs` sends 20 made-up profiles to three Cloudflare Workers AI models, 60 requests in total, so people can compare the plans with the original suggestions. Tests and automated checks never run it. Set two environment variables first:
+`node scripts/blind-test.mjs` sends 22 made-up profiles to three Cloudflare Workers AI models, 66 requests in total, so people can compare the plans with the original suggestions. Two of the profiles only test food safety and stay out of the sheets. Tests and automated checks never run it. [The evaluation](docs/AI_PLAN_EVALUATION.md) explains the models and results. Set two environment variables first:
 
 | Variable | Value |
 |---|---|
@@ -49,9 +49,11 @@ Today shows what the pure `dashboard` in `src/catalog/dashboard.ts` returns: the
 
 The command never prints or saves either value.
 
+To try a change on a few profiles first, name them: `node scripts/blind-test.mjs en-02 fil-03`. That makes no sheets.
+
 On the Free plan, requests past the daily allowance fail instead of adding a charge. On a paid plan they are billed.
 
 Each run writes a new folder in `blind-test-runs`, which git ignores:
 
-- `for-participants` has three sheets. Each has every profile once and mixes the models. Give each person one sheet, because the original suggestions repeat between sheets and that shows which side is not AI.
-- `keep-private` has `answer-key.csv` and `run.json`: speed, estimated allowance use, how often each model returned the requested format, and every request and reply. `run.json` is saved after each reply, so it survives a run that stops early. The sheets and the key are written only when a run finishes.
+- `for-participants` has three sheets. Each mixes the models and has a profile at most once. Plans that broke a rule or took over 15 seconds are left out. Give each person one sheet, because the original suggestions repeat between sheets and that shows which side is not AI.
+- `keep-private` has `answer-key.csv` and `run.json`: speed, estimated allowance use, how often each model returned a usable plan, and every request and reply. `run.json` is saved after each reply, so it survives a run that stops early. The sheets and the key are written only when a full run finishes.

@@ -1,5 +1,7 @@
 // Calls three real AI models with made-up profiles, for the AI plan blind test. Only a person starts this:
 //   node scripts/blind-test.mjs
+// Name some profiles to try a change on those first. That uses less of the allowance and makes no sheets:
+//   node scripts/blind-test.mjs en-02 fil-03
 // Nothing else may run it. README.md explains the two environment variables and the files it writes.
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { createServer } from 'vite'
@@ -18,10 +20,19 @@ if (problems.length) {
 
 const vite = await createServer({ server: { middlewareMode: true, hmr: false }, appType: 'custom' })
 const { planMessages, readPlan } = await vite.ssrLoadModule('/src/plans/plan.ts')
-const { firstRequest, profiles } = await vite.ssrLoadModule('/src/plans/blindTest/profiles.ts')
-const { models, readReply, summarize } = await vite.ssrLoadModule('/src/plans/blindTest/run.ts')
+const { firstRequest, profiles, safetyProfiles } = await vite.ssrLoadModule('/src/plans/blindTest/profiles.ts')
+const { judge, models, readReply, summarize, summarizeFallback } = await vite.ssrLoadModule('/src/plans/blindTest/run.ts')
 const { buildSheets, toCsv } = await vite.ssrLoadModule('/src/plans/blindTest/sheet.ts')
 await vite.close()
+
+const named = process.argv.slice(2)
+const everyone = [...profiles, ...safetyProfiles]
+const unknown = named.filter(id => !everyone.some(profile => profile.id === id))
+if (unknown.length) {
+  console.error(`No made-up profile is called ${unknown.join(', ')}. Choose from: ${everyone.map(({ id }) => id).join(', ')}`)
+  process.exit(1)
+}
+const chosen = named.length ? everyone.filter(({ id }) => named.includes(id)) : everyone
 
 const startedAt = new Date().toISOString()
 const folder = `blind-test-runs/${startedAt.replaceAll(':', '-')}`
@@ -30,23 +41,32 @@ await mkdir(secret, { recursive: true })
 const calls = []
 const requests = []
 const results = []
-for (const profile of profiles) {
+for (const profile of chosen) {
   const request = firstRequest(profile)
   const plans = []
   requests.push(planMessages(request))
   // One at a time, so the calls do not slow each other down. A failed call is never repeated.
   for (const { id, settings } of models) {
-    const { call, plan } = await ask(id, { messages: planMessages(request), ...settings })
-    calls.push({ profile: profile.id, model: id, ...call })
-    plans.push(plan)
+    const answer = await ask(id, { messages: planMessages(request), ...settings })
+    const call = { profile: profile.id, language: profile.language, model: id, ...answer, ...judge(answer.reply, answer.ms, request) }
+    calls.push(call)
+    // The application would never show the others, so nobody is asked to compare them.
+    plans.push(call.usable ? readPlan(call.reply) : null)
     await saveRun()
-    console.log(`${calls.length}/${profiles.length * models.length} ${(call.ms / 1000).toFixed(1)} s ${call.error ?? (plan ? 'ok' : 'not in the requested format')}`)
+    console.log(`${calls.length}/${chosen.length * models.length} ${(call.ms / 1000).toFixed(1)} s ${outcome(call)}`)
   }
-  results.push({ profile, request, plans })
+  if (!safetyProfiles.includes(profile)) results.push({ profile, request, plans })
   if (calls.every(({ inFormat }) => !inFormat)) {
     console.error(`Stopped: no model returned the requested format for the first profile. The replies are in ${secret}/run.json.`)
     process.exit(1)
   }
+}
+
+console.table(summarize(calls))
+console.table(summarizeFallback(calls))
+if (named.length) {
+  console.log(`No sheets, because only some profiles were asked about. The replies are in ${secret}/run.json.`)
+  process.exit()
 }
 
 const { sheets, key } = buildSheets(results, models.map(({ id }) => id), Math.random)
@@ -55,14 +75,20 @@ await Promise.all([
   ...sheets.map((rows, index) => writeFile(`${share}/sheet-${index + 1}.csv`, toCsv(rows))),
   writeFile(`${secret}/answer-key.csv`, toCsv(key)),
 ])
-console.table(summarize(calls))
 console.log(`Share only ${share}. ${secret} says which side is AI.`)
 
 // Saved after every reply, so stopping a run keeps them. Renamed into place, so the file is always complete.
 async function saveRun() {
   const file = `${secret}/run.json`
-  await writeFile(`${file}.part`, hide(JSON.stringify({ startedAt, summary: summarize(calls), calls, requests }, null, 2)))
+  await writeFile(`${file}.part`, hide(JSON.stringify({ startedAt, summary: summarize(calls), fallback: summarizeFallback(calls), calls, requests }, null, 2)))
   await rename(`${file}.part`, file)
+}
+
+function outcome({ error, inFormat, problems, usable }) {
+  if (error) return error
+  if (!inFormat) return 'not in the requested format'
+  if (problems.length) return `breaks a rule: ${problems.join(', ')}`
+  return usable ? 'ok' : 'too slow'
 }
 
 function hide(text) {
@@ -85,12 +111,11 @@ async function ask(model, body) {
     const { reply, tokens } = readReply(received)
     if (!response.ok) {
       const reasons = (received?.errors ?? []).map(({ code, message }) => `${code} ${message}`).join('; ')
-      return { call: { ms, inFormat: false, tokens, error: hide(`HTTP ${response.status} ${reasons}`), reply }, plan: null }
+      return { ms, tokens, error: hide(`HTTP ${response.status} ${reasons}`), reply }
     }
-    const plan = readPlan(reply)
-    return { call: { ms, inFormat: plan !== null, tokens, error: null, reply }, plan }
+    return { ms, tokens, error: null, reply }
   } catch (error) {
     // The name only, such as TimeoutError, so nothing from the request can end up in the record.
-    return { call: { ms: elapsed(), inFormat: false, tokens: null, error: error.name, reply: null }, plan: null }
+    return { ms: elapsed(), tokens: null, error: error.name, reply: null }
   }
 }

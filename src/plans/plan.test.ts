@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { planMessages, readPlan } from './plan'
+import { planMessages, planSchema, readPlan } from './plan'
 import type { PlanRequest } from './request'
 
 const request: PlanRequest = {
@@ -20,7 +20,31 @@ test('the prompt asks for each part of a plan and says "your partner"', () => {
   }
   expect(system.content).toMatch(/three to five/i)
   expect(system.content).toContain('"your partner"')
-  expect(user).toEqual({ role: 'user', content: JSON.stringify(request) })
+  expect(user.role).toBe('user')
+  for (const part of ['Try a Thai dinner spot together', 'Share a curry.', '500 to 2000 pesos', 'together in person', 'food.cuisines: ["Thai"]']) {
+    expect(user.content).toContain(part)
+  }
+})
+
+// SEA-LION repeated the request instead of answering it when the last thing it read was the request as JSON.
+test('the messages end by asking for the plan, not with the request', () => {
+  const [, user] = planMessages(request)
+  expect(user.content.split('\n').at(-1)).toMatch(/^Now write the plan/)
+  expect(user.content).not.toContain('{')
+})
+
+test('food limits come first and are asked for only when there are any', () => {
+  const [system, user] = planMessages({ ...request, answers: [
+    ...request.answers, { questionId: 'food.restrictions', entries: ['Beef'] }, { questionId: 'food.dislikes', entries: ['Okra'] },
+  ] })
+  expect(system.content).toMatch(/most important first:\n- Treat each food under "Must avoid" as a serious allergy/)
+  expect(user.content).toContain('Must avoid: ["Beef"]\nDislikes: ["Okra"]\nfood.cuisines: ["Thai"]')
+  expect(planMessages(request)[0].content).not.toMatch(/Must avoid|Dislikes/)
+})
+
+test('the schema asks for the same parts as the reader', () => {
+  expect(planSchema.required).toEqual(Object.keys(plan))
+  expect(planSchema.properties.steps).toMatchObject({ minItems: 3, maxItems: 5 })
 })
 
 test('the prompt names the language and its word for the partner', () => {
@@ -32,7 +56,7 @@ test('the prompt names the language and its word for the partner', () => {
 })
 
 test.each([['oneHour', 60], ['halfDay', 300], ['fullDay', 600]] as const)('%s allows %i minutes', (time, minutes) => {
-  expect(planMessages({ ...request, idea: { ...request.idea, time } })[0].content).toContain(`at most ${minutes} minutes`)
+  expect(planMessages({ ...request, idea: { ...request.idea, time } })[0].content).toContain(`together they are at most ${minutes}.`)
 })
 
 test('a reply in the requested format is read, as text or as an object', () => {

@@ -33,10 +33,10 @@ function request(id: string, rows: Row[], { language = 'en', nickname, pronouns 
 
 const thai: Row = ['food.cuisines', multi(['thai']), 'confirmed']
 const pottery: Row = ['life.hobbies', list('Pottery'), 'confirmed']
-const peanutFree: Row = ['food.restrictions', list('Bagoong'), 'confirmed']
+const beefFree: Row = ['food.restrictions', list('Beef'), 'confirmed']
 
 test('a food idea sends the idea, the language, the matched answer, restrictions and confirmed dislikes', () => {
-  expect(request('date.thaiSpiceDinner', [thai, peanutFree, ['food.dislikes', list('Okra'), 'confirmed']])).toEqual({
+  expect(request('date.thaiSpiceDinner', [thai, beefFree, ['food.dislikes', list('Okra'), 'confirmed']])).toEqual({
     language: 'en',
     idea: {
       title: 'Try a Thai dinner spot together',
@@ -47,7 +47,7 @@ test('a food idea sends the idea, the language, the matched answer, restrictions
     },
     answers: [
       { questionId: 'food.cuisines', entries: ['Thai'] },
-      { questionId: 'food.restrictions', entries: ['Bagoong'] },
+      { questionId: 'food.restrictions', entries: ['Beef'] },
       { questionId: 'food.dislikes', entries: ['Okra'] },
     ],
   })
@@ -63,7 +63,7 @@ test('a Taglish request carries the Taglish idea and labels', () => {
 })
 
 test('an idea that is not food related sends no food answer, even one that matched', () => {
-  const rows: Row[] = [pottery, ['food.favorites', list('Baking'), 'confirmed'], peanutFree, ['food.dislikes', list('Okra'), 'confirmed']]
+  const rows: Row[] = [pottery, ['food.favorites', list('Baking'), 'confirmed'], beefFree, ['food.dislikes', list('Okra'), 'confirmed']]
   expect(request('date.creativeWorkshop', rows)?.answers).toEqual([{ questionId: 'life.hobbies', entries: ['Pottery'] }])
 })
 
@@ -146,7 +146,7 @@ test.each([
 })
 
 test('a food idea gives no request when a restriction would be held back', () => {
-  const restricted: Row = ['food.restrictions', list('Bagoong', 'Zephyrine’s allergy'), 'confirmed']
+  const restricted: Row = ['food.restrictions', list('Beef', 'Zephyrine’s allergy'), 'confirmed']
   expect(request('date.thaiSpiceDinner', [thai, restricted])).toBeNull()
   expect(request('date.creativeWorkshop', [pottery, restricted])).not.toBeNull()
 })
@@ -158,4 +158,26 @@ test.each<[string, Row[]]>([
   ['gift.wish.0', [['gift.wishes', list('Film camera'), 'confirmed']]],
 ])('%s gives no request', (id, rows) => {
   expect(request(id, rows)).toBeNull()
+})
+
+test('a food idea gives no request when a restriction is not recognized, in either language', () => {
+  for (const entry of ['Halal only', 'Bawal ang maanghang']) {
+    const restricted: Row = ['food.restrictions', list('Beef', entry), 'confirmed']
+    expect(request('date.thaiSpiceDinner', [thai, restricted])).toBeNull()
+    expect(request('date.creativeWorkshop', [pottery, restricted])).not.toBeNull()
+  }
+})
+
+// The catalog lists shellfish, peanuts and fish sauce for this idea. The rules compare whole words, so they still return it.
+test.each(['Shrimp', 'Hipon', 'Seafood', 'Mani', 'Patis'])('an idea known for a food gets no request when the partner avoids %s', entry => {
+  expect(request('date.thaiSpiceDinner', [thai, ['food.restrictions', list(entry), 'confirmed']])).toBeNull()
+})
+
+test('a favorite that a restriction or a dislike rules out is not sent', () => {
+  const favorites: Row = ['food.favorites', list('Adobo', 'Sinigang', 'Kare-kare', 'Lumpia'), 'confirmed']
+  const limited: Row[] = [['food.restrictions', list('Peanuts'), 'confirmed'], ['food.dislikes', list('Lumpia'), 'guess']]
+  expect(request('date.homeCookedFilipino', [favorites, ...limited])?.answers).toEqual([
+    { questionId: 'food.favorites', entries: ['Adobo', 'Sinigang'] },
+    { questionId: 'food.restrictions', entries: ['Peanuts'] },
+  ])
 })

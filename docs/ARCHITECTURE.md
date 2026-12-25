@@ -95,6 +95,9 @@ Reject a plan, without an automatic retry, if any of these is true:
 - It includes a price, link, phone number, clock time or calendar date.
 - It adds food to an idea that is not food related.
 - It mentions a restricted food, a dislike, a boundary or an uncomfortable topic, in English or Tagalog. Boundaries and uncomfortable topics are checked on the device because they are never sent.
+- It mentions a dish or sauce that usually contains a restricted food, such as kare-kare for peanuts.
+
+Treat every food restriction as strictly as an allergy, because the questionnaire does not ask for the reason. Restrictions come before dislikes, and both come before favorites. Offer no AI plan for a food idea if a restriction is not recognized or if the idea is known for that food, and never send a favorite that a restriction or dislike rules out. See [the evaluation](AI_PLAN_EVALUATION.md).
 
 The AI may name a place only if the approved details include it. Word checks cannot catch every unsafe dish or invented place, so the visible warnings remain. The plan says "your partner" and never uses the nickname. Hold back any typed entry that contains the saved nickname.
 
