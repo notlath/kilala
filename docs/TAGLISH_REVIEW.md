@@ -22,7 +22,7 @@ Use one Taglish term per concept across Today, Discover, Us, Ask-list, Settings,
 | Partner | partner | partner | Gender-neutral across all screens. |
 | Pronouns | he / she / they | niya / siya / kanya | Taglish prose is always gender-neutral; `pronouns.she/he/they` remain English labels because they configure English wording. |
 
-## Strings Requiring Philippine Speaker Review (31 items)
+## Strings Requiring Philippine Speaker Review (32 items)
 
 The items below either carry **consent/safety meaning** (where tone or precision matters most) or are **conversational phrasing choices** that need native judgment. Every item is **unreviewed**.
 
@@ -59,3 +59,4 @@ The items below either carry **consent/safety meaning** (where tone or precision
 | 29 | `dateIdea.thriftBookstoreBrowse.body` | Wander through used-book shelves or local ukay stalls with a small budget. Pick one small find to show each other afterward. | Magtingin-tingin ng mga lumang libro o ukay na may maliit na budget. Pumili ng isang maliit na item na ipapakita sa isa’t isa pagkatapos. | Does `"pagkatapos"` clearly mean after the browsing? |
 | 30 | `dateIdea.remoteOnlineClass.body` | Join a live or recorded craft, drawing, or other hands-on session from separate screens. Show each other your results at the end. | Sumali sa live o recorded na craft, drawing, o iba pang hands-on na session mula sa sariling screen. Ipakita ang nagawa ng isa’t isa sa dulo. | Is `"iba pang hands-on na session"` natural, or is there a better word for `"hands-on"`? |
 | 31 | `dateIdea.liveConcertFestival.body` | Book tickets for a live band, local theater show, or community arts festival. Plan transport and a quiet place to talk before or after. | Kumuha ng ticket para sa live band, lokal na teatro, o community arts festival. Planuhin ang sakay at tahimik na lugar para magkuwentuhan bago o pagkatapos. | Does `"tahimik na lugar para magkuwentuhan"` fit after `"Planuhin ang sakay at"`? |
+| 32 | `dateIdea.creativeWorkshop.title` | Try a local pottery or painting class | Sumali sa lokal na pottery o painting class | Is `"Sumali sa lokal na"` natural for joining a class nearby? |

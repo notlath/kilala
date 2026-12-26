@@ -82,6 +82,7 @@ test.each([
 // An AI plan request for these ideas leaves out food restrictions, so their text must not bring food up. Plain water is fine. See docs/adr/0003-limit-what-ai-plans-send.md.
 test.each([
   'date.videoCallChat', 'date.natureTrailWalk', 'date.remoteDayTogether', 'date.thriftBookstoreBrowse', 'date.liveConcertFestival', 'date.remoteOnlineClass',
+  'date.creativeWorkshop',
 ])('%s mentions no food or drink except water in either language', id => {
   const words = /\b(food|snack|drink|meal|eat(ing)?|cook(ing)?|bak(e|ing)|coffee|tea|juice|soda|cafe|restaurant|breakfast|brunch|lunch|dinner|dessert)(e?s)?\b|(k(um|in)?ain|inom|inum|merienda|kape|tsaa|luto|ulam|almusal|tanghalian|hapunan)(h?[ai]n)?(n?g)?\b/i
   const foods = ['seafood', 'nut', 'dairy', 'egg', 'gluten', 'soy', 'sesame', 'meat', 'alcohol']
