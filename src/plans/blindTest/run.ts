@@ -64,7 +64,9 @@ export function readReply(body: unknown): Pick<Call, 'reply' | 'tokens'> {
   const usage = result?.usage
   return {
     reply: result?.choices?.[0]?.message?.content ?? result?.response ?? null,
-    tokens: usage ? { input: usage.prompt_tokens, output: usage.completion_tokens } : null,
+    tokens: usage && Number.isSafeInteger(usage.prompt_tokens) && Number.isSafeInteger(usage.completion_tokens)
+      ? { input: usage.prompt_tokens, output: usage.completion_tokens }
+      : null,
   }
 }
 

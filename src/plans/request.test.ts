@@ -140,7 +140,10 @@ test.each([
   ['Ni\u00f1o', 'Mug ni Nin\u0303o'],
   ['Nin\u0303o', 'Mug ni NI\u00d1O'],
   ['Jose', 'Jose\u0301 mug'],
-])('the nickname %s is recognized in %s, however its accent was typed', (nickname, entry) => {
+  ['José', 'Mug by Jose'], ['Niño', 'Nino mug'], ['Ann-Marie', 'Ann Marie mug'],
+  ['Mary Jane', 'MaryJane mug'], ["O'Neil", 'O’Neil mug'], ['Dangelo', 'D’Angelo mug'],
+  ['---', 'Mug by ---'],
+])('the nickname %s is recognized in %s, despite accents or separators', (nickname, entry) => {
   const rows: Row[] = [['life.hobbies', list('Pottery', entry), 'confirmed']]
   expect(request('date.creativeWorkshop', rows, { nickname })?.answers).toEqual([{ questionId: 'life.hobbies', entries: ['Pottery'] }])
 })
@@ -180,4 +183,12 @@ test('a favorite that a restriction or a dislike rules out is not sent', () => {
     { questionId: 'food.favorites', entries: ['Adobo', 'Sinigang'] },
     { questionId: 'food.restrictions', entries: ['Peanuts'] },
   ])
+})
+
+test('a dish in the idea title or body can rule out a plan even when the listed foods pass', () => {
+  const eggs: Row = ['food.restrictions', list('Egg'), 'confirmed']
+  const gluten: Row = ['food.restrictions', list('Gluten'), 'confirmed']
+  // Ramen in the title and noodles in the body.
+  expect(request('date.casualJapaneseDinner', [['food.cuisines', multi(['japanese']), 'confirmed'], eggs], { language: 'fil' })).toBeNull()
+  expect(request('date.thaiSpiceDinner', [thai, gluten])).toBeNull()
 })

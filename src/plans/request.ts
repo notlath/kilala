@@ -30,6 +30,9 @@ export function planRequest(
   const avoided = idea.foodRelated && restrictions ? writtenIn(restrictions) : []
   const disliked = idea.foodRelated && dislikes ? writtenIn(dislikes) : []
   if (avoided.some(entry => namesPartner(entry) || !foodOf(entry))) return null
+  const title = t(idea.title)
+  const body = t(idea.body)
+  if (mayContain(title, avoided) || mayContain(body, avoided)) return null
   // Both ways round, because an idea can list "shellfish" where the partner avoids shrimp, or the reverse.
   if (idea.foods?.some(food => mayContain(food, avoided) || mayContain(avoided.join(', '), [food]))) return null
 
@@ -40,7 +43,7 @@ export function planRequest(
     : matched.filter(({ questionId }) => findQuestion(questionId).section !== 'food')
   return {
     language,
-    idea: { title: t(idea.title), body: t(idea.body), budget: idea.budget, time: idea.time, setting: idea.setting },
+    idea: { title, body, budget: idea.budget, time: idea.time, setting: idea.setting },
     answers: sent.filter(({ source }) => source === 'confirmed')
       .map(answer => ({ questionId: answer.questionId, entries: entriesOf(answer) }))
       .filter(({ entries }) => entries.length),
@@ -60,13 +63,13 @@ export function planRequest(
   }
 
   function namesPartner(entry: string) {
-    return comparable(entry).includes(nickname)
+    return nickname ? comparable(entry).includes(nickname) : entry.includes(guest.partner.nickname)
   }
 }
 
-// Splits accents from their letters, so é and ñ compare equal however they were typed.
+// Ignore accents and separators on both sides of the nickname check.
 function comparable(text: string) {
-  return text.toLowerCase().normalize('NFD')
+  return text.toLowerCase().normalize('NFD').replace(/[\p{M}\p{Pd}\s'’‘ʼ]/gu, '')
 }
 
 function writtenIn(answer: Answer) {

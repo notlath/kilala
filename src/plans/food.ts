@@ -111,9 +111,10 @@ function sameWord(name: string, words: string) {
   return pattern(name).exec(words)?.[0] === words
 }
 
+// Tagalog attaches -ng to vowel endings, as in lumpia → lumpiang Shanghai.
 function pattern(name: string) {
   const words = plain(name).split(' ').map(word => word.replace(/[^\p{L}\p{N}]/gu, '\\$&')).join(' ')
-  return new RegExp(`(?<![\\p{L}\\p{N}])${words}(?:e?s)?(?![\\p{L}\\p{N}])`, 'u')
+  return new RegExp(`(?<![\\p{L}\\p{N}])${words}(?:e?s|(?<=[aeiou])ng)?(?![\\p{L}\\p{N}])`, 'u')
 }
 
 // Without case, accents, hyphens or repeated spaces, so "Kare-Kare" and "kare kare" are the same dish.

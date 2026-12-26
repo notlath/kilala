@@ -73,3 +73,9 @@ test('the second model counts only when it is needed, usable and still in time',
 test('three different models are compared', () => {
   expect(new Set(models.map(({ id }) => id)).size).toBe(3)
 })
+
+test.each([{}, { prompt_tokens: 5 }, { completion_tokens: 2 }, { prompt_tokens: null, completion_tokens: 2 }])(
+  'a reply with incomplete usage %j has no token count', usage => {
+    expect(readReply({ result: { response: 'ok', usage } })).toEqual({ reply: 'ok', tokens: null })
+  },
+)

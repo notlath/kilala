@@ -15,6 +15,7 @@ test.each(['Halal only', 'No shrimp please', 'Nightshades', 'Spicy food', 'Shrim
 test.each([
   ['Share a plate of Pad Thai', 'Shrimp'], ['Magluto ng kare-kare', 'Mani'], ['Magluto ng Kare Kare', 'Peanuts'], ['Add a little patis', 'Seafood'],
   ['Spaghetti carbonara', 'Pork'], ['Finish with tiramisu', 'Alcohol'], ['Bumili ng leche flan', 'Dairy'], ['Mag-kwek-kwek', 'Itlog'],
+  ['Lumpiang Shanghai', 'Pork'], ['Tortang talong', 'Egg'], ['Isdang prito', 'Fish'],
   ['Use toyo and vinegar', 'Gluten'], ['Order steamed prawns', 'Shellfish'], ['A bowl of jalapeño salsa', 'Jalapeno'],
 ])('"%s" may contain %s', (text, entry) => {
   expect(mayContain(text, [entry])).toBe(true)
