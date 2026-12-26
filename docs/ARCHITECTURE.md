@@ -80,21 +80,24 @@ Follow [ADR 0001](adr/0001-hybrid-astrology.md). Use a single synchronous reques
 
 1. Build a minimal projection. Show every selected excerpt. Omit identifiers, birth inputs and unrelated history. Relationship plans use eligible suggestion IDs and approved constraints. Astrology uses compact derived chart facts and explicit uncertainty. Never silently trim essential facts. Ask to narrow scope if over budget.
 2. POST to a same-origin endpoint with a random request ID, mode, locale, schema version and allowed fields. Check origin, session, size, schema and quotas server-side. Treat excerpts as untrusted data. No model tools or external actions. Limit guest usage with short-lived server sessions, network-level limits and a global spend cap.
-3. Atomically reserve quota before dispatch. Deduplicate by session and request ID with a short expiry. On ambiguous timeout do not automatically resubmit a billed request. Reject saturation with a retry window. On quota-store failure suspend AI only.
+3. Atomically reserve quota before dispatch. Deduplicate by session and request ID with a short expiry. On ambiguous timeout do not automatically resubmit a billed request, except for the single second model of an AI plan ([ADR 0004](adr/0004-second-model.md)). Reject saturation with a retry window. On quota-store failure suspend AI only.
 4. Validate structured outputs and referenced facts. Render plain text. For plans, restrict activities to eligible IDs and recheck timing, budget, sources and exclusions locally. Reject unsafe or unverifiable expansions. Retain deterministic suggestions. A validator cannot guarantee narrative accuracy. Review samples using synthetic profiles.
 5. Send private responses with no-store. Disable body logging at proxy, application and tracing layers. Keep secrets server-side, restrict outbound destinations, use HTTPS, a restrictive content security policy, same-origin requests and no third-party scripts. Only collect operational counts, timing, error classes and cost totals. No client analytics.
 
 ### AI plan limits and checks
 
-The server allows three plans per guest per day through a short-lived anonymous session, limits rapid requests, and stops at 100 attempts per day for the whole application. Failed and rejected attempts count only toward the application limit. Clearing browser data can reset a guest's allowance, so the application limit is the real protection. The pilot spends $0: the free Cloudflare plan rejects requests past its own limit. An off switch stops AI plans without affecting the rest of the application. Turn Workers request logs off. Load no third-party bot check unless abuse occurs.
+The server allows three plans per guest per day through a short-lived anonymous session, limits rapid requests, and stops at 100 attempts per day for the whole application. Failed and rejected attempts count only toward the application limit. If the first model fails, is rejected by the server or takes over 9 seconds, ask one second model within the same 15 seconds, and count it as another attempt ([ADR 0004](adr/0004-second-model.md)). Clearing browser data can reset a guest's allowance, so the application limit is the real protection. The pilot spends $0: the free Cloudflare plan rejects requests past its own limit. An off switch stops AI plans without affecting the rest of the application. Turn Workers request logs off. Load no third-party bot check unless abuse occurs.
 
-Reject a plan, without an automatic retry, if any of these is true:
+Reject a plan if any of these is true:
 
 - It is malformed, too long or takes over 15 seconds.
 - Its steps exceed the idea's time: 1 hour, 5 hours for half a day, 10 hours for a full day. These values are product assumptions.
 - It includes a price, link, phone number, clock time or calendar date.
 - It adds food to an idea that is not food related.
 - It mentions a restricted food, a dislike, a boundary or an uncomfortable topic, in English or Tagalog. Boundaries and uncomfortable topics are checked on the device because they are never sent.
+- It mentions a dish or sauce that usually contains a restricted food, such as kare-kare for peanuts.
+
+Treat every food restriction as strictly as an allergy, because the questionnaire does not ask for the reason. Restrictions come before dislikes, and both come before favorites. Offer no AI plan for a food idea if a restriction is not recognized or if the idea is known for that food, and never send a favorite that a restriction or dislike rules out. See [the evaluation](AI_PLAN_EVALUATION.md).
 
 The AI may name a place only if the approved details include it. Word checks cannot catch every unsafe dish or invented place, so the visible warnings remain. The plan says "your partner" and never uses the nickname. Hold back any typed entry that contains the saved nickname.
 

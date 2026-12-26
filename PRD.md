@@ -244,7 +244,7 @@ Keeping history on this device is optional. Before reuse, let the user review an
 | AC28 | AI plans preserve eligibility, budget, timing, exclusions and source explanations. | Reject a plan that runs past the idea's time, states a price or breaks an exclusion, and show the original suggestion. |
 | AC34 | An AI plan request contains only what [ADR 0003](docs/adr/0003-limit-what-ai-plans-send.md) allows and what the review screen showed. | Compare the request with the screen. Seed a nickname, note, guess, observation, boundary and stress answer and verify that none is sent. |
 | AC35 | A food idea gets no AI plan when a saved restriction is withheld or not recognized. | Test both cases, in English and Taglish. |
-| AC36 | Each guest gets at most three AI plans a day and the application makes at most 100 attempts a day. | Send concurrent requests at both limits. Failed attempts count only toward the application limit. |
+| AC36 | Each guest gets at most three AI plans a day and the application makes at most 100 attempts a day. | Send concurrent requests at both limits. Failed attempts count only toward the application limit. A second model counts as another attempt. |
 | AC37 | "Delete all data" removes saved AI plans and the AI setting, and a late reply cannot restore them. | Delete during a pending request and inspect storage. |
 | AC29 | Only approved conversation and journal excerpts reach AI. Deleted context cannot reappear. | Inspect requests with memory off, after selection and after deletion. |
 | AC30 | Journal reflections leave answers unchanged until explicit review and save. | Cancel a proposed update, then confirm one with its source. |
