@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
+import { appAlert } from './journey'
 
 async function expectAccessible(page: Page) {
   const { violations } = await new AxeBuilder({ page })
@@ -42,7 +43,7 @@ for (const width of [320, 1280]) {
       await page.keyboard.press('Enter')
       await expect(page.getByRole('dialog')).toBeVisible()
       await page.getByRole('dialog').locator('[type=submit]').click()
-      await expect(page.getByRole('alert')).not.toBeEmpty()
+      await expect(appAlert(page)).not.toBeEmpty()
       await expectAccessible(page)
       await page.keyboard.press('Escape')
       for (const tab of await page.getByRole('tab').all()) {

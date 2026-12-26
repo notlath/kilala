@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { answer, denyNextWrite, expectAgentPass, onboard, openInsights, type Row } from './journey'
+import { appAlert, answer, denyNextWrite, expectAgentPass, onboard, openInsights, type Row } from './journey'
 
 const multi = (...options: string[]) => ({ type: 'multi' as const, options })
 const single = (option: string) => ({ type: 'single' as const, option })
@@ -77,7 +77,7 @@ test('switching language mid-section preserves unsaved drafts, open question, va
   await page.getByLabel('Describe it in your own words').fill('{nickname} Café & Tea')
   await page.getByLabel('Note (optional)').fill('Keep {them} verbatim')
   await page.getByRole('button', { name: 'Save answer' }).click()
-  await expect(page.getByRole('alert')).toContainText('Choose how you know this.')
+  await expect(appAlert(page)).toContainText('Choose how you know this.')
 
   // Open Settings over the open section draft, type an unsaved nickname change, and switch language.
   await page.getByRole('button', { name: 'Settings' }).click()
@@ -91,7 +91,7 @@ test('switching language mid-section preserves unsaved drafts, open question, va
   await expect(page.getByRole('heading', { name: 'Pagkatapos ng mahabang linggo, ano ang karaniwang gusto ni Mika?' })).toBeVisible()
   await expect(page.getByLabel('Ilarawan sa sarili mong salita')).toHaveValue('{nickname} Café & Tea')
   await expect(page.getByLabel('Note (optional)')).toHaveValue('Keep {them} verbatim')
-  await expect(page.getByRole('alert')).toContainText('Piliin kung paano mo ito nalaman.')
+  await expect(appAlert(page)).toContainText('Piliin kung paano mo ito nalaman.')
 
   // Also verify month select labels update immediately across language switch.
   await page.getByRole('button', { name: 'Lahat ng section' }).click()

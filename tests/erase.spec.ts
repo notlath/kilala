@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
-import { answer, denyNextWrite, hardDayEntry, onboard, pauseNextOpen } from './journey'
+import { appAlert, answer, denyNextWrite, hardDayEntry, onboard, pauseNextOpen } from './journey'
 import { production } from './production'
 
 test.use({ baseURL: production, viewport: { width: 320, height: 700 } })
@@ -248,7 +248,7 @@ for (const fault of ['blocked', 'rollback', 'partial']) {
         }
       }))
       await confirm(page)
-      await expect(page.getByRole('alert')).toContainText('Data may remain', { timeout: 8000 })
+      await expect(appAlert(page)).toContainText('Data may remain', { timeout: 8000 })
       await blocker.close()
     }
     if (fault === 'rollback') {
@@ -261,7 +261,7 @@ for (const fault of ['blocked', 'rollback', 'partial']) {
         }
       })
       await confirm(page)
-      await expect(page.getByRole('alert')).toContainText('Data may remain')
+      await expect(appAlert(page)).toContainText('Data may remain')
     }
     if (fault === 'partial') {
       await page.evaluate(() => {
@@ -272,7 +272,7 @@ for (const fault of ['blocked', 'rollback', 'partial']) {
         }
       })
       await confirm(page)
-      await expect(page.getByRole('alert')).toContainText('original records were removed')
+      await expect(appAlert(page)).toContainText('original records were removed')
     }
     await expect(page.getByText('All Kilala data deleted.')).toHaveCount(0)
     expect(await snapshot(page)).toEqual(fault === 'partial' ? { ...before, rows: [] } : before)
@@ -348,7 +348,7 @@ test('an apparently successful clear that leaves a record is rolled back', async
     }
   })
   await confirm(page)
-  await expect(page.getByRole('alert')).toContainText('Data may remain')
+  await expect(appAlert(page)).toContainText('Data may remain')
   expect(await snapshot(page)).toEqual(before)
   await page.getByRole('button', { name: 'Retry' }).click()
   await expect(page.getByText('All Kilala data deleted.')).toBeVisible()

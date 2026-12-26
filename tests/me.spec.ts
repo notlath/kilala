@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { answer, denyNextWrite, onboard } from './journey'
+import { appAlert, answer, denyNextWrite, onboard } from './journey'
 import { production } from './production'
 
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -147,7 +147,7 @@ for (const temporary of [false, true]) {
     await page.getByRole('checkbox', { name: 'Physical comfort' }).check()
     await page.evaluate(denyNextWrite)
     await button(page, 'Save answer').click()
-    await expect(page.getByRole('alert')).toHaveText('Couldn’t save. Your draft is still here.')
+    await expect(appAlert(page)).toHaveText('Couldn’t save. Your draft is still here.')
     await button(page, temporary ? 'Use temporary session' : 'Retry').click()
     await expect(page.getByRole('status')).toContainText(temporary ? 'Temporary session' : 'Saved on this device')
     await button(page, 'All sections').click()
@@ -163,7 +163,7 @@ test('Me explains a failed download and can try again', async ({ page }) => {
   await button(page, 'Cancel').click()
   await page.route(/i18n\/self/, route => route.abort())
   await openMe(page)
-  await expect(page.getByRole('alert')).toHaveText('Couldn’t open these questions. Your answers are still saved.')
+  await expect(appAlert(page)).toHaveText('Couldn’t open these questions. Your answers are still saved.')
   await page.unroute(/i18n\/self/)
   await button(page, 'Try again').click()
   await expect(button(page, 'Start: Emotional needs')).toBeVisible()

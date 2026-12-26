@@ -1,6 +1,6 @@
 import { readFile, unlink, writeFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
-import { answer, hardDayEntry, onboard } from './journey'
+import { appAlert, answer, hardDayEntry, onboard } from './journey'
 import { production } from './production'
 
 test.use({ baseURL: production })
@@ -154,7 +154,7 @@ test('Insights announces loading and recovers with Retry after a failed chunk lo
     await expect(page.getByRole('tabpanel', { name: 'Insights' }).getByText('Loading…')).toHaveAttribute('aria-live', 'polite')
     state.release()
 
-    await expect(page.getByRole('alert')).toHaveText('Couldn’t open this view. Check your connection and try again.')
+    await expect(appAlert(page)).toHaveText('Couldn’t open this view. Check your connection and try again.')
     await page.getByRole('button', { name: 'Try again' }).press('Enter')
     await expect(page.getByRole('tabpanel', { name: 'Insights' })).toContainText('What made you smile this week?')
     expect(state.attempts).toBe(2)

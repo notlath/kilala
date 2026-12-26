@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Source } from '../src/catalog'
-import { answer, onboard } from './journey'
+import { appAlert, answer, onboard } from './journey'
 
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
@@ -59,7 +59,7 @@ test('a transaction that aborts after the write is never announced as saved', as
     }
   })
   await answer(page, 'Time alone first', 'They told me')
-  await expect(page.getByRole('alert')).toHaveText('Couldn’t save. Your draft is still here.')
+  await expect(appAlert(page)).toHaveText('Couldn’t save. Your draft is still here.')
   await expect(page.getByRole('checkbox', { name: 'Time alone first' })).toBeChecked()
   await expect(page.getByText('Saved on this device')).toHaveCount(0)
   await page.reload()
