@@ -66,7 +66,14 @@ const foods: Record<string, Food> = {
       'tonkatsu', 'tonkotsu', 'ramen', 'gyoza', 'gelatin', 'crispy pata',
     ],
   },
-  beef: { names: ['beef', 'karneng baka', 'steak'], hiddenIn: ['burger', 'bulalo', 'bulgogi', 'tapa', 'kaldereta', 'kare-kare', 'bistek', 'bolognese', 'gelatin'] },
+  beef: {
+    // "Baka" alone also means "maybe", so a plan is checked for these phrases instead.
+    names: [
+      'beef', 'karneng baka', 'karne ng baka', 'laman ng baka', 'sabaw ng baka', 'nilagang baka', 'adobong baka', 'ginisang baka', 'tapang baka',
+      'sinigang na baka', 'inihaw na baka', 'giniling na baka', 'steak',
+    ],
+    hiddenIn: ['burger', 'bulalo', 'bulgogi', 'tapa', 'kaldereta', 'kare-kare', 'bistek', 'bolognese', 'gelatin'],
+  },
   chicken: { names: ['chicken', 'manok'], hiddenIn: ['tinola', 'inasal', 'isaw'] },
   meat: { names: ['meat', 'karne'], hiddenIn: ['bbq', 'barbecue'], includes: ['pork', 'beef', 'chicken'] },
   alcohol: {
@@ -111,10 +118,10 @@ function sameWord(name: string, words: string) {
   return pattern(name).exec(words)?.[0] === words
 }
 
-// Tagalog attaches -ng to vowel endings, as in lumpia → lumpiang Shanghai.
+// Tagalog attaches -ng to vowel endings and -g to n, as in lumpia → lumpiang Shanghai and lechon → lechong kawali.
 function pattern(name: string) {
   const words = plain(name).split(' ').map(word => word.replace(/[^\p{L}\p{N}]/gu, '\\$&')).join(' ')
-  return new RegExp(`(?<![\\p{L}\\p{N}])${words}(?:e?s|(?<=[aeiou])ng)?(?![\\p{L}\\p{N}])`, 'u')
+  return new RegExp(`(?<![\\p{L}\\p{N}])${words}(?:e?s|(?<=[aeiou])ng|(?<=n)g)?(?![\\p{L}\\p{N}])`, 'u')
 }
 
 // Without case, accents, hyphens or repeated spaces, so "Kare-Kare" and "kare kare" are the same dish.

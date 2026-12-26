@@ -69,7 +69,7 @@ export function planRequest(
 
 // Ignore accents and separators on both sides of the nickname check.
 function comparable(text: string) {
-  return text.toLowerCase().normalize('NFD').replace(/[\p{M}\p{Pd}\s'’‘ʼ]/gu, '')
+  return text.toLowerCase().normalize('NFD').replace(/[\p{M}\p{Pd}\s.'’‘ʼ]/gu, '')
 }
 
 function writtenIn(answer: Answer) {

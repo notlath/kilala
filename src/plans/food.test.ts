@@ -16,13 +16,15 @@ test.each([
   ['Share a plate of Pad Thai', 'Shrimp'], ['Magluto ng kare-kare', 'Mani'], ['Magluto ng Kare Kare', 'Peanuts'], ['Add a little patis', 'Seafood'],
   ['Spaghetti carbonara', 'Pork'], ['Finish with tiramisu', 'Alcohol'], ['Bumili ng leche flan', 'Dairy'], ['Mag-kwek-kwek', 'Itlog'],
   ['Lumpiang Shanghai', 'Pork'], ['Tortang talong', 'Egg'], ['Isdang prito', 'Fish'],
+  ['Lechong kawali', 'Pork'], ['Chicharong bulaklak', 'Baboy'], ['Hipong halabos', 'Shrimp'], ['Salmong inihaw', 'Isda'],
+  ['Nilagang baka', 'Beef'], ['Sinigang na baka', 'Baka'], ['Mainit na sabaw ng baka', 'Beef'],
   ['Use toyo and vinegar', 'Gluten'], ['Order steamed prawns', 'Shellfish'], ['A bowl of jalapeño salsa', 'Jalapeno'],
 ])('"%s" may contain %s', (text, entry) => {
   expect(mayContain(text, [entry])).toBe(true)
 })
 
 test.each([
-  ['Baka pwede kayong maglakad', 'Baka'], ['Pili ka ng kanta', 'Pili'], ['For the sake of time', 'Sake'], ['Bring sunscreen and a hamper', 'Ham'],
+  ['Baka pwede kayong maglakad', 'Baka'], ['Baka gusto niya', 'Beef'], ['Pili ka ng kanta', 'Pili'], ['For the sake of time', 'Sake'], ['Bring sunscreen and a hamper', 'Ham'],
   ['Manicure muna', 'Mani'], ['Share mango sticky rice', 'Shrimp'], ['Cook the pasta together', 'Pork'],
 ])('"%s" is not taken for %s', (text, entry) => {
   expect(mayContain(text, [entry])).toBe(false)

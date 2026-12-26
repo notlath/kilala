@@ -142,6 +142,7 @@ test.each([
   ['Jose', 'Jose\u0301 mug'],
   ['José', 'Mug by Jose'], ['Niño', 'Nino mug'], ['Ann-Marie', 'Ann Marie mug'],
   ['Mary Jane', 'MaryJane mug'], ["O'Neil", 'O’Neil mug'], ['Dangelo', 'D’Angelo mug'],
+  ['J.R.', 'JR mug'], ['JR', 'J.R. mug'],
   ['---', 'Mug by ---'],
 ])('the nickname %s is recognized in %s, despite accents or separators', (nickname, entry) => {
   const rows: Row[] = [['life.hobbies', list('Pottery', entry), 'confirmed']]
