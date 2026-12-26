@@ -18,7 +18,9 @@
       {
         const failed = event => {
           const tag = event.target
-          if (tag.tagName === 'SCRIPT' || tag.rel === 'stylesheet') document.documentElement.dataset.loadFailed = ''
+          const file = tag.tagName === 'SCRIPT' ? tag.src : tag.rel === 'stylesheet' && tag.href
+          // Only Kilala's own files: something added from elsewhere can fail while Kilala works.
+          if (file && file.startsWith(location.origin + '/')) document.documentElement.dataset.loadFailed = ''
         }
         addEventListener('error', failed, true)
         addEventListener('load', () => removeEventListener('error', failed, true))

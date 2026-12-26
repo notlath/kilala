@@ -14,7 +14,7 @@ const reload = (page: Page) => page.getByRole('button', { name: 'Reload / I-relo
 const start = (page: Page) => page.getByRole('button', { name: 'Start' })
 
 // Reports whether the message was ever visible, not only whether it is visible at the end.
-async function watch(page: Page) {
+async function watchMessage(page: Page) {
   await page.addInitScript(() => {
     new MutationObserver(() => {
       if (document.getElementById('load-failed')?.checkVisibility()) sessionStorage.setItem('seen', 'yes')
@@ -85,9 +85,12 @@ test('a missing stylesheet shows the message above a usable page, and Reload res
 })
 
 test('a missing stylesheet leaves the page usable without reloading', async ({ page }) => {
+  const seen = await watchMessage(page)
   await page.route(stylesheet, route => route.abort('failed'))
   await onboard(page)
   await expect(message(page)).toBeVisible()
+  // Shows that the watcher the "never shows" tests rely on does record.
+  expect(await seen()).toBe('yes')
 })
 
 test('a file the main script imports not arriving shows the message', async ({ page }) => {
@@ -113,7 +116,7 @@ test('the message leaves saved data alone and sends nothing', async ({ page }) =
 })
 
 test('a screen that fails after Kilala has started does not bring up the message', async ({ page }) => {
-  const seen = await watch(page)
+  const seen = await watchMessage(page)
   await page.route('**/assets/TodayDetails-*.css', route => route.abort('failed'))
   const failed = page.waitForEvent('requestfailed')
   await onboard(page)
@@ -124,15 +127,31 @@ test('a screen that fails after Kilala has started does not bring up the message
 })
 
 test('a normal load never shows the message', async ({ page }) => {
-  const seen = await watch(page)
+  const seen = await watchMessage(page)
   await page.goto('/', { waitUntil: 'load' })
   await expect(start(page)).toBeVisible()
   await expect(message(page)).toBeHidden()
   expect(await seen()).toBeNull()
 })
 
+test('a file from elsewhere failing does not show the message', async ({ page }) => {
+  const seen = await watchMessage(page)
+  // Stands in for something an extension or a host adds to the page.
+  await page.route(production + '/', async route => {
+    const response = await route.fetch()
+    const body = (await response.text()).replace('</body>', '<script src="http://elsewhere.invalid/added.js"></script></body>')
+    await route.fulfill({ response, body })
+  })
+  await page.route('http://elsewhere.invalid/**', route => route.abort('failed'))
+  const failed = page.waitForEvent('requestfailed')
+  await page.goto('/')
+  await failed
+  await expect(start(page)).toBeVisible()
+  expect(await seen()).toBeNull()
+})
+
 test('a slow load that succeeds never shows the message', async ({ page }) => {
-  const seen = await watch(page)
+  const seen = await watchMessage(page)
   for (const file of [mainScript, stylesheet]) {
     await page.route(file, async route => {
       await new Promise(resolve => setTimeout(resolve, 3000))
@@ -149,7 +168,7 @@ test.describe('with the offline copy', () => {
   test.use({ serviceWorkers: 'allow' })
 
   test('an offline return visit never shows the message', async ({ page, context }) => {
-    const seen = await watch(page)
+    const seen = await watchMessage(page)
     await page.goto('/')
     await page.evaluate(async () => { await navigator.serviceWorker.ready })
     await context.setOffline(true)
