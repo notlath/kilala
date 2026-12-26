@@ -17,6 +17,9 @@ const languages: Record<Locale, string> = {
   fil: 'Write in conversational Taglish, the everyday mix of Tagalog and English used in the Philippines. Avoid formal Tagalog. Use "siya" and "niya", which fit any gender.',
 }
 
+// How a plan mentions food limits, because it may not name the foods.
+const avoidedWords: Record<Locale, string> = { en: 'what your partner avoids', fil: 'mga iniiwasan ng partner mo' }
+
 const budgets: Record<BudgetBand, string> = {
   free: 'free', upTo500: 'up to 500 pesos', '500To2000': '500 to 2000 pesos', over2000: 'more than 2000 pesos',
 }
@@ -54,9 +57,10 @@ export function planMessages({ language, idea, answers }: PlanRequest) {
 
 Rules, the most important first:
 ${avoid ? `- Treat each food under "Must avoid" as a serious allergy. It comes before every like and favorite. Never suggest it, or a dish, sauce, broth or snack that usually contains it. When unsure, leave the dish out. One step reminds the reader to ask about ingredients, sauces and shared cooking tools.
-` : ''}${avoid || disliked ? `- The reader sees the "Must avoid" and "Dislikes" lists beside the plan. So never write a food from them, not even to warn about it. Write "the list" when you need to mention them.
+` : ''}${avoid || disliked ? `- Never write a food from "Must avoid" or "Dislikes", not even to warn about it. Write "${avoidedWords[language]}" instead, and never mention a list.
 ` : ''}- Keep to the idea, its budget, its time and its setting. If the idea is not about food, do not add food or drink.
 - Do not state a price, or invent a venue, brand, address, opening hour, clock time, date, link or phone number.
+- Speak to the reader as "you", never as "we" or "I". You are not on the date. Never say that something is already booked, asked or done.
 - Say "${partnerWords[language]}". Never use a name or guess a gender.
 - Give three to five steps in order. "minutes" is a whole number, and together they are at most ${minutesFor[idea.time]}.
 - Give one personal touch based on what the partner said. If nothing is listed, base it on the idea and do not claim to know what the partner likes.
