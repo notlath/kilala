@@ -83,7 +83,7 @@ test.each([
 test.each([
   'date.videoCallChat', 'date.natureTrailWalk', 'date.remoteDayTogether', 'date.thriftBookstoreBrowse', 'date.liveConcertFestival', 'date.remoteOnlineClass',
 ])('%s mentions no food or drink except water in either language', id => {
-  const words = /\b(food|snacks?|drinks?|meals?|eat(ing)?|cook(ing)?|bak(e|ing)|coffee|tea|juice|soda|cafe|restaurant|breakfast|brunch|lunch|dinner|dessert)\b|merienda|pagkain|kain|inom|inum|kape|tsaa|luto|ulam|almusal|tanghalian|hapunan/i
+  const words = /\b(food|snack|drink|meal|eat(ing)?|cook(ing)?|bak(e|ing)|coffee|tea|juice|soda|cafe|restaurant|breakfast|brunch|lunch|dinner|dessert)(e?s)?\b|(k(um|in)?ain|inom|inum|merienda|kape|tsaa|luto|ulam|almusal|tanghalian|hapunan)(h?[ai]n)?(n?g)?\b/i
   const foods = ['seafood', 'nut', 'dairy', 'egg', 'gluten', 'soy', 'sesame', 'meat', 'alcohol']
   const idea = dateIdeas.find(item => item.id === id)!
   const texts = [dateIdeaMessages.en, dateIdeaMessages.fil].flatMap(messages => [messages[idea.title], messages[idea.body]])
