@@ -12,6 +12,10 @@ while true; do
   sleep 0.025
 done &
 changes=$!
-trap 'kill "$changes"' EXIT
+trap 'kill "$changes" 2>/dev/null || true' EXIT
 npm run test:e2e -- tests/onboarding.spec.ts -g 'welcome explains' --repeat-each=6
+kill -0 "$changes" 2>/dev/null || {
+  echo 'Address changes stopped before the tests finished.' >&2
+  exit 1
+}
 TEST

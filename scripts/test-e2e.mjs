@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 // Host interface changes can interrupt even localhost module loads in Chromium.
@@ -10,7 +10,15 @@ const isolated = process.platform === 'linux' &&
 
 console.log(isolated ? 'Browser tests use an isolated network.' : 'Browser tests use the host network (isolation unavailable).')
 const args = [fileURLToPath(import.meta.resolve('@playwright/test/cli')), 'test', ...process.argv.slice(2)]
-const result = isolated
-  ? spawnSync('unshare', [...namespace, 'sh', '-c', `${loopback} && exec "$@"`, 'sh', process.execPath, ...args], { stdio: 'inherit' })
-  : spawnSync(process.execPath, args, { stdio: 'inherit' })
-process.exitCode = result.status ?? 1
+const child = isolated
+  ? spawn('unshare', [...namespace, 'sh', '-c', `${loopback} && exec "$@"`, 'sh', process.execPath, ...args], { stdio: 'inherit' })
+  : spawn(process.execPath, args, { stdio: 'inherit' })
+
+// Playwright tears down its workers and servers on SIGINT, but not SIGTERM.
+function interrupt() {
+  process.exitCode = 130
+  child.kill('SIGINT')
+}
+process.on('SIGINT', interrupt)
+process.on('SIGTERM', interrupt)
+child.on('exit', code => { process.exitCode ??= code ?? 1 })
