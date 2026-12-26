@@ -13,7 +13,9 @@ Kilala helps an adult separate what their partner told them from what they are g
 | `npm run test:e2e` | Run the Playwright journeys in `tests` |
 | `node scripts/blind-test.mjs` | Call the real AI for the blind test. Only a person starts it. See [Blind test](#blind-test) |
 
-Playwright needs its browser once: `npx playwright install chromium --only-shell`. It starts its own server on port 5199. Set `PORT` to run several worktrees at the same time.
+Install Chromium once with `npx playwright install chromium --only-shell`. Set `PORT` (default 5199) when running several worktrees at once.
+
+On Linux with network isolation available, the test servers are private to each run. Use `npx playwright test` to skip isolation for `--ui-port` or `--ui-host`. Run `sh scripts/test-network-isolation.sh` to check isolation.
 
 ## Folder map
 

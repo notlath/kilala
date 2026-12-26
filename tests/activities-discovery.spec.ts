@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { onboard } from './journey'
+import { expectAgentPass, onboard } from './journey'
 
 const button = (page: Page, name: string | RegExp) => page.getByRole('button', { name, exact: typeof name === 'string' })
 const panel = (page: Page, name = 'Insights') => page.getByRole('tabpanel', { name })
@@ -237,6 +237,5 @@ test('activities and discovery pass axe, fit 320px, work with keyboard, and expo
 
 test('the UI SDK agent verifies activities and discovery controls on Insights', async ({ page }) => {
   await page.goto('/tests/design-agent.html?activities')
-  await expect(page.locator('#result')).not.toHaveText('Testing…')
-  await expect(page.locator('#result')).toHaveText('PASS')
+  await expectAgentPass(page)
 })
