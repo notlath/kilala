@@ -40,14 +40,15 @@ test('food limits come first and are asked for only when there are any', () => {
   ] })
   expect(system.content).toMatch(/most important first:\n- Treat each food under "Must avoid" as a serious allergy/)
   expect(user.content).toContain('Must avoid: ["Beef"]\nDislikes: ["Okra"]\ncuisines: ["Thai"]')
-  expect(planMessages(request)[0].content).not.toMatch(/Must avoid|Dislikes|avoids/)
+  expect(planMessages(request)[0].content).not.toMatch(/Must avoid|Dislikes|okay for/)
 })
 
-// Plans once said "check the list", which means nothing to a reader who sees only the plan.
-test.each([['en', '"what your partner avoids"'], ['fil', '"mga iniiwasan ng partner mo"']] as const)('food limits are mentioned in words a reader understands in %s', (language, words) => {
+// Plans once said "check the list", which means nothing to a reader who sees only the plan. With "what your partner avoids",
+// one plan told the reader to select those ingredients. The wording is positive, so that a slip cannot reverse it.
+test.each([['en', '"okay for your partner"'], ['fil', '"okay para sa partner mo"']] as const)('food limits are mentioned in words a reader understands in %s', (language, words) => {
   const [system] = planMessages({ ...request, language, answers: [{ questionId: 'food.dislikes', entries: ['Okra'] }] })
   expect(system.content).toContain(words)
-  expect(system.content).not.toContain('"the list"')
+  expect(system.content).not.toMatch(/"the list"|your partner avoids|iniiwasan/)
 })
 
 test('the plan speaks to the reader and claims nothing as done', () => {
