@@ -22,7 +22,7 @@ Use one Taglish term per concept across Today, Discover, Us, Ask-list, Settings,
 | Partner | partner | partner | Gender-neutral across all screens. |
 | Pronouns | he / she / they | niya / siya / kanya | Taglish prose is always gender-neutral; `pronouns.she/he/they` remain English labels because they configure English wording. |
 
-## Strings Requiring Philippine Speaker Review (24 items)
+## Strings Requiring Philippine Speaker Review (26 items)
 
 The items below either carry **consent/safety meaning** (where tone or precision matters most) or are **conversational phrasing choices** that need native judgment. Every item is **unreviewed**.
 
@@ -53,3 +53,4 @@ The items below either carry **consent/safety meaning** (where tone or precision
 | 23 | `blindTest.*` (the other sheet labels) | Pair, About the partner (made up), Comments, Steps, minutes, Prepare, Personal touch, Backup | Pares, Tungkol sa partner (gawa-gawa lang), Mga komento, Mga hakbang, minuto, Ihanda, Personal touch, Backup | Do the labels read naturally beside a Taglish plan? |
 | 24 | `partnerWords` in `src/plans/request.ts` | your partner | partner mo | Replaces `{nickname}` in what the AI receives, as in `"hayaan si partner mo na pumili"`. Is `"si partner mo"` natural, or should it be `"ang partner mo"`? |
 | 25 | `okayWords` in `src/plans/plan.ts` | okay for your partner | okay para sa partner mo | **Safety:** The AI writes this instead of naming a food, as in `"siguraduhin na okay para sa partner mo ang pagkain"`. Is it natural, and is it clear that it covers restrictions and dislikes? |
+| 26 | `#load-failed` in `index.html` | Kilala didn’t load completely. Check your connection, then reload. / Reload | Hindi na-load nang buo ang Kilala. I-check ang connection mo, tapos i-reload. / I-reload | Shown beside the English before the saved language can be read. Is `"na-load nang buo"` clear, and do `"i-check"` and `"I-reload"` read naturally? |

@@ -5,8 +5,32 @@
     <link rel="icon" type="image/svg+xml" href="/mark.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kilala</title>
+    <!-- Stays in the page: it has to work when the main script or the stylesheet does not arrive. -->
+    <style>
+      #load-failed { display: none; box-sizing: border-box; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; color: #173f36; background: #fbfaf5; border-bottom: 1px solid #dadfd4; overflow-wrap: anywhere }
+      html[data-load-failed] #load-failed { display: block }
+      #load-failed p { margin: 0 0 .75rem }
+      #load-failed button { min-height: 44px; padding: .5rem 1.25rem; font: inherit; color: #fbfaf5; background: #184e40; border: 0; border-radius: .5rem; cursor: pointer }
+    </style>
+    <script>
+      // A failed script or stylesheet fires error on its own tag only, so listen during capture.
+      // The script's error also covers a file it imports. After load, screens report their own failures.
+      {
+        const failed = event => {
+          const tag = event.target
+          if (tag.tagName === 'SCRIPT' || tag.rel === 'stylesheet') document.documentElement.dataset.loadFailed = ''
+        }
+        addEventListener('error', failed, true)
+        addEventListener('load', () => removeEventListener('error', failed, true))
+      }
+    </script>
   </head>
   <body>
+    <div id="load-failed" role="alert">
+      <p lang="en">Kilala didn’t load completely. Check your connection, then reload.</p>
+      <p lang="fil">Hindi na-load nang buo ang Kilala. I-check ang connection mo, tapos i-reload.</p>
+      <button type="button" onclick="location.reload()"><span lang="en">Reload</span> / <span lang="fil">I-reload</span></button>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
