@@ -7,8 +7,10 @@
     <title>Kilala</title>
     <!-- Stays in the page: it has to work when the main script or the stylesheet does not arrive. -->
     <style>
-      #load-failed { display: none; box-sizing: border-box; padding: 1rem; font: 1rem/1.5 system-ui, sans-serif; color: #173f36; background: #fbfaf5; border-bottom: 1px solid #dadfd4; overflow-wrap: anywhere }
-      html[data-load-failed] #load-failed { display: block }
+      /* The alert is always rendered: a screen reader may miss one that is itself revealed. */
+      #load-failed { box-sizing: border-box; font: 1rem/1.5 system-ui, sans-serif; color: #173f36; overflow-wrap: anywhere }
+      html:not([data-load-failed]) #load-failed > * { display: none }
+      html[data-load-failed] #load-failed { padding: 1rem; background: #fbfaf5; border-bottom: 1px solid #dadfd4 }
       #load-failed p { margin: 0 0 .75rem }
       #load-failed button { min-height: 44px; padding: .5rem 1.25rem; font: inherit; color: #fbfaf5; background: #184e40; border: 0; border-radius: .5rem; cursor: pointer }
     </style>
@@ -16,14 +18,19 @@
       // A failed script or stylesheet fires error on its own tag only, so listen during capture.
       // The script's error also covers a file it imports. After load, screens report their own failures.
       {
+        const show = () => document.documentElement.dataset.loadFailed = ''
         const failed = event => {
           const tag = event.target
           const file = tag.tagName === 'SCRIPT' ? tag.src : tag.rel === 'stylesheet' && tag.href
           // Only Kilala's own files: something added from elsewhere can fail while Kilala works.
-          if (file && file.startsWith(location.origin + '/')) document.documentElement.dataset.loadFailed = ''
+          if (file && file.startsWith(location.origin + '/')) show()
         }
         addEventListener('error', failed, true)
-        addEventListener('load', () => removeEventListener('error', failed, true))
+        addEventListener('load', () => {
+          removeEventListener('error', failed, true)
+          // A 200 answer that is not the stylesheet (a page, an empty file) fires no error, so look for one of its values.
+          if (!getComputedStyle(document.documentElement).getPropertyValue('--pine')) show()
+        })
       }
     </script>
   </head>

@@ -9,7 +9,9 @@ test.use({ baseURL: production, serviceWorkers: 'block' })
 const mainScript = '**/assets/index-*.js'
 const stylesheet = '**/assets/index-*.css'
 // Kilala has other alerts, so this one is found by ID and its role is asserted.
-const message = (page: Page) => page.locator('#load-failed')
+const container = (page: Page) => page.locator('#load-failed')
+// The alert is always rendered and empty until a failure, so visibility is read from its text.
+const message = (page: Page) => container(page).locator('p[lang="en"]')
 const reload = (page: Page) => page.getByRole('button', { name: 'Reload / I-reload' })
 const start = (page: Page) => page.getByRole('button', { name: 'Start' })
 
@@ -17,18 +19,51 @@ const start = (page: Page) => page.getByRole('button', { name: 'Start' })
 async function watchMessage(page: Page) {
   await page.addInitScript(() => {
     new MutationObserver(() => {
-      if (document.getElementById('load-failed')?.checkVisibility()) sessionStorage.setItem('seen', 'yes')
+      if (document.querySelector('#load-failed p')?.checkVisibility()) sessionStorage.setItem('seen', 'yes')
     }).observe(document, { subtree: true, childList: true, attributes: true })
   })
   return () => page.evaluate(() => sessionStorage.getItem('seen'))
 }
 
+// What Chromium's accessibility tree holds inside the alert: the text and button names it can read out.
+async function alertContents(page: Page) {
+  const session = await page.context().newCDPSession(page)
+  const { nodes } = await session.send('Accessibility.getFullAXTree')
+  await session.detach()
+  const byId = new Map(nodes.map(node => [node.nodeId, node]))
+  const alert = nodes.find(node => !node.ignored && node.role?.value === 'alert')
+  if (!alert) return 'no alert'
+  const read = (id: string): string[] => {
+    const node = byId.get(id)
+    if (!node) return []
+    if (!node.ignored && node.role?.value === 'button') return ['button: ' + node.name?.value]
+    if (!node.ignored && node.role?.value === 'StaticText') return [String(node.name?.value)]
+    return (node.childIds ?? []).flatMap(read)
+  }
+  return (alert.childIds ?? []).flatMap(read)
+}
+
+const spoken = [
+  'Kilala didn’t load completely. Check your connection, then reload.',
+  'Hindi na-load nang buo ang Kilala. I-check ang connection mo, tapos i-reload.',
+  'button: Reload / I-reload',
+]
+
+// While nothing has failed: no space, nothing drawn or read out, and no tab stop.
+async function expectNoMessage(page: Page) {
+  await expect(message(page)).toBeHidden()
+  expect((await container(page).boundingBox())?.height ?? 0).toBe(0)
+  expect(await alertContents(page)).toEqual([])
+  await page.keyboard.press('Tab')
+  expect(await container(page).evaluate(node => node.contains(document.activeElement))).toBe(false)
+}
+
 async function expectMessage(page: Page) {
   await expect(message(page)).toBeVisible()
-  await expect(message(page)).toHaveRole('alert')
-  await expect(message(page).locator('p[lang="en"]')).toHaveText(
+  await expect(container(page)).toHaveRole('alert')
+  await expect(message(page)).toHaveText(
     'Kilala didn’t load completely. Check your connection, then reload.')
-  await expect(message(page).locator('p[lang="fil"]')).toHaveText(
+  await expect(container(page).locator('p[lang="fil"]')).toHaveText(
     'Hindi na-load nang buo ang Kilala. I-check ang connection mo, tapos i-reload.')
   await expect(reload(page).locator('[lang="en"]')).toHaveText('Reload')
   await expect(reload(page).locator('[lang="fil"]')).toHaveText('I-reload')
@@ -36,10 +71,10 @@ async function expectMessage(page: Page) {
 
 async function expectFits320(page: Page) {
   await page.setViewportSize({ width: 320, height: 640 })
-  await expect(message(page)).toBeInViewport({ ratio: 1 })
+  await expect(container(page)).toBeInViewport({ ratio: 1 })
   await expect(reload(page)).toBeInViewport({ ratio: 1 })
   expect((await reload(page).boundingBox())?.height).toBeGreaterThanOrEqual(44)
-  expect(await message(page).evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
+  expect(await container(page).evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true)
 }
 
 async function reloadByKeyboard(page: Page, key: 'Enter' | 'Space') {
@@ -49,7 +84,28 @@ async function reloadByKeyboard(page: Page, key: 'Enter' | 'Space') {
   await expect(message(page)).toBeHidden()
 }
 
+// Everything a page can keep on the device.
+function stored(page: Page) {
+  return page.evaluate(async () => {
+    const databases = await Promise.all((await indexedDB.databases()).map(({ name }) => new Promise((resolve, reject) => {
+      const open = indexedDB.open(name!)
+      open.onerror = () => reject(open.error)
+      open.onsuccess = () => {
+        const names = [...open.result.objectStoreNames]
+        const transaction = open.result.transaction(names)
+        const rows = names.map(store => transaction.objectStore(store).getAll())
+        transaction.oncomplete = () => {
+          open.result.close()
+          resolve([name, names.map((store, index) => [store, rows[index].result])])
+        }
+      }
+    })))
+    return { databases, local: { ...localStorage }, session: { ...sessionStorage }, cookie: document.cookie, caches: await caches.keys() }
+  })
+}
+
 test('a missing main script shows the message, and Reload brings Kilala back', async ({ page }) => {
+  await page.clock.install()
   await page.route(mainScript, route => route.abort('failed'))
   await page.goto('/')
   await expectMessage(page)
@@ -62,7 +118,9 @@ test('a missing main script shows the message, and Reload brings Kilala back', a
   page.on('request', request => requests.push(request.url()))
   await page.unroute(mainScript)
   // The files are reachable again, yet nothing happens until the guest asks.
-  await page.waitForTimeout(1500)
+  // Runs every timer due within an hour, then leaves real time for a reload to send its request.
+  await page.clock.fastForward('01:00:00')
+  await page.waitForTimeout(500)
   expect(requests).toEqual([])
   await expectMessage(page)
 
@@ -100,16 +158,47 @@ test('a file the main script imports not arriving shows the message', async ({ p
   await expectMessage(page)
 })
 
+for (const [answer200, contentType, body] of [
+  ['a page', 'text/html', '<!doctype html><title>Kilala</title>'],
+  ['an empty file', 'text/css', ''],
+]) {
+  test(`a stylesheet answered with ${answer200} and a 200 status shows the message`, async ({ page }) => {
+    await page.route(stylesheet, route => route.fulfill({ status: 200, contentType, body }))
+    await page.goto('/')
+    await expectMessage(page)
+    await expect(start(page)).toBeVisible()
+  })
+}
+
+test('the alert is empty until a failure, then holds the text and the button', async ({ page }) => {
+  let fail = () => {}
+  const held = new Promise<void>(resolve => { fail = resolve })
+  await page.route(mainScript, async route => {
+    await held
+    await route.abort('failed')
+  })
+  const styled = page.waitForEvent('requestfinished', request => request.url().endsWith('.css'))
+  await page.goto('/', { waitUntil: 'commit' })
+  await styled
+  await expect.poll(() => alertContents(page)).toEqual([])
+  fail()
+  await expect.poll(() => alertContents(page)).toEqual(spoken)
+})
+
 test('the message leaves saved data alone and sends nothing', async ({ page }) => {
   await onboard(page, 'Zyxwv')
   await answer(page, 'Time alone first', 'They told me')
   await expect(page.getByRole('status')).toHaveText('Saved on this device')
+  const before = await stored(page)
   const requests: string[] = []
-  page.on('request', request => requests.push(request.method() + ' ' + new URL(request.url()).pathname))
+  // The whole address, so that a request to any host is seen.
+  page.on('request', request => requests.push(request.method() + ' ' + request.url()))
   await page.route(mainScript, route => route.abort('failed'))
   await page.reload()
   await expectMessage(page)
-  expect(requests.filter(request => !/^GET (\/|\/assets\/.*|\/mark\.svg)$/.test(request))).toEqual([])
+  const own = new RegExp(`^GET ${production}(/|/assets/[^?]*|/mark\\.svg)$`)
+  expect(requests.filter(request => !own.test(request))).toEqual([])
+  expect(await stored(page)).toEqual(before)
   await page.unroute(mainScript)
   await reload(page).click()
   await expect(page.getByText('Time alone first')).toBeVisible()
@@ -130,8 +219,21 @@ test('a normal load never shows the message', async ({ page }) => {
   const seen = await watchMessage(page)
   await page.goto('/', { waitUntil: 'load' })
   await expect(start(page)).toBeVisible()
-  await expect(message(page)).toBeHidden()
+  await expectNoMessage(page)
   expect(await seen()).toBeNull()
+})
+
+test.describe('with the dev server, which adds the styles from JavaScript', () => {
+  test.use({ baseURL: `http://localhost:${Number(process.env.PORT ?? 5199)}` })
+
+  test('a normal load never shows the message', async ({ page }) => {
+    const seen = await watchMessage(page)
+    await page.goto('/')
+    await expect(start(page)).toBeVisible()
+    await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0)
+    await expectNoMessage(page)
+    expect(await seen()).toBeNull()
+  })
 })
 
 test('a file from elsewhere failing does not show the message', async ({ page }) => {
