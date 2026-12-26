@@ -4,9 +4,6 @@ import type { AnswerValue, QuestionId, Source } from '../src/catalog'
 // Today lists the first answer under its question. The question itself opens from "Answer this question".
 export const hardDayEntry = /^When \w+ has a hard day/
 
-// Kilala's own alerts. index.html keeps an empty one for a load failure on every page.
-export const appAlert = (page: Page) => page.getByRole('alert').and(page.locator(':not(#load-failed)'))
-
 export async function onboard(page: Page, nickname = 'Mika') {
   await page.goto('/')
   await page.getByRole('button', { name: 'Start' }).click()

@@ -10,19 +10,25 @@ const mainScript = '**/assets/index-*.js'
 const stylesheet = '**/assets/index-*.css'
 // Kilala has other alerts, so this one is found by ID and its role is asserted.
 const container = (page: Page) => page.locator('#load-failed')
-// The alert is always rendered and empty until a failure, so visibility is read from its text.
+// The alert is empty until a failure and removed after a good load, so visibility is read from its text.
 const message = (page: Page) => container(page).locator('p[lang="en"]')
 const reload = (page: Page) => page.getByRole('button', { name: 'Reload / I-reload' })
 const start = (page: Page) => page.getByRole('button', { name: 'Start' })
 
-// Reports whether the message was ever visible, not only whether it is visible at the end.
+// Reports whether the message was ever visible, and whether its element was still there at the load event.
+// Without the second, an element removed too early would also read as never shown.
 async function watchMessage(page: Page) {
   await page.addInitScript(() => {
+    sessionStorage.removeItem('there')
+    // Added before the page's own load listener, so it runs before the element can be removed.
+    addEventListener('load', () => {
+      if (document.getElementById('load-failed')) sessionStorage.setItem('there', 'yes')
+    })
     new MutationObserver(() => {
       if (document.querySelector('#load-failed p')?.checkVisibility()) sessionStorage.setItem('seen', 'yes')
     }).observe(document, { subtree: true, childList: true, attributes: true })
   })
-  return () => page.evaluate(() => sessionStorage.getItem('seen'))
+  return () => page.evaluate(() => ({ seen: sessionStorage.getItem('seen'), there: sessionStorage.getItem('there') }))
 }
 
 // What Chromium's accessibility tree holds inside the alert: the text and button names it can read out.
@@ -49,13 +55,10 @@ const spoken = [
   'button: Reload / I-reload',
 ]
 
-// While nothing has failed: no space, nothing drawn or read out, and no tab stop.
-async function expectNoMessage(page: Page) {
-  await expect(message(page)).toBeHidden()
-  expect((await container(page).boundingBox())?.height ?? 0).toBe(0)
-  expect(await alertContents(page)).toEqual([])
-  await page.keyboard.press('Tab')
-  expect(await container(page).evaluate(node => node.contains(document.activeElement))).toBe(false)
+// After a good load the element is gone, and it was never shown while it was there.
+async function expectNoMessage(page: Page, watched: Awaited<ReturnType<typeof watchMessage>>) {
+  await expect(container(page)).toHaveCount(0)
+  expect(await watched()).toEqual({ seen: null, there: 'yes' })
 }
 
 async function expectMessage(page: Page) {
@@ -81,7 +84,7 @@ async function reloadByKeyboard(page: Page, key: 'Enter' | 'Space') {
   await page.keyboard.press('Tab')
   await expect(reload(page)).toBeFocused()
   await page.keyboard.press(key)
-  await expect(message(page)).toBeHidden()
+  await expect(container(page)).toHaveCount(0)
 }
 
 // Everything a page can keep on the device.
@@ -148,7 +151,7 @@ test('a missing stylesheet leaves the page usable without reloading', async ({ p
   await onboard(page)
   await expect(message(page)).toBeVisible()
   // Shows that the watcher the "never shows" tests rely on does record.
-  expect(await seen()).toBe('yes')
+  expect((await seen()).seen).toBe('yes')
 })
 
 test('a file the main script imports not arriving shows the message', async ({ page }) => {
@@ -170,7 +173,7 @@ for (const [answer200, contentType, body] of [
   })
 }
 
-test('the alert is empty until a failure, then holds the text and the button', async ({ page }) => {
+test('the alert is there and empty while a file is on its way, then holds the text and the button', async ({ page }) => {
   let fail = () => {}
   const held = new Promise<void>(resolve => { fail = resolve })
   await page.route(mainScript, async route => {
@@ -212,15 +215,14 @@ test('a screen that fails after Kilala has started does not bring up the message
   await page.getByRole('button', { name: 'Cancel' }).click()
   await failed
   await expect(page.getByText('Couldn’t open this view')).toBeVisible()
-  expect(await seen()).toBeNull()
+  await expectNoMessage(page, seen)
 })
 
 test('a normal load never shows the message', async ({ page }) => {
   const seen = await watchMessage(page)
   await page.goto('/', { waitUntil: 'load' })
   await expect(start(page)).toBeVisible()
-  await expectNoMessage(page)
-  expect(await seen()).toBeNull()
+  await expectNoMessage(page, seen)
 })
 
 test.describe('with the dev server, which adds the styles from JavaScript', () => {
@@ -231,8 +233,7 @@ test.describe('with the dev server, which adds the styles from JavaScript', () =
     await page.goto('/')
     await expect(start(page)).toBeVisible()
     await expect(page.locator('link[rel="stylesheet"]')).toHaveCount(0)
-    await expectNoMessage(page)
-    expect(await seen()).toBeNull()
+    await expectNoMessage(page, seen)
   })
 })
 
@@ -249,7 +250,7 @@ test('a file from elsewhere failing does not show the message', async ({ page })
   await page.goto('/')
   await failed
   await expect(start(page)).toBeVisible()
-  expect(await seen()).toBeNull()
+  await expectNoMessage(page, seen)
 })
 
 test('a slow load that succeeds never shows the message', async ({ page }) => {
@@ -262,8 +263,7 @@ test('a slow load that succeeds never shows the message', async ({ page }) => {
   }
   await page.goto('/')
   await expect(start(page)).toBeVisible()
-  await expect(message(page)).toBeHidden()
-  expect(await seen()).toBeNull()
+  await expectNoMessage(page, seen)
 })
 
 test.describe('with the offline copy', () => {
@@ -276,7 +276,6 @@ test.describe('with the offline copy', () => {
     await context.setOffline(true)
     await page.reload()
     await expect(start(page)).toBeVisible()
-    await expect(message(page)).toBeHidden()
-    expect(await seen()).toBeNull()
+    await expectNoMessage(page, seen)
   })
 })

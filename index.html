@@ -5,9 +5,9 @@
     <link rel="icon" type="image/svg+xml" href="/mark.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Kilala</title>
-    <!-- Stays in the page: it has to work when the main script or the stylesheet does not arrive. -->
+    <!-- Written into the page: it has to work when the main script or the stylesheet does not arrive. -->
     <style>
-      /* The alert is always rendered: a screen reader may miss one that is itself revealed. */
+      /* The alert is rendered from the start: a screen reader may miss one that is itself revealed. */
       #load-failed { box-sizing: border-box; font: 1rem/1.5 system-ui, sans-serif; color: #173f36; overflow-wrap: anywhere }
       html:not([data-load-failed]) #load-failed > * { display: none }
       html[data-load-failed] #load-failed { padding: 1rem; background: #fbfaf5; border-bottom: 1px solid #dadfd4 }
@@ -30,6 +30,8 @@
           removeEventListener('error', failed, true)
           // A 200 answer that is not the stylesheet (a page, an empty file) fires no error, so look for one of its values.
           if (!getComputedStyle(document.documentElement).getPropertyValue('--pine')) show()
+          // Nothing failed: remove the empty alert, so that a working page has only Kilala's own alerts.
+          if (!document.documentElement.hasAttribute('data-load-failed')) document.getElementById('load-failed').remove()
         })
       }
     </script>

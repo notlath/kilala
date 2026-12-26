@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
-import { appAlert, denyNextWrite, openInsights, type Row } from './journey'
+import { denyNextWrite, openInsights, type Row } from './journey'
 
 const thai: Row = ['food.cuisines', { type: 'multi', options: ['thai'] }, 'confirmed']
 const beach: Row = ['life.travel', { type: 'multi', options: ['beach'] }, 'confirmed']
@@ -105,10 +105,10 @@ test('a failed save keeps the selection, and a temporary session applies it with
   await openInsights(page, [thai])
   await page.evaluate(denyNextWrite)
   await choose(page, budget(page), 'Free')
-  await expect(appAlert(page)).toContainText('Couldn’t save your budget and time.')
+  await expect(page.getByRole('alert')).toContainText('Couldn’t save your budget and time.')
   await expect(insights(page)).toContainText('these removed all of them')
   await page.getByRole('button', { name: 'Use temporary session' }).click()
-  await expect(appAlert(page)).toHaveCount(0)
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await choose(page, budget(page), 'More than ₱2,000')
   await expect(insights(page)).toContainText('Try a Thai dinner spot together')
   await page.reload()

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { appAlert, answer, hardDayEntry, onboard } from './journey'
+import { answer, hardDayEntry, onboard } from './journey'
 
 test('welcome explains the audience and storage before anything is saved', async ({ page }) => {
   await page.goto('/')
@@ -21,7 +21,7 @@ test('the first question is three interactions from welcome and needs only a nic
 
 test('a blank nickname is refused with a message', async ({ page }) => {
   await onboard(page, '   ')
-  await expect(appAlert(page)).toHaveText('Enter a nickname to continue.')
+  await expect(page.getByRole('alert')).toHaveText('Enter a nickname to continue.')
   await expect(page.getByLabel('Nickname')).toHaveAttribute('aria-invalid', 'true')
 })
 

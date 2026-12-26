@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 import { questions, sections } from '../src/catalog'
-import { appAlert, answer, denyNextWrite, hardDayEntry, onboard } from './journey'
+import { answer, denyNextWrite, hardDayEntry, onboard } from './journey'
 
 const flow = (page: Page) => page.getByRole('tabpanel', { name: 'Discover' })
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
@@ -73,9 +73,9 @@ test('a birthday takes no source, refuses impossible dates and needs no year', a
   await page.getByLabel('Day', { exact: true }).fill('30')
   await button(page, 'Save answer').click()
   await expect(page.getByLabel('Day', { exact: true })).toHaveAccessibleDescription(/Enter a date that exists/)
-  await expect(appAlert(page)).toContainText('Enter a date that exists.')
+  await expect(page.getByRole('alert')).toContainText('Enter a date that exists.')
   await page.getByLabel('Day', { exact: true }).fill('29')
-  await expect(appAlert(page)).toBeEmpty()
+  await expect(page.getByRole('alert')).toBeEmpty()
   await page.getByLabel('Year (optional)').fill('2023')
   await expect(page.getByLabel('Day', { exact: true })).toHaveAccessibleDescription(/Enter a date that exists/)
   await page.getByLabel('Year (optional)').fill('')
@@ -179,7 +179,7 @@ test('a stale tab compares before it clears a newer answer', async ({ page, cont
   await answer(page, 'Time alone first', 'They told me')
   await expect(page.getByRole('heading', { name: 'Give Mika a little room' })).toBeVisible()
   await button(other, 'Clear answer').click()
-  await expect(appAlert(other)).toHaveText('This answer changed in another tab, so it wasn’t cleared.')
+  await expect(other.getByRole('alert')).toHaveText('This answer changed in another tab, so it wasn’t cleared.')
   const comparison = other.getByRole('region', { name: 'Compare answers' })
   await expect(comparison).toContainText('Time alone first')
   await expect(comparison).not.toContainText('Your draft')
@@ -205,7 +205,7 @@ for (const temporary of [false, true]) {
     await page.locator('.detail', { hasText: 'Give Mika a little room' }).getByRole('button', { name: 'Edit answer', exact: true }).click()
     await page.evaluate(denyNextWrite)
     await button(page, 'Clear answer').click()
-    await expect(appAlert(page)).toHaveText('Couldn’t clear the answer. It’s still saved.')
+    await expect(page.getByRole('alert')).toHaveText('Couldn’t clear the answer. It’s still saved.')
     await expect(page.getByRole('checkbox', { name: 'Time alone first' })).toBeChecked()
     await button(page, temporary ? 'Use temporary session' : 'Retry').click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
@@ -315,7 +315,7 @@ for (const width of [320, 1280]) {
         let checked = 0
         while (await page.locator('.answer-form').count()) {
           await page.locator('[type=submit]').click()
-          await expect(appAlert(page)).not.toBeEmpty()
+          await expect(page.getByRole('alert')).not.toBeEmpty()
           await expectAccessible()
           await page.locator('.answer-actions button').last().click()
           checked++
