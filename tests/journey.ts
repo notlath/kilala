@@ -17,6 +17,13 @@ export async function answer(page: Page, choice: string, source: string) {
   await page.getByRole('button', { name: 'Save answer' }).click()
 }
 
+export async function expectAgentPass(page: Page) {
+  const result = page.locator('#result')
+  // The agent runs a whole journey before it reports either PASS or an error.
+  await result.filter({ hasNotText: 'Testing…' }).waitFor()
+  await expect(result).toHaveText('PASS')
+}
+
 export function denyNextWrite() {
   const put = IDBObjectStore.prototype.put
   IDBObjectStore.prototype.put = function () {

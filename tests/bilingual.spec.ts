@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { answer, denyNextWrite, onboard, openInsights, type Row } from './journey'
+import { answer, denyNextWrite, expectAgentPass, onboard, openInsights, type Row } from './journey'
 
 const multi = (...options: string[]) => ({ type: 'multi' as const, options })
 const single = (option: string) => ({ type: 'single' as const, option })
@@ -172,6 +172,5 @@ test('switching language keeps a temporary session and its in-memory answer', as
 
 test('the UI SDK agent operates Kilala in Taglish with named controls', async ({ page }) => {
   await page.goto('/tests/design-agent.html?taglish')
-  await expect(page.locator('#result')).not.toHaveText('Testing…')
-  await expect(page.locator('#result')).toHaveText('PASS')
+  await expectAgentPass(page)
 })
