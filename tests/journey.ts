@@ -24,9 +24,11 @@ export async function expectAgentPass(page: Page) {
   await expect(result).toHaveText('PASS')
 }
 
-export function denyNextWrite() {
+// Without a store name, this denies the next write to any store.
+export function denyNextWrite(store: string | void) {
   const put = IDBObjectStore.prototype.put
-  IDBObjectStore.prototype.put = function () {
+  IDBObjectStore.prototype.put = function (...args) {
+    if (store && this.name !== store) return put.apply(this, args)
     IDBObjectStore.prototype.put = put
     throw new DOMException('Storage full', 'QuotaExceededError')
   }

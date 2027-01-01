@@ -5,7 +5,7 @@ test('a private exclusion rejects the entire reply before display and retry requ
   const sent: unknown[] = []
   await page.route('**/api/plan', route => {
     sent.push(route.request().postDataJSON())
-    return route.fulfill({ json: { plan: {
+    return route.fulfill({ json: { model: 'fake-one', promptVersion: 1, plan: {
       introduction: sent.length === 1 ? 'Rejected introduction' : 'A quiet walk.',
       steps: ['Choose a route.', 'Walk.', 'Head back.'].map(text => ({ text, minutes: 15 })),
       prepare: ['Shoes'], personalTouch: 'Find a shady path.', backup: sent.length === 1 ? 'Pag-usapan ang sahod.' : 'Rest.',

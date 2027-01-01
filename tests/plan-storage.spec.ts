@@ -76,7 +76,7 @@ test('a quota failure offers local retry without sending twice', async ({ page }
   await enable(page)
   let requests = 0
   page.on('request', request => { if (request.url().endsWith('/api/plan')) requests++ })
-  await page.evaluate(denyNextWrite)
+  await page.evaluate(denyNextWrite, 'plans')
   await send(page)
   await expect(page.getByText('Make time for each other.')).toBeVisible()
   await page.getByRole('tab', { name: 'Today' }).click()
@@ -92,7 +92,7 @@ test('a quota failure offers local retry without sending twice', async ({ page }
 
 test('a changed answer discards a plan that could not be saved', async ({ page }) => {
   await enable(page)
-  await page.evaluate(denyNextWrite)
+  await page.evaluate(denyNextWrite, 'plans')
   await send(page)
   await expect(page.getByRole('button', { name: /Retry saving/ })).toBeVisible()
   await page.getByRole('article').filter({ hasText: 'Stroll around' }).getByRole('button', { name: 'Edit answer' }).click()
@@ -180,7 +180,11 @@ for (const change of ['answer', 'off and on', 'save and delete', 'erase']) {
     await other.goto('/')
     await other.getByRole('tab', { name: 'Insights' }).click()
     await expect(other.getByRole('button', { name: /Make an AI plan/ })).toBeVisible()
-    await page.evaluate(pauseNextOpen)
+    // Each request first opens the database for the anonymous ID. Pause the open that saves the plan.
+    await page.route('**/api/plan', async route => {
+      await page.evaluate(pauseNextOpen)
+      await route.continue()
+    })
     await send(page)
     await expect(page).toHaveTitle('Paused')
     if (change === 'answer') {

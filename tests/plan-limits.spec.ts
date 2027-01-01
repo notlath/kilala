@@ -122,10 +122,8 @@ test('a temporary session keeps its anonymous ID in memory and drops it when it 
   await settings(page).click()
   await page.getByRole('button', { name: 'End temporary session' }).click()
   await page.getByRole('button', { name: 'Clear this session' }).click()
+  // The saved setting is still on, so the guest does not turn AI plans on again.
   await page.getByRole('tab', { name: 'Insights' }).click()
-  await settings(page).click()
-  await page.getByRole('checkbox', { name: 'AI plans' }).click()
-  await page.keyboard.press('Escape')
   await send(page)
   await expect.poll(() => guests.length).toBe(3)
   expect(guests[2]).not.toBe(guests[0])
