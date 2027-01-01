@@ -4,7 +4,7 @@ import type { Locale } from '../i18n'
 import { request, transact, writeForProfile } from './database'
 import {
   clearedKey, filtersKey, nicknameLimit, noFilters, selfProfile, validFilters, workspaceProfileId, type Answer, type AnswerMap,
-  type AskListItem, type ClearedSetting, type FiltersSetting, type Guest, type LocaleSetting, type PlanFilters, type Profile, type ResumeSetting, type Workspace,
+  type AiSetting, type SavedPlan, type AskListItem, type ClearedSetting, type FiltersSetting, type Guest, type LocaleSetting, type PlanFilters, type Profile, type ResumeSetting, type Workspace,
 } from './records'
 
 export type { Answer, Guest, PlanFilters, Profile } from './records'
@@ -37,7 +37,7 @@ export function workspaceExists(profileId: string) {
 }
 
 export function loadGuest() {
-  return transact(['profiles', 'answers', 'askList', 'settings'], 'readonly', async transaction => {
+  return transact(['profiles', 'answers', 'askList', 'settings', 'plans'], 'readonly', async transaction => {
     const locale: LocaleSetting | undefined = await request(transaction.objectStore('settings').get('locale'))
     const resume: ResumeSetting | undefined = await request(transaction.objectStore('settings').get('resume'))
     const selfResume: ResumeSetting | undefined = await request(transaction.objectStore('settings').get('resume:self'))
@@ -58,7 +58,7 @@ export async function createGuest(draft: ProfileDetails, temporary = false) {
   if (!nickname || nickname.length > nicknameLimit) return { status: 'invalid' as const }
   const profile: Profile = { id: crypto.randomUUID(), role: 'partner', nickname, pronouns: draft.pronouns }
   if (temporary) return { status: 'temporary' as const, guest: { partner: profile, answers: {}, self: {}, flags: [], filters: noFilters } satisfies Guest }
-  const result = await transact(['workspace', 'profiles', 'answers', 'askList', 'settings'], 'readwrite', async transaction => {
+  const result = await transact(['workspace', 'profiles', 'answers', 'askList', 'settings', 'plans'], 'readwrite', async transaction => {
     const existing = await findPartner(transaction)
     const workspace: Workspace = { id: crypto.randomUUID(), createdAt: Date.now() }
     const partner = existing ?? profile
@@ -188,11 +188,16 @@ function findPartner(transaction: IDBTransaction): Promise<Profile | undefined> 
   return request(transaction.objectStore('profiles').index('role').get('partner'))
 }
 
-async function readGuest(transaction: IDBTransaction, partner: Profile): Promise<Guest> {
+export async function readGuest(transaction: IDBTransaction, partner: Profile): Promise<Guest> {
+  const ai: AiSetting | undefined = await request(transaction.objectStore('settings').get('aiPlans'))
+  const plans: SavedPlan[] = await request(transaction.objectStore('plans').getAll(IDBKeyRange.bound([partner.id], [partner.id, []])))
   const flags: AskListItem[] = await request(transaction.objectStore('askList').getAll(IDBKeyRange.bound([partner.id], [partner.id, []])))
   const filters: FiltersSetting | undefined = await request(transaction.objectStore('settings').get(filtersKey(partner.id)))
   return {
     partner,
+    aiToken: ai?.value,
+    deletedPlans: ai?.deleted,
+    plans,
     answers: await readAnswers(transaction, partner),
     self: await readAnswers(transaction, selfProfile(partner.id)),
     flags: flags.map(flag => flag.questionId),
@@ -205,4 +210,13 @@ async function readAnswers(transaction: IDBTransaction, profile: Profile): Promi
     transaction.objectStore('answers').getAll(IDBKeyRange.bound([profile.id], [profile.id, []])),
   )
   return Object.fromEntries(answers.map(answer => [answer.questionId, answer]))
+}
+
+export function setPlanAccess(profileId: string, token?: string) {
+  return writeForProfile(profileId, ['settings'], async transaction => {
+    const settings = transaction.objectStore('settings')
+    if (token) await request(settings.put({ key: 'aiPlans', value: token } satisfies AiSetting))
+    if (!token) await request(settings.delete('aiPlans'))
+    return { status: 'committed' as const }
+  })
 }

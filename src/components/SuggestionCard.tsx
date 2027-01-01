@@ -20,7 +20,8 @@ const PlanAction = createLazyScreen<SuggestionCardProps>(() => import('./PlanAct
 
 export default function SuggestionCard({ t, screen, item }: SuggestionCardProps) {
   const { aiPlans } = useContext(Session)
-  const eligible = aiPlans && item.kind === 'action' && dateIdeas.some(idea => idea.id === item.id && !idea.foodRelated)
+  const eligible = (aiPlans || screen.guest.plans?.some(row => row.ideaId === item.id))
+    && item.kind === 'action' && dateIdeas.some(idea => idea.id === item.id && !idea.foodRelated)
   const unanswered = !item.because.length && item.kind === 'ask' && item.questionId ? findQuestion(item.questionId) : null
   return <article className="detail">
     <h3>{t(item.title, item.values)}</h3>

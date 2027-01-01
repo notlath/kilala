@@ -2,13 +2,8 @@ import type { Locale } from '../i18n'
 import type { BudgetBand, Setting, TimeBand } from '../recommend/catalog'
 import { partnerWords, type PlanRequest } from './request'
 
-export type AiPlan = {
-  introduction: string
-  steps: { minutes: number; text: string }[]
-  prepare: string[]
-  personalTouch: string
-  backup: string
-}
+// Kept apart so the database can validate saved plans without loading the prompt at startup.
+export { readPlan, type AiPlan } from './readPlan'
 
 export const minutesFor: Record<TimeBand, number> = { oneHour: 60, halfDay: 300, fullDay: 600 }
 
@@ -44,6 +39,9 @@ export const planSchema = {
   },
   required: ['introduction', 'steps', 'prepare', 'personalTouch', 'backup'],
 }
+
+// Saved with each plan. Raise it when the prompt changes.
+export const promptVersion = 1
 
 // Some models have no separate place for instructions and read both messages as one. So the request is written as text,
 // not JSON, and the message ends by asking for the plan. Otherwise a model can answer by repeating the request.
@@ -85,32 +83,4 @@ Reply with one JSON object and nothing else:
       ].join('\n'),
     },
   ]
-}
-
-// Null when the reply is not in the requested format. It does not judge what the plan says.
-export function readPlan(reply: unknown): AiPlan | null {
-  const plan = (typeof reply === 'string' ? parseJson(reply) : reply) as Partial<Record<keyof AiPlan, unknown>> | null
-  if (!plan) return null
-  const { introduction, steps, prepare, personalTouch, backup } = plan
-  if (!isText(introduction) || !isText(personalTouch) || !isText(backup)) return null
-  if (!Array.isArray(prepare) || !prepare.length || !prepare.every(isText)) return null
-  if (!Array.isArray(steps) || steps.length < 3 || steps.length > 5 || !steps.every(isStep)) return null
-  return { introduction, steps: steps.map(({ minutes, text }) => ({ minutes, text })), prepare, personalTouch, backup }
-}
-
-function parseJson(text: string): unknown {
-  try {
-    return JSON.parse(text)
-  } catch {
-    return null
-  }
-}
-
-function isText(value: unknown): value is string {
-  return typeof value === 'string' && value.trim() !== ''
-}
-
-function isStep(value: unknown): value is AiPlan['steps'][number] {
-  const step = value as Partial<AiPlan['steps'][number]> | null
-  return Number.isInteger(step?.minutes) && step!.minutes! > 0 && isText(step!.text)
 }

@@ -34,7 +34,7 @@ test('keyboard approval sends only the selected details once and preserves the s
   const sent: unknown[] = []
   await page.route('**/api/plan', route => {
     sent.push(route.request().postDataJSON())
-    return route.fulfill({ json: { plan } })
+    return route.fulfill({ json: { plan, model: 'fake-one', promptVersion: 1 } })
   })
   await enable(page)
   await action(page).press('Enter')
@@ -141,7 +141,7 @@ for (const stop of ['off', 'cancel', 'timeout', 'erase']) {
       await expect(page.getByText(/No plan after 15 seconds/)).toBeVisible()
     }
     await failed
-    await held.fulfill({ json: { plan } })
+    await held.fulfill({ json: { plan, model: 'fake-one', promptVersion: 1 } })
     await expect(page.getByText(plan.introduction)).toHaveCount(0)
     if (stop !== 'erase') await expect(page.getByText(/Stroll around/)).toBeVisible()
   })

@@ -234,7 +234,7 @@ for (const locale of ['en', 'fil'] as const) {
       return [rows.flat(), await caches.keys(), (await navigator.serviceWorker.getRegistrations()).length,
         localStorage.length, sessionStorage.length]
     })
-    expect(state).toEqual([[0, 0, 0, 0, 0], [], 0, 0, 0])
+    expect(state).toEqual([[0, 0, 0, 0, 0, 0], [], 0, 0, 0])
     expect(await context.cookies()).toEqual([])
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.locator('body')).not.toContainText('Qz')

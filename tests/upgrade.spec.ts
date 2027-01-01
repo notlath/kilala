@@ -67,7 +67,7 @@ for (const failure of ['interrupted', 'unknown value', 'bad revision']) {
       original.close()
       return { rejected, version: original.version, extra: original.objectStoreNames.contains('extra'), rows, seed }
     }, failure)
-    expect(result).toMatchObject({ rejected: true, version: 1, extra: false, rows: [result.seed] })
+    expect(result).toMatchObject({ rejected: true, version: 2, extra: false, rows: [result.seed] })
   })
 }
 

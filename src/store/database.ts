@@ -1,6 +1,8 @@
+import { readPlan } from '../plans/readPlan'
+import { dateIdeas } from '../recommend/catalog/dates'
 import { questions, sources } from '../catalog'
 import { draftFrom, validateDraft } from '../catalog/validate'
-import { clearedKey, filtersKey, nicknameLimit, validFilters, type Answer, type AskListItem, type Profile, type Setting, type Workspace } from './records'
+import { clearedKey, filtersKey, nicknameLimit, validFilters, type Answer, type AskListItem, type Profile, type SavedPlan, type Setting, type Workspace } from './records'
 
 export const databaseEvents = new EventTarget()
 export const changes = openChannel()
@@ -14,7 +16,7 @@ function openChannel() {
   }
 }
 
-export type StoreName = 'workspace' | 'profiles' | 'answers' | 'askList' | 'settings'
+export type StoreName = 'workspace' | 'profiles' | 'answers' | 'askList' | 'settings' | 'plans'
 
 type Upgrade = (database: IDBDatabase, transaction: IDBTransaction) => void | Promise<void>
 
@@ -25,6 +27,9 @@ export const upgrades: readonly Upgrade[] = [
     database.createObjectStore('answers', { keyPath: ['profileId', 'questionId'] })
     database.createObjectStore('askList', { keyPath: ['profileId', 'questionId'] })
     database.createObjectStore('settings', { keyPath: 'key' })
+  },
+  database => {
+    database.createObjectStore('plans', { keyPath: ['profileId', 'ideaId'] })
   },
 ]
 
@@ -57,14 +62,18 @@ async function migrate(transaction: IDBTransaction, steps: readonly Upgrade[]) {
   for (const step of steps) await step(transaction.db, transaction)
 
   const read = <T>(name: StoreName): Promise<T[]> => request(transaction.objectStore(name).getAll())
-  const [workspaces, profiles, answers, flags, settings] = await Promise.all([
+  const [workspaces, profiles, answers, flags, settings, plans] = await Promise.all([
     read<Workspace>('workspace'), read<Profile>('profiles'), read<Answer>('answers'),
     read<AskListItem>('askList'), read<Setting>('settings'),
+    transaction.db.objectStoreNames.contains('plans') ? read<SavedPlan>('plans') : [],
   ])
   const validTime = (time: number) => Number.isSafeInteger(time) && time >= 0
   const validId = (id: string) => typeof id === 'string' && id.trim().length > 0
   const validRevision = (revision: number) => Number.isSafeInteger(revision) && revision > 0
   const validSetting = (row: Setting) => {
+    if (row.key === 'aiPlans') return validId(row.value) && profiles.some(profile => profile.role === 'partner')
+      && (row.deleted === undefined || (typeof row.deleted === 'object' && !Array.isArray(row.deleted)
+        && Object.entries(row.deleted).every(([id, token]) => dateIdeas.some(idea => idea.id === id) && validId(token))))
     if (row.key === 'locale') return ['en', 'fil'].includes(row.value)
     if (row.key === 'resume' || row.key === 'resume:self') return questions.some(question => question.id === row.value)
     if (typeof row.value === 'object') return validFilters(row.value)
@@ -78,6 +87,13 @@ async function migrate(transaction: IDBTransaction, steps: readonly Upgrade[]) {
       && (row.role === 'self' || validId(row.nickname)) && row.nickname.length <= nicknameLimit
       && (row.pronouns === null || ['she', 'he', 'they'].includes(row.pronouns)))
     && settings.every(validSetting)
+    && plans.every(row => profiles.some(profile => profile.role === 'partner' && profile.id === row.profileId)
+      && dateIdeas.some(idea => idea.id === row.ideaId)
+      && validId(row.id) && validId(row.model) && validRevision(row.promptVersion)
+      && ['en', 'fil'].includes(row.language) && typeof row.plan === 'object' && readPlan(row.plan)
+      && typeof row.revisions === 'object' && !Array.isArray(row.revisions)
+      && Object.entries(row.revisions).every(([id, revision]) =>
+        questions.some(question => question.id === id) && validRevision(revision)))
     && flags.every(row => profiles.some(profile => profile.id === row.profileId && profile.role === 'partner')
       && questions.some(question => question.id === row.questionId))
     && answers.every(row => {

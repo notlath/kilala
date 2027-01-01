@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
@@ -7,7 +7,10 @@ import { createTranslator } from '../i18n'
 import { aiPlan } from '../i18n/aiPlan'
 import { plan } from '../i18n/plan'
 import { checkedPlanOnDevice, planExclusions } from '../plans/device'
-import type { AiPlan } from '../plans/plan'
+import { Session } from '../session'
+import { databaseEvents } from '../store/database'
+import { answerVersions, deletePlan, savePlan } from '../store/plans'
+import type { Guest, SavedPlan } from '../store/records'
 import { partnerWords, planRequest, type PlanRequest } from '../plans/request'
 import type { Recommendation } from '../recommend'
 import type { ScreenProps } from '../screens/ScreenProps'
@@ -18,12 +21,29 @@ export default function PlanAction({ screen, item }: { screen: ScreenProps; item
   const details = planRequest(item, guest, locale)
   if (!details) return null
   const exclusions = planExclusions(guest.answers)
-  return <Review key={JSON.stringify([details, exclusions])} details={details} exclusions={exclusions}/>
+  const saved = guest.plans?.find(row => row.ideaId === item.id)
+  // What savePlan checks again. A plan made under another version must not be shown or saved.
+  const version = JSON.stringify([guest.partner.nickname, guest.aiToken, guest.deletedPlans?.[item.id], answerVersions(guest), saved?.id])
+  return <Review guest={guest} ideaId={item.id} saved={saved} version={version}
+    key={JSON.stringify([details, exclusions, version])} details={details} exclusions={exclusions}/>
 }
 
-type Status = 'pending' | 'failed' | 'timeout' | 'cancelled' | 'offline' | 'off' | 'limit'
+function watchConnection(change: () => void) {
+  window.addEventListener('online', change)
+  window.addEventListener('offline', change)
+  return () => {
+    window.removeEventListener('online', change)
+    window.removeEventListener('offline', change)
+  }
+}
 
-function Review({ details, exclusions }: { details: PlanRequest; exclusions: ReturnType<typeof planExclusions> }) {
+type Status = 'pending' | 'failed' | 'timeout' | 'cancelled' | 'offline' | 'off' | 'limit' | 'deleteFailed' | 'saveFailed' | 'saving'
+
+function Review({ details, exclusions, guest, ideaId, saved, version }: {
+  details: PlanRequest; exclusions: ReturnType<typeof planExclusions>; guest: Guest; ideaId: string; saved?: SavedPlan; version: string
+}) {
+  const session = useContext(Session)
+  const online = useSyncExternalStore(watchConnection, () => navigator.onLine)
   const { language, idea, answers } = details
   const copy = aiPlan[language]
   const t = createTranslator(language, { nickname: partnerWords[language], pronouns: null })
@@ -31,9 +51,59 @@ function Review({ details, exclusions }: { details: PlanRequest; exclusions: Ret
   const budget = labels[`plan.budget.${idea.budget}`]
   const [open, setOpen] = useState(false)
   const [excluded, setExcluded] = useState<string[]>([])
-  const [result, setResult] = useState<AiPlan | Status | null>(null)
+  const [result, setResult] = useState<Status | null>(null)
+  const unsaved = session.unsaved.find(entry => entry.row.ideaId === ideaId && entry.version === version)?.row
+  const setUnsaved = (row?: SavedPlan) => session.setUnsaved(entries => [
+    ...entries.filter(entry => entry.row.ideaId !== ideaId), ...(row ? [{ row, version }] : []),
+  ])
+  const status = result ?? (unsaved ? 'saveFailed' : null)
+  const shown = (unsaved ?? saved)?.plan
+  const lang = (unsaved ?? saved)?.language
   const pending = useRef<AbortController | null>(null)
-  useEffect(() => () => pending.current?.abort(), [])
+  const cancel = () => {
+    if (!pending.current) return
+    pending.current.abort()
+    pending.current = null
+    setResult('cancelled')
+  }
+  useEffect(() => {
+    databaseEvents.addEventListener('erasing', cancel)
+    return () => {
+      databaseEvents.removeEventListener('erasing', cancel)
+      pending.current?.abort()
+    }
+  }, [])
+
+  async function persist(row: SavedPlan, controller = new AbortController()) {
+    pending.current = controller
+    setResult('saving')
+    try {
+      if (!session.temporary && (await savePlan(guest, row, controller.signal)).status === 'stale') {
+        setUnsaved(undefined)
+        session.updatePlans(current => current)
+        return setResult('cancelled')
+      }
+      session.updatePlans(current => ({ ...current, plans: [...(current.plans ?? []).filter(plan => plan.ideaId !== ideaId), row] }))
+      setUnsaved(undefined)
+      setResult(null)
+    } catch {
+      if (controller.signal.aborted) return
+      setUnsaved(row)
+      setResult('saveFailed')
+    } finally {
+      if (pending.current === controller) pending.current = null
+    }
+  }
+
+  async function remove() {
+    if (!saved) return
+    try {
+      if (!session.temporary) await deletePlan(saved)
+      session.updatePlans(current => ({ ...current, plans: current.plans?.filter(row => row.id !== saved.id) }))
+    } catch {
+      setResult('deleteFailed')
+    }
+  }
 
   async function send() {
     if (!open || pending.current) return
@@ -65,7 +135,15 @@ function Review({ details, exclusions }: { details: PlanRequest; exclusions: Ret
       }
       const checked = checkedPlanOnDevice(body?.plan, approved, exclusions)
       if (!checked) return setResult('failed')
-      setResult(checked)
+      if (typeof body.model !== 'string' || !body.model.trim() || !Number.isSafeInteger(body.promptVersion)
+        || body.promptVersion < 1) return setResult('failed')
+      clearTimeout(timeout)
+      const row: SavedPlan = {
+        ideaId, profileId: guest.partner.id, id: crypto.randomUUID(), language, plan: checked,
+        model: body.model, promptVersion: body.promptVersion,
+        revisions: Object.fromEntries(approved.answers.map(({ questionId }) => [questionId, guest.answers[questionId]!.revision])),
+      }
+      await persist(row, controller)
     } catch {
       if (!controller.signal.aborted) setResult(navigator.onLine ? 'failed' : 'offline')
     } finally {
@@ -75,8 +153,8 @@ function Review({ details, exclusions }: { details: PlanRequest; exclusions: Ret
   }
 
   return <div className="ai-plan">
-    <Dialog open={open} onOpenChange={next => { setOpen(next); setExcluded([]) }}>
-      <DialogTrigger className="edit" aria-label={copy.action + " · " + idea.title} disabled={result === 'pending'}>{copy.action}</DialogTrigger>
+    {session.aiPlans && <Dialog open={open} onOpenChange={next => { setOpen(next); setExcluded([]) }}>
+      <DialogTrigger className="edit" aria-label={copy.action + " · " + idea.title} disabled={result === 'pending' || result === 'saving' || !!unsaved}>{copy.action}</DialogTrigger>
       <DialogBackdrop className="shade"/>
       <DialogContent className="sheet compact" initialFocus="content">
         <DialogTitle>{copy.review}</DialogTitle>
@@ -103,21 +181,24 @@ function Review({ details, exclusions }: { details: PlanRequest; exclusions: Ret
           <Button className="primary" data-agent-confirm={copy.disclosure} onClick={send}>{copy.send}</Button>
         </div>
       </DialogContent>
-    </Dialog>
-    <p role="status">{result && (typeof result === 'string' ? copy[result] : exclusions.privateTopics.length ? copy.privateReady : copy.ready)}</p>
-    {result === 'pending' && <Button className="edit" onClick={() => {
-      pending.current?.abort()
-      pending.current = null
-      setResult('cancelled')
-    }}>{copy.cancel}</Button>}
-    {result && typeof result !== 'string' && <>
+    </Dialog>}
+    <p role="status">{status && copy[status]} {shown && (exclusions.privateTopics.length ? copy.privateReady : copy.ready)}</p>
+    {result === 'pending' && <Button className="edit" onClick={cancel}>{copy.cancel}</Button>}
+    {shown && !online && result !== 'offline' && <p>{copy.offline}</p>}
+    {shown && session.temporary && <p>{copy.temporary}</p>}
+    {unsaved && <Button className="edit" disabled={result === 'saving'} onClick={() => persist(unsaved)}>
+      {copy.retry}
+    </Button>}
+    {shown && <>
       <p><strong>{labels['plan.budget']}</strong> · {budget}</p>
-      <p>{result.introduction}</p>
-      <ol>{result.steps.map(step => <li key={step.text}>{step.minutes} min · {step.text}</li>)}</ol>
+      <p lang={lang}>{shown.introduction}</p>
+      <ol lang={lang}>{shown.steps.map(step => <li key={step.text}>{step.minutes} min · {step.text}</li>)}</ol>
       <h4>{copy.prepare}</h4>
-      <ul>{result.prepare.map(text => <li key={text}>{text}</li>)}</ul>
-      <h4>{copy.touch}</h4><p>{result.personalTouch}</p>
-      <h4>{copy.backup}</h4><p>{result.backup}</p>
+      <ul lang={lang}>{shown.prepare.map(text => <li key={text}>{text}</li>)}</ul>
+      <h4>{copy.touch}</h4><p lang={lang}>{shown.personalTouch}</p>
+      <h4>{copy.backup}</h4><p lang={lang}>{shown.backup}</p>
+      {!unsaved && <Button className="edit failure" aria-label={copy.remove + ' · ' + idea.title}
+        data-agent-confirm={copy.remove} onClick={remove}>{copy.remove}</Button>}
     </>}
   </div>
 }
