@@ -1,0 +1,4 @@
+.ai-plan, .plan-actions { overflow-wrap: anywhere }
+.ai-plan .answer-choices span { white-space: pre-wrap }
+.plan-actions { display: grid; gap: 10px; margin-top: 20px }
+.plan-actions .primary { justify-content: center; min-width: 0 }

@@ -1,0 +1,41 @@
+const en = {
+  setting: 'AI plans',
+  explanation: 'Get steps for a date idea in this tab. You review each request. Turning this off cancels pending plans but can’t recall sent details. Plans aren’t saved.',
+  action: 'Make an AI plan',
+  review: 'Review what you’ll share',
+  disclosure: 'Cloudflare will receive this idea and the checked details. It may use up to two AI models. Like any website, it also receives your IP address.',
+  caution: 'Consider asking your partner first. Kilala can miss names. Uncheck anything private. You can’t take back what you send.',
+  home: 'At home', outside: 'Away from home', remote: 'Online',
+  send: 'Send', keep: 'Keep original suggestion', cancel: 'Cancel',
+  pending: 'Writing your plan…',
+  failed: 'Couldn’t make a plan. You can still use the original suggestion.',
+  timeout: 'No plan after 15 seconds. You can still use the original suggestion.',
+  offline: 'You need a connection for a new plan.',
+  off: 'AI plans are unavailable right now.',
+  limit: 'AI plans have reached today’s limit.',
+  cancelled: 'Request cancelled.',
+  ready: 'Written by AI. Check the details and your partner’s boundaries before you try it. Boundaries weren’t shared.',
+  prepare: 'What to prepare', touch: 'A personal touch', backup: 'Backup plan',
+}
+
+const fil: Record<keyof typeof en, string> = {
+  setting: 'Mga AI plan',
+  explanation: 'Kumuha ng mga hakbang para sa date sa tab na ito. Iche-check mo muna ang bawat request. Kapag in-off mo, kanselado ang pending na plano pero hindi na mababawi ang naipadala. Hindi mase-save ang mga plano.',
+  action: 'Gumawa ng AI plan',
+  review: 'I-check ang ipapadala mo',
+  disclosure: 'Matatanggap ng Cloudflare ang ideyang ito at ang mga naka-check na detalye. Hanggang dalawang AI model nito ang puwedeng gumamit ng mga ito. Gaya ng ibang website, makikita rin nito ang IP address mo.',
+  caution: 'Magandang magpaalam muna sa partner mo. May mga pangalang puwedeng hindi mapansin ng Kilala. Alisin ang check sa anumang pribado. Hindi na mababawi ang naipadala.',
+  home: 'Sa bahay', outside: 'Sa labas', remote: 'Online',
+  send: 'Ipadala', keep: 'Gamitin ang orihinal na suggestion', cancel: 'Kanselahin',
+  pending: 'Ginagawa na ang plano mo…',
+  failed: 'Hindi nakagawa ng plano. Puwede pa rin ang orihinal na suggestion.',
+  timeout: 'Wala pang plano pagkalipas ng 15 segundo. Puwede pa rin ang orihinal na suggestion.',
+  offline: 'Kailangan mong mag-online para sa bagong plano.',
+  off: 'Hindi available ang mga AI plan ngayon.',
+  limit: 'Naabot na ang limit ng mga AI plan ngayong araw.',
+  cancelled: 'Kinansela ang request.',
+  ready: 'AI ang sumulat nito. I-check ang detalye at boundaries ng partner mo bago subukan. Hindi ipinadala ang boundaries.',
+  prepare: 'Mga ihahanda', touch: 'Personal na detalye', backup: 'Plan B',
+}
+
+export const aiPlan = { en, fil }

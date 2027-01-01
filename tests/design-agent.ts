@@ -129,6 +129,9 @@ async function run() {
   checkText('How does Mika usually ask for support?', 'Time alone first', 'They told me: 1', 'It is my guess: 0')
   if (location.search === '?erase') {
     await act({ref: 'Settings', action: 'press'})
+    await waitFor('AI plans')
+    checkNames('AI plans', 'Delete all data')
+    await act({ref: 'AI plans', action: 'toggle'})
     await waitFor('Delete all data')
     await act({ref: 'Delete all data', action: 'press'})
     await waitFor('Cancel')

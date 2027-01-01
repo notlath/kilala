@@ -1,6 +1,6 @@
 # Kilala
 
-Kilala helps an adult separate what their partner told them from what they are guessing, then find a natural way to ask. It runs entirely in the browser. Answers are kept in IndexedDB and are not sent anywhere.
+Kilala helps an adult separate what their partner told them from what they are guessing, then find a natural way to ask. Answers stay in IndexedDB. Recommendations run on this device. Optional AI plans send the details you approve for that request to the same-origin endpoint for processing by Cloudflare.
 
 ## Commands
 
@@ -17,6 +17,14 @@ Install Chromium once with `npx playwright install chromium --only-shell`. Set `
 
 On Linux with network isolation available, the test servers are private to each run. Use `npx playwright test` to skip isolation for `--ui-port` or `--ui-host`. Run `sh scripts/test-network-isolation.sh` to check isolation.
 
+## Local AI plans
+
+Use made-up profiles only. Run `KILALA_FAKE_AI=1 npm run dev` for a local canned reply. Record Walking as a confirmed hobby, turn on AI plans in Settings and open the walk in Insights. The setting resets on reload and plans are not saved. Only built-in non-food date actions qualify. Review the idea, language, budget, time, setting and optional confirmed entries before each Send. Declining leaves the suggestion intact. Turning plans off cancels pending requests. Sent data cannot be recalled.
+
+The dev server runs `src/plans/worker.ts` at `POST /api/plan`. Without the fake it returns an unavailable response. The Worker requires an AI binding and two distinct server-side model names (`PLAN_PRIMARY` and `PLAN_SECONDARY`). No real models are configured while #21 is open. Both models may receive the same approved details, with a nine-second first attempt and a 15-second overall limit. Requests also expose network information such as the IP address. The endpoint logs no content and returns private, non-cacheable responses.
+
+The static build does not deploy a Worker. Keep live inference disabled pending model selection, stronger plan checks (#24), quotas and deduplication (#26), logging verification and the pilot privacy review. Playwright uses the fake binding. Run `npm run test:e2e -- tests/ai-plan.spec.ts` for the consent flow.
+
 ## Folder map
 
 | Folder | Owns | To extend it |
@@ -24,7 +32,7 @@ On Linux with network isolation available, the test servers are private to each 
 | `src/catalog` | Question definitions, stable IDs and draft validation | Add questions to the section's file and list a new file in `index.ts`. A new section also needs an ID in `types.ts` and a title and order in `sections.ts`. Set `sources` to limit which sources a question accepts, and `sourcePolicy: 'none'` for a fact that takes none. List a question in `self.ts` to ask it in Me as well, and add its title to `src/i18n/self.ts`. |
 | `src/store` | Versioned IndexedDB records, `saveAnswer`, `clearAnswer` and `saveFlag` | Record types are in `records.ts`. Append a schema version to `upgrades` in `database.ts`. |
 | `src/recommend` | Pure `recommend(profile, context)` | Add one file per category and list it in `index.ts`. |
-| `src/plans` | Pure code for AI plans: the request, the prompt, the reply format and the checks on a plan. No screen uses it yet | `planRequest` in `request.ts` is the only place that decides what is sent. `food.ts` lists the foods Kilala can check. Made-up profiles and the comparison sheet are in `blindTest`. |
+| `src/plans` | AI plan requests, prompts, reply checks and the Worker endpoint | `planRequest` in `request.ts` is the only place that decides what is sent. `food.ts` lists the foods Kilala can check. Made-up profiles and the comparison sheet are in `blindTest`. |
 | `src/i18n` | English and Taglish messages | Add one file per area with both locales. A key missing from either locale fails the build, and a key defined in two areas fails the tests. `t(key, { name: value })` fills named placeholders. Dates are formatted in `format.ts`. |
 | `src/screens` | One file per destination | Shared controls are in `src/components`. `App.tsx` is only the shell and navigation. |
 

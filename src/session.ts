@@ -6,6 +6,8 @@ import { changes, databaseEvents } from './store/database'
 
 type Notice = 'blocked' | 'changed' | 'newer' | null
 export const Session = createContext({
+  aiPlans: false,
+  setAiPlans: (_enabled: boolean) => {},
   temporary: false,
   start: () => {},
   setDrafts: (_change: (open: number) => number) => {},
@@ -100,7 +102,8 @@ export function useGuestSession() {
     document.title = t('shell.title')
   }, [locale, t])
 
-  const session = { temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
+  const [aiPlans, setAiPlans] = useState(false)
+  const session = { aiPlans, setAiPlans, temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
   const language = {
     t,
     locale,

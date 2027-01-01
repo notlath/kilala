@@ -1,5 +1,5 @@
 import { mayContain, namesFood } from './food'
-import { minutesFor, type AiPlan } from './plan'
+import { minutesFor, readPlan, type AiPlan } from './plan'
 import type { PlanRequest } from './request'
 
 export type PlanProblem = 'time' | 'price' | 'link' | 'phone' | 'clockTime' | 'date' | 'restriction' | 'dislike'
@@ -30,4 +30,9 @@ export function checkPlan(plan: AiPlan, request: PlanRequest): PlanProblem[] {
     ...(mayContain(text, entries('food.restrictions')) ? ['restriction' as const] : []),
     ...(namesFood(text, entries('food.dislikes')) ? ['dislike' as const] : []),
   ]
+}
+
+export function checkedPlan(value: unknown, details: PlanRequest) {
+  const plan = readPlan(value)
+  return plan && planText(plan).length <= 4000 && !checkPlan(plan, details).length ? plan : null
 }

@@ -11,6 +11,7 @@ export default defineConfig({
   use: { baseURL: `http://localhost:${port}` },
   webServer: [{
     command: `npm run dev -- --port ${port} --strictPort`,
+    env: { KILALA_FAKE_AI: '1' },
     port,
     reuseExistingServer: false,
   }, {
