@@ -1,3 +1,4 @@
+import { randomId } from '../plans/ids'
 import type { QuestionId, Role } from '../catalog'
 import type { AnswerContent } from '../catalog/validate'
 import type { Locale, Pronouns } from '../i18n'
@@ -27,7 +28,12 @@ export type ClearedSetting = { key: `cleared:${string}`; value: number }
 // What the guest can spend and how long they have. Null filters nothing.
 export type PlanFilters = { budget: BudgetBand | null; time: TimeBand | null }
 export type FiltersSetting = { key: `filters:${string}`; value: PlanFilters }
-export type Setting = LocaleSetting | ResumeSetting | ClearedSetting | FiltersSetting
+export type AllowanceSetting = { key: 'allowance'; value: { day: string; id: string } }
+export function validAllowance(value: AllowanceSetting['value']) {
+  return typeof value?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.day)
+    && typeof value.id === 'string' && randomId.test(value.id)
+}
+export type Setting = AllowanceSetting | LocaleSetting | ResumeSetting | ClearedSetting | FiltersSetting
 
 export const noFilters: PlanFilters = { budget: null, time: null }
 

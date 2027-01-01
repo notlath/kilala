@@ -18,10 +18,15 @@ const plan = {
 }
 function post(body: unknown = details, from = origin) {
   return new Request(origin + '/api/plan', {
-    method: 'POST', headers: { origin: from, 'content-type': 'application/json' }, body: JSON.stringify(body),
+    method: 'POST', headers: {
+      'x-plan-guest': crypto.randomUUID(), 'x-plan-request': new Date().toISOString().slice(0, 10) + '/' + crypto.randomUUID(),
+      origin: from, 'content-type': 'application/json' }, body: JSON.stringify(body),
   })
 }
-const models = { PLAN_PRIMARY: 'fake-one', PLAN_SECONDARY: 'fake-two' }
+const models = {
+  PLAN_ENABLED: '1', PLAN_PRIMARY: 'fake-one', PLAN_SECONDARY: 'fake-two',
+  LIMITS: { getByName: () => ({ fetch: async () => new Response('ok') }) },
+}
 
 test('only configured Workers AI receives approved details and returns a checked private response', async () => {
   const calls: unknown[] = []
@@ -147,4 +152,36 @@ test('a temporary per-model throttle still permits the other model', async () =>
     return { response: plan }
   } }
   expect((await worker.fetch(post(), { AI, ...models })).status).toBe(200)
+})
+
+test('a stalled reservation cannot extend the deadline or authorize a plan', async () => {
+  vi.useFakeTimers()
+  try {
+    const AI = { run: vi.fn() }
+    const LIMITS = { getByName: () => ({ fetch: () => new Promise<Response>(() => {}) }) }
+    const result = worker.fetch(post(), { ...models, AI, LIMITS })
+    await vi.advanceTimersByTimeAsync(15_000)
+    expect((await Promise.race([result, Promise.resolve(new Response())])).status).toBe(504)
+    expect(AI.run).not.toHaveBeenCalled()
+  } finally { vi.useRealTimers() }
+})
+
+test('only anonymous IDs and accounting actions reach the counter, even when fallback accounting fails', async () => {
+  const request = post()
+  const inputs: unknown[] = []
+  const LIMITS = { getByName: () => ({
+    async fetch(_url: string, init: RequestInit) {
+      const command = JSON.parse(String(init.body))
+      inputs.push(command)
+      if (command.action === 'fallback') throw Error('counter unavailable')
+      return new Response('ok')
+    },
+  }) }
+  const AI = { run: vi.fn(async () => ({ response: null })) }
+  const response = await worker.fetch(request, { ...models, AI, LIMITS })
+  expect(response.status).toBe(503)
+  expect(AI.run).toHaveBeenCalledTimes(1)
+  expect(inputs).toEqual(['start', 'fallback', 'failed'].map(action => ({
+    guest: request.headers.get('x-plan-guest'), id: request.headers.get('x-plan-request'), action,
+  })))
 })

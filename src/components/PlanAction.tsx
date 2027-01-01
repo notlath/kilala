@@ -1,10 +1,13 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { Button } from '@ui-sdk/react/button'
 import { Checkbox, CheckboxIndicator } from '@ui-sdk/react/checkbox'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
+import { Session } from '../session'
+import { planHeaders } from '../plans/allowance'
 import { findQuestion } from '../catalog'
 import { createTranslator } from '../i18n'
 import { aiPlan } from '../i18n/aiPlan'
+import { formatTime } from '../i18n/format'
 import { plan } from '../i18n/plan'
 import { checkedPlan, planText } from '../plans/check'
 import type { AiPlan } from '../plans/plan'
@@ -20,12 +23,13 @@ export default function PlanAction({ screen, item }: { screen: ScreenProps; item
   if (!details) return null
   const exclusions = (['habit.boundaries', 'comm.uncomfortable', 'food.dislikes', 'food.restrictions'] as const)
     .flatMap(id => guest.answers[id] ? parts(guest.answers[id].value).written : [])
-  return <Review key={JSON.stringify([details, exclusions])} details={details} exclusions={exclusions}/>
+  return <Review key={JSON.stringify([details, exclusions])} profileId={guest.partner.id} details={details} exclusions={exclusions}/>
 }
 
-type Status = 'pending' | 'failed' | 'timeout' | 'cancelled' | 'offline' | 'off' | 'limit'
+type Status = 'pending' | 'failed' | 'timeout' | 'cancelled' | 'offline' | 'off' | 'limit' | 'guest' | 'rapid' | 'rejected' | 'refundFailed'
 
-function Review({ details, exclusions }: { details: PlanRequest; exclusions: string[] }) {
+function Review({ profileId, details, exclusions }: { profileId: string; details: PlanRequest; exclusions: string[] }) {
+  const { temporary, temporaryAllowance } = useContext(Session)
   const { language, idea, answers } = details
   const copy = aiPlan[language]
   const t = createTranslator(language, { nickname: partnerWords[language], pronouns: null })
@@ -34,6 +38,7 @@ function Review({ details, exclusions }: { details: PlanRequest; exclusions: str
   const [open, setOpen] = useState(false)
   const [excluded, setExcluded] = useState<string[]>([])
   const [result, setResult] = useState<AiPlan | Status | null>(null)
+  const [reset, setReset] = useState('')
   const pending = useRef<AbortController | null>(null)
   useEffect(() => () => pending.current?.abort(), [])
 
@@ -54,20 +59,36 @@ function Review({ details, exclusions }: { details: PlanRequest; exclusions: str
       setResult('timeout')
     }, 15_000)
     try {
-      const response = await fetch('/api/plan', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(approved),
+      const headers = await planHeaders(profileId, temporary ? temporaryAllowance : null)
+      if (controller.signal.aborted) return
+      const options: RequestInit = {
+        method: 'POST',
         signal: controller.signal, mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
-      })
+      }
+      const response = await fetch('/api/plan', { ...options, headers, body: JSON.stringify(approved) })
       const body = await response.json()
       if (controller.signal.aborted) return
       if (Date.now() >= deadline) return setResult('timeout')
       if (!response.ok) {
         const error = body?.error
-        return setResult(error === 'off' || error === 'limit' || error === 'timeout' ? error : 'failed')
+        if (error === 'guest' || error === 'limit') {
+          const midnight = new Date()
+          midnight.setUTCHours(24, 0, 0, 0)
+          setReset(formatTime(language, midnight.getTime()))
+          return setResult(error)
+        }
+        return setResult(['off', 'rapid', 'rejected', 'timeout'].includes(error) ? error : 'failed')
       }
       const checked = checkedPlan(body?.plan, approved)
       if (!checked || exclusions.some(word => planText(checked).toLowerCase().includes(word.toLowerCase()))) {
-        return setResult('failed')
+        if (response.headers.get('x-plan-request') === headers['x-plan-request']) {
+          // Cancelling or timing out here must not cost the guest a plan. This sends only the random IDs.
+          const refund = await fetch('/api/plan', { ...options, signal: null, keepalive: true, headers: { ...headers, 'x-plan-refund': '1' } })
+            .catch(() => null)
+          if (controller.signal.aborted) return
+          if (!refund?.ok) return setResult('refundFailed')
+        }
+        return setResult('rejected')
       }
       setResult(checked)
     } catch {
@@ -108,7 +129,9 @@ function Review({ details, exclusions }: { details: PlanRequest; exclusions: str
         </div>
       </DialogContent>
     </Dialog>
-    <p role="status">{result && (typeof result === 'string' ? copy[result] : copy.ready)}</p>
+    <p role="status">{result && (typeof result === 'string' ? copy[result] : copy.ready)}
+      {(result === 'guest' || result === 'limit') && ' ' + reset}
+    </p>
     {result === 'pending' && <Button className="edit" onClick={() => {
       pending.current?.abort()
       pending.current = null

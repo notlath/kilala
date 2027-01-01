@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import type { AllowanceSetting } from './store/records'
 import type { QuestionId, Role } from './catalog'
 import { createTranslator, type Locale, type MessageKey } from './i18n'
 import { loadGuest, saveLocale, workspaceExists, type Guest } from './store'
@@ -6,6 +7,7 @@ import { changes, databaseEvents } from './store/database'
 
 type Notice = 'blocked' | 'changed' | 'newer' | null
 export const Session = createContext({
+  temporaryAllowance: { current: null as AllowanceSetting['value'] | null },
   aiPlans: false,
   setAiPlans: (_enabled: boolean) => {},
   temporary: false,
@@ -103,7 +105,8 @@ export function useGuestSession() {
   }, [locale, t])
 
   const [aiPlans, setAiPlans] = useState(false)
-  const session = { aiPlans, setAiPlans, temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
+  const temporaryAllowance = useRef<AllowanceSetting['value'] | null>(null)
+  const session = { temporaryAllowance, aiPlans, setAiPlans, temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
   const language = {
     t,
     locale,
