@@ -1,14 +1,15 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { QuestionId, Role } from './catalog'
 import { createTranslator, type Locale, type MessageKey } from './i18n'
 import { loadGuest, saveLocale, setPlanAccess, workspaceExists, type Guest } from './store'
 import { changes, databaseEvents } from './store/database'
-import type { SavedPlan } from './store/records'
+import type { AllowanceSetting, SavedPlan } from './store/records'
 
 type Notice = 'blocked' | 'changed' | 'newer' | null
 // A checked plan that storage refused. Held here so it outlives the card until the guest retries.
 type UnsavedPlan = { row: SavedPlan; version: string }
 export const Session = createContext({
+  temporaryAllowance: { current: null as AllowanceSetting['value'] | null },
   aiPlans: false,
   setAiPlans: async (_enabled: boolean) => {},
   aiFailed: false,
@@ -111,6 +112,7 @@ export function useGuestSession() {
 
   const [aiFailed, setAiFailed] = useState(false)
   const [unsaved, setUnsaved] = useState<UnsavedPlan[]>([])
+  const temporaryAllowance = useRef<AllowanceSetting['value'] | null>(null)
   const updatePlans = (change: (guest: Guest) => Guest) => {
     if (!temporary) return setRefresh(count => count + 1)
     setGuest(current => current && change(current))
@@ -127,7 +129,7 @@ export function useGuestSession() {
       setAiFailed(true)
     }
   }
-  const session = { aiPlans: !!guest?.aiToken, setAiPlans, aiFailed, updatePlans, unsaved, setUnsaved, temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
+  const session = { temporaryAllowance, aiPlans: !!guest?.aiToken, setAiPlans, aiFailed, updatePlans, unsaved, setUnsaved, temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
   const language = {
     t,
     locale,

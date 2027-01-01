@@ -2,7 +2,7 @@ import { readPlan } from '../plans/readPlan'
 import { dateIdeas } from '../recommend/catalog/dates'
 import { questions, sources } from '../catalog'
 import { draftFrom, validateDraft } from '../catalog/validate'
-import { clearedKey, filtersKey, nicknameLimit, validFilters, type Answer, type AskListItem, type Profile, type SavedPlan, type Setting, type Workspace } from './records'
+import { clearedKey, filtersKey, nicknameLimit, validAllowance, validFilters, type Answer, type AskListItem, type Profile, type SavedPlan, type Setting, type Workspace } from './records'
 
 export const databaseEvents = new EventTarget()
 export const changes = openChannel()
@@ -74,6 +74,7 @@ async function migrate(transaction: IDBTransaction, steps: readonly Upgrade[]) {
     if (row.key === 'aiPlans') return validId(row.value) && profiles.some(profile => profile.role === 'partner')
       && (row.deleted === undefined || (typeof row.deleted === 'object' && !Array.isArray(row.deleted)
         && Object.entries(row.deleted).every(([id, token]) => dateIdeas.some(idea => idea.id === id) && validId(token))))
+    if (row.key === 'allowance') return validAllowance(row.value)
     if (row.key === 'locale') return ['en', 'fil'].includes(row.value)
     if (row.key === 'resume' || row.key === 'resume:self') return questions.some(question => question.id === row.value)
     if (typeof row.value === 'object') return validFilters(row.value)

@@ -5,7 +5,9 @@ import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, Dialog
 import { findQuestion } from '../catalog'
 import { createTranslator } from '../i18n'
 import { aiPlan } from '../i18n/aiPlan'
+import { formatTime } from '../i18n/format'
 import { plan } from '../i18n/plan'
+import { planHeaders } from '../plans/allowance'
 import { checkedPlanOnDevice, planExclusions } from '../plans/device'
 import { Session } from '../session'
 import { databaseEvents } from '../store/database'
@@ -37,7 +39,7 @@ function watchConnection(change: () => void) {
   }
 }
 
-type Status = 'pending' | 'failed' | 'timeout' | 'cancelled' | 'offline' | 'off' | 'limit' | 'deleteFailed' | 'saveFailed' | 'saving'
+type Status = 'pending' | 'failed' | 'timeout' | 'cancelled' | 'offline' | 'off' | 'limit' | 'guest' | 'rapid' | 'rejected' | 'refundFailed' | 'deleteFailed' | 'saveFailed' | 'saving'
 
 function Review({ details, exclusions, guest, ideaId, saved, version }: {
   details: PlanRequest; exclusions: ReturnType<typeof planExclusions>; guest: Guest; ideaId: string; saved?: SavedPlan; version: string
@@ -59,6 +61,7 @@ function Review({ details, exclusions, guest, ideaId, saved, version }: {
   const status = result ?? (unsaved ? 'saveFailed' : null)
   const shown = (unsaved ?? saved)?.plan
   const lang = (unsaved ?? saved)?.language
+  const [reset, setReset] = useState('')
   const pending = useRef<AbortController | null>(null)
   const cancel = () => {
     if (!pending.current) return
@@ -122,21 +125,38 @@ function Review({ details, exclusions, guest, ideaId, saved, version }: {
       setResult('timeout')
     }, 15_000)
     try {
-      const response = await fetch('/api/plan', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(approved),
+      const headers = await planHeaders(guest.partner.id, session.temporary ? session.temporaryAllowance : null)
+      if (controller.signal.aborted) return
+      const options: RequestInit = {
+        method: 'POST',
         signal: controller.signal, mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
-      })
+      }
+      const response = await fetch('/api/plan', { ...options, headers, body: JSON.stringify(approved) })
       const body = await response.json()
       if (controller.signal.aborted) return
       if (Date.now() >= deadline) return setResult('timeout')
       if (!response.ok) {
         const error = body?.error
-        return setResult(error === 'off' || error === 'limit' || error === 'timeout' ? error : 'failed')
+        if (error === 'guest' || error === 'limit') {
+          const midnight = new Date()
+          midnight.setUTCHours(24, 0, 0, 0)
+          setReset(formatTime(language, midnight.getTime()))
+          return setResult(error)
+        }
+        return setResult(['off', 'rapid', 'rejected', 'timeout'].includes(error) ? error : 'failed')
       }
       const checked = checkedPlanOnDevice(body?.plan, approved, exclusions)
-      if (!checked) return setResult('failed')
-      if (typeof body.model !== 'string' || !body.model.trim() || !Number.isSafeInteger(body.promptVersion)
-        || body.promptVersion < 1) return setResult('failed')
+      if (!checked || typeof body.model !== 'string' || !body.model.trim() || !Number.isSafeInteger(body.promptVersion)
+        || body.promptVersion < 1) {
+        if (response.headers.get('x-plan-request') === headers['x-plan-request']) {
+          // Cancelling or timing out here must not cost the guest a plan. This sends only the random IDs.
+          const refund = await fetch('/api/plan', { ...options, signal: null, keepalive: true, headers: { ...headers, 'x-plan-refund': '1' } })
+            .catch(() => null)
+          if (controller.signal.aborted) return
+          if (!refund?.ok) return setResult('refundFailed')
+        }
+        return setResult('rejected')
+      }
       clearTimeout(timeout)
       const row: SavedPlan = {
         ideaId, profileId: guest.partner.id, id: crypto.randomUUID(), language, plan: checked,
@@ -182,7 +202,7 @@ function Review({ details, exclusions, guest, ideaId, saved, version }: {
         </div>
       </DialogContent>
     </Dialog>}
-    <p role="status">{status && copy[status]} {shown && (exclusions.privateTopics.length ? copy.privateReady : copy.ready)}</p>
+    <p role="status">{status && copy[status]}{(status === 'guest' || status === 'limit') && ` ${reset}.`} {shown && (exclusions.privateTopics.length ? copy.privateReady : copy.ready)}</p>
     {result === 'pending' && <Button className="edit" onClick={cancel}>{copy.cancel}</Button>}
     {shown && !online && result !== 'offline' && <p>{copy.offline}</p>}
     {shown && session.temporary && <p>{copy.temporary}</p>}

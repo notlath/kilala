@@ -1,3 +1,4 @@
+import { randomId } from '../plans/ids'
 import type { AiPlan } from '../plans/readPlan'
 import type { QuestionId, Role } from '../catalog'
 import type { AnswerContent } from '../catalog/validate'
@@ -28,6 +29,11 @@ export type ClearedSetting = { key: `cleared:${string}`; value: number }
 // What the guest can spend and how long they have. Null filters nothing.
 export type PlanFilters = { budget: BudgetBand | null; time: TimeBand | null }
 export type FiltersSetting = { key: `filters:${string}`; value: PlanFilters }
+export type AllowanceSetting = { key: 'allowance'; value: { day: string; id: string } }
+export function validAllowance(value: AllowanceSetting['value']) {
+  return typeof value?.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value.day)
+    && typeof value.id === 'string' && randomId.test(value.id)
+}
 // Present while AI plans are on. Each time they are turned on the value is new, so a request from before cannot save.
 // deleted holds the ID of the last deleted plan for each idea.
 export type AiSetting = { key: 'aiPlans'; value: string; deleted?: Record<string, string> }
@@ -41,7 +47,7 @@ export type SavedPlan = {
   revisions: Partial<Record<QuestionId, number>>
   plan: AiPlan
 }
-export type Setting = AiSetting | LocaleSetting | ResumeSetting | ClearedSetting | FiltersSetting
+export type Setting = AiSetting | AllowanceSetting | LocaleSetting | ResumeSetting | ClearedSetting | FiltersSetting
 
 export const noFilters: PlanFilters = { budget: null, time: null }
 

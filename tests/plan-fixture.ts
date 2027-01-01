@@ -1,4 +1,6 @@
 export const fakeEnvironment = {
+  PLAN_ENABLED: '1',
+  LIMITS: { getByName: () => ({ fetch: async () => new Response('ok') }) },
   PLAN_PRIMARY: 'fake-one',
   PLAN_SECONDARY: 'fake-two',
   AI: {
