@@ -81,7 +81,7 @@ test.each([
 
 // An AI plan request for an idea that is not food related leaves out food restrictions, so their text must not bring food up. Plain water is fine. See docs/adr/0003-limit-what-ai-plans-send.md.
 test.each(dateIdeas.filter(idea => !idea.foodRelated).map(idea => idea.id))('%s mentions no food or drink except water in either language', id => {
-  const words = /\b(food|snack|drink|meal|eat(ing)?|cook(ing)?|bak(e|ing)|coffee|tea|juice|soda|cafe|restaurant|breakfast|brunch|lunch|dinner|dessert)(e?s)?\b|(k(um|in)?ain|inom|inum|merienda|kape|tsaa|luto|ulam|almusal|tanghalian|hapunan)(h?[ai]n)?(n?g)?\b/i
+  const words = /\b(food|snack|drink|meal|eat(ing)?|cook(ing)?|bak(e|ing)|coffee|tea|juice|soda|cafe|restaurant|breakfast|brunch|lunch|dinner|dessert|picnic|potluck|rice)(e?s)?\b|(k(um|in)?ain|inom|inum|merienda|meryenda|salo-salo|kanin|kape|tsaa|luto|lutu|ulam|almusal|tanghalian|hapunan)(h?[ai]n)?(n?g)?\b/i
   const foods = ['seafood', 'nut', 'dairy', 'egg', 'gluten', 'soy', 'sesame', 'meat', 'alcohol']
   const idea = dateIdeas.find(item => item.id === id)!
   const texts = [dateIdeaMessages.en, dateIdeaMessages.fil].flatMap(messages => [messages[idea.title], messages[idea.body]])
