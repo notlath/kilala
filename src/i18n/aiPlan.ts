@@ -14,7 +14,8 @@ const en = {
   off: 'AI plans are unavailable right now.',
   limit: 'AI plans have reached today’s limit.',
   cancelled: 'Request cancelled.',
-  ready: 'Written by AI. Check the details and your partner’s boundaries before you try it. Boundaries weren’t shared.',
+  ready: 'Written by AI. Check the details before you try it.',
+  privateReady: 'Written by AI. Your partner’s boundaries and uncomfortable topics weren’t shared with the AI. Check the plan against them before you try it.',
   prepare: 'What to prepare', touch: 'A personal touch', backup: 'Backup plan',
 }
 
@@ -34,7 +35,8 @@ const fil: Record<keyof typeof en, string> = {
   off: 'Hindi available ang mga AI plan ngayon.',
   limit: 'Naabot na ang limit ng mga AI plan ngayong araw.',
   cancelled: 'Kinansela ang request.',
-  ready: 'AI ang sumulat nito. I-check ang detalye at boundaries ng partner mo bago subukan. Hindi ipinadala ang boundaries.',
+  ready: 'AI ang sumulat nito. I-check ang mga detalye bago subukan.',
+  privateReady: 'AI ang sumulat nito. Hindi ipinadala sa AI ang boundaries at mga paksang hindi komportable sa partner mo. I-check muna kung may labag sa mga ito sa plano.',
   prepare: 'Mga ihahanda', touch: 'Personal na detalye', backup: 'Plan B',
 }
 

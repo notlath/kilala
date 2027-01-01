@@ -6,10 +6,9 @@ import { findQuestion } from '../catalog'
 import { createTranslator } from '../i18n'
 import { aiPlan } from '../i18n/aiPlan'
 import { plan } from '../i18n/plan'
-import { checkedPlan, planText } from '../plans/check'
+import { checkedPlanOnDevice, planExclusions } from '../plans/device'
 import type { AiPlan } from '../plans/plan'
 import { partnerWords, planRequest, type PlanRequest } from '../plans/request'
-import { parts } from '../catalog/compare'
 import type { Recommendation } from '../recommend'
 import type { ScreenProps } from '../screens/ScreenProps'
 import './PlanAction.css'
@@ -18,14 +17,13 @@ export default function PlanAction({ screen, item }: { screen: ScreenProps; item
   const { guest, locale } = screen
   const details = planRequest(item, guest, locale)
   if (!details) return null
-  const exclusions = (['habit.boundaries', 'comm.uncomfortable', 'food.dislikes', 'food.restrictions'] as const)
-    .flatMap(id => guest.answers[id] ? parts(guest.answers[id].value).written : [])
+  const exclusions = planExclusions(guest.answers)
   return <Review key={JSON.stringify([details, exclusions])} details={details} exclusions={exclusions}/>
 }
 
 type Status = 'pending' | 'failed' | 'timeout' | 'cancelled' | 'offline' | 'off' | 'limit'
 
-function Review({ details, exclusions }: { details: PlanRequest; exclusions: string[] }) {
+function Review({ details, exclusions }: { details: PlanRequest; exclusions: ReturnType<typeof planExclusions> }) {
   const { language, idea, answers } = details
   const copy = aiPlan[language]
   const t = createTranslator(language, { nickname: partnerWords[language], pronouns: null })
@@ -65,10 +63,8 @@ function Review({ details, exclusions }: { details: PlanRequest; exclusions: str
         const error = body?.error
         return setResult(error === 'off' || error === 'limit' || error === 'timeout' ? error : 'failed')
       }
-      const checked = checkedPlan(body?.plan, approved)
-      if (!checked || exclusions.some(word => planText(checked).toLowerCase().includes(word.toLowerCase()))) {
-        return setResult('failed')
-      }
+      const checked = checkedPlanOnDevice(body?.plan, approved, exclusions)
+      if (!checked) return setResult('failed')
       setResult(checked)
     } catch {
       if (!controller.signal.aborted) setResult(navigator.onLine ? 'failed' : 'offline')
@@ -108,7 +104,7 @@ function Review({ details, exclusions }: { details: PlanRequest; exclusions: str
         </div>
       </DialogContent>
     </Dialog>
-    <p role="status">{result && (typeof result === 'string' ? copy[result] : copy.ready)}</p>
+    <p role="status">{result && (typeof result === 'string' ? copy[result] : exclusions.privateTopics.length ? copy.privateReady : copy.ready)}</p>
     {result === 'pending' && <Button className="edit" onClick={() => {
       pending.current?.abort()
       pending.current = null

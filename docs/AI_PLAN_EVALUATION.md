@@ -146,4 +146,4 @@ In the tries above, check 4 rejected a plan that suggested kimchi to a partner w
 
 - The sheets leave out plans that are not usable, because the application would never show them. `run.json` counts them.
 - Gemma 4 has slow spells: 15 to 26 s once in each full run with these models, and 36 s once in an earlier probe.
-- Not checked yet: real brand names such as a video call service, a guessed gender, and food added to an idea that is not about food.
+- Not checked yet: real brand names such as a video call service, and a guessed gender.
