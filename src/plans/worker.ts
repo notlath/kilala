@@ -1,4 +1,4 @@
-import { planMessages, planSchema } from './plan'
+import { planMessages, planSchema, promptVersion } from './plan'
 import { checkedPlan } from './check'
 import { readDetails } from './validateRequest'
 
@@ -44,7 +44,7 @@ export default {
         if (signal.aborted || Date.now() >= until) continue
         const plan = checkedPlan(result?.choices?.[0]?.message?.content ?? result?.response, details)
         if (Date.now() >= until) continue
-        if (plan) return reply({ plan })
+        if (plan) return reply({ plan, model, promptVersion })
         if (!first) return reply({ error: 'rejected' }, 422)
       } catch (error) {
         if (outOfAllowance(error)) return reply({ error: 'limit' }, 429)

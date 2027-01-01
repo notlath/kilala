@@ -19,7 +19,7 @@ On Linux with network isolation available, the test servers are private to each 
 
 ## Local AI plans
 
-Use made-up profiles only. Run `KILALA_FAKE_AI=1 npm run dev` for a local canned reply. Record Walking as a confirmed hobby, turn on AI plans in Settings and open the walk in Insights. The setting resets on reload and plans are not saved. Only built-in non-food date actions qualify. Review the idea, language, budget, time, setting and optional confirmed entries before each Send. Declining leaves the suggestion intact. Turning plans off cancels pending requests. Sent data cannot be recalled.
+Use made-up profiles only. Run `KILALA_FAKE_AI=1 npm run dev` for a local canned reply. Record Walking as a confirmed hobby, turn on AI plans in Settings and open the walk in Insights. The setting and one plan for each idea are saved on the device, and saved plans open offline. In a temporary session both end with the tab. Only built-in non-food date actions qualify. Review the idea, language, budget, time, setting and optional confirmed entries before each Send. Declining leaves the suggestion intact. Turning plans off cancels pending requests. Sent data cannot be recalled.
 
 The dev server runs `src/plans/worker.ts` at `POST /api/plan`. Without the fake it returns an unavailable response. The Worker requires an AI binding and two distinct server-side model names (`PLAN_PRIMARY` and `PLAN_SECONDARY`). No real models are configured while #21 is open. Both models may receive the same approved details, with a nine-second first attempt and a 15-second overall limit. Requests also expose network information such as the IP address. The endpoint logs no content and returns private, non-cacheable responses.
 
@@ -30,7 +30,7 @@ The static build does not deploy a Worker. Keep live inference disabled pending 
 | Folder | Owns | To extend it |
 |---|---|---|
 | `src/catalog` | Question definitions, stable IDs and draft validation | Add questions to the section's file and list a new file in `index.ts`. A new section also needs an ID in `types.ts` and a title and order in `sections.ts`. Set `sources` to limit which sources a question accepts, and `sourcePolicy: 'none'` for a fact that takes none. List a question in `self.ts` to ask it in Me as well, and add its title to `src/i18n/self.ts`. |
-| `src/store` | Versioned IndexedDB records, `saveAnswer`, `clearAnswer` and `saveFlag` | Record types are in `records.ts`. Append a schema version to `upgrades` in `database.ts`. |
+| `src/store` | Versioned IndexedDB records, `saveAnswer`, `clearAnswer`, `saveFlag`, and `savePlan` and `deletePlan` in `plans.ts` | Record types are in `records.ts`. Append a schema version to `upgrades` in `database.ts`. |
 | `src/recommend` | Pure `recommend(profile, context)` | Add one file per category and list it in `index.ts`. |
 | `src/plans` | AI plan requests, prompts, reply checks and the Worker endpoint | `planRequest` in `request.ts` is the only place that decides what is sent. `food.ts` lists the foods Kilala can check. Made-up profiles and the comparison sheet are in `blindTest`. |
 | `src/i18n` | English and Taglish messages | Add one file per area with both locales. A key missing from either locale fails the build, and a key defined in two areas fails the tests. `t(key, { name: value })` fills named placeholders. Dates are formatted in `format.ts`. |

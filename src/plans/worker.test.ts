@@ -29,7 +29,7 @@ test('only configured Workers AI receives approved details and returns a checked
   expect((await worker.fetch(post(), { AI })).status).toBe(503)
   const result = await worker.fetch(post(), { AI, ...models })
   expect(result.headers.get('cache-control')).toContain('no-store')
-  expect(await result.json()).toEqual({ plan })
+  expect(await result.json()).toEqual({ plan, model: models.PLAN_PRIMARY, promptVersion: 1 })
   expect(calls).toHaveLength(1)
   expect(JSON.stringify(calls)).toContain('Walking')
 })
@@ -68,7 +68,7 @@ test.each(['failed', 'malformed', 'over budget', 'slow'])('a %s first response g
     await vi.advanceTimersByTimeAsync(8999)
     if (failure === 'slow') expect(calls).toHaveLength(1)
     await vi.advanceTimersByTimeAsync(1)
-    expect(await (await result).json()).toEqual({ plan })
+    expect(await (await result).json()).toEqual({ plan, model: models.PLAN_SECONDARY, promptVersion: 1 })
     expect(calls).toHaveLength(2)
     expect(calls[1]).toEqual(calls[0])
   } finally { vi.useRealTimers() }

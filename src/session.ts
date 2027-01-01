@@ -1,13 +1,20 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import type { QuestionId, Role } from './catalog'
 import { createTranslator, type Locale, type MessageKey } from './i18n'
-import { loadGuest, saveLocale, workspaceExists, type Guest } from './store'
+import { loadGuest, saveLocale, setPlanAccess, workspaceExists, type Guest } from './store'
 import { changes, databaseEvents } from './store/database'
+import type { SavedPlan } from './store/records'
 
 type Notice = 'blocked' | 'changed' | 'newer' | null
+// A checked plan that storage refused. Held here so it outlives the card until the guest retries.
+type UnsavedPlan = { row: SavedPlan; version: string }
 export const Session = createContext({
   aiPlans: false,
-  setAiPlans: (_enabled: boolean) => {},
+  setAiPlans: async (_enabled: boolean) => {},
+  aiFailed: false,
+  updatePlans: (_change: (guest: Guest) => Guest) => {},
+  unsaved: [] as UnsavedPlan[],
+  setUnsaved: (_change: (entries: UnsavedPlan[]) => UnsavedPlan[]) => {},
   temporary: false,
   start: () => {},
   setDrafts: (_change: (open: number) => number) => {},
@@ -102,8 +109,25 @@ export function useGuestSession() {
     document.title = t('shell.title')
   }, [locale, t])
 
-  const [aiPlans, setAiPlans] = useState(false)
-  const session = { aiPlans, setAiPlans, temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
+  const [aiFailed, setAiFailed] = useState(false)
+  const [unsaved, setUnsaved] = useState<UnsavedPlan[]>([])
+  const updatePlans = (change: (guest: Guest) => Guest) => {
+    if (!temporary) return setRefresh(count => count + 1)
+    setGuest(current => current && change(current))
+  }
+  const setAiPlans = async (enabled: boolean) => {
+    if (!profileId) return
+    const aiToken = enabled ? crypto.randomUUID() : undefined
+    setAiFailed(false)
+    try {
+      if (!temporary) await setPlanAccess(profileId, aiToken)
+      setGuest(current => current?.partner.id === profileId ? { ...current, aiToken } : current)
+      if (!temporary) setRefresh(count => count + 1)
+    } catch {
+      setAiFailed(true)
+    }
+  }
+  const session = { aiPlans: !!guest?.aiToken, setAiPlans, aiFailed, updatePlans, unsaved, setUnsaved, temporary, start, notice: temporary ? null : notice, setDrafts, localeFailed }
   const language = {
     t,
     locale,

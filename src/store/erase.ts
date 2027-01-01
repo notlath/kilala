@@ -1,7 +1,7 @@
 import { removeShell } from '../shell'
-import { changes, request, transact, writeForProfile, type StoreName } from './database'
+import { changes, databaseEvents, request, transact, writeForProfile, type StoreName } from './database'
 
-const stores: StoreName[] = ['workspace', 'profiles', 'answers', 'askList', 'settings']
+const stores: StoreName[] = ['workspace', 'profiles', 'answers', 'askList', 'settings', 'plans']
 
 async function verifyEmpty(transaction: IDBTransaction) {
   const counts = await Promise.all(stores.map(name => request(transaction.objectStore(name).count())))
@@ -27,6 +27,8 @@ function clearRecords(profileId: string) {
 
 export async function erase(profileId: string, recordsCleared: boolean) {
   if (!recordsCleared) {
+    // A late plan reply would find no workspace and reset this tab, hiding the result of the erase.
+    databaseEvents.dispatchEvent(new Event('erasing'))
     try {
       await clearRecords(profileId)
     } catch {

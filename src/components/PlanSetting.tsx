@@ -14,6 +14,7 @@ export default function PlanSetting({ locale }: LanguageProps) {
       </Checkbox>
       {aiPlan[locale].setting}
     </label>
-    <p id="plan-sharing">{aiPlan[locale].explanation}</p>
+    {session.aiFailed && <p role="alert">{aiPlan[locale].settingFailed}</p>}
+    <p id="plan-sharing">{aiPlan[locale].explanation} {session.temporary ? aiPlan[locale].temporary : aiPlan[locale].saved}</p>
   </div>
 }
