@@ -611,7 +611,6 @@ export const dateIdeas: readonly DateIdea[] = [
       { tag: 'pottery' },
       { tag: 'painting' },
       { tag: 'crafts' },
-      { tag: 'baking' },
     ],
   },
   {

@@ -63,8 +63,8 @@ test('a Taglish request carries the Taglish idea and labels', () => {
 })
 
 test('an idea that is not food related sends no food answer, even one that matched', () => {
-  const rows: Row[] = [pottery, ['food.favorites', list('Baking'), 'confirmed'], beefFree, ['food.dislikes', list('Okra'), 'confirmed']]
-  expect(request('date.creativeWorkshop', rows)?.answers).toEqual([{ questionId: 'life.hobbies', entries: ['Pottery'] }])
+  const rows: Row[] = [['life.hobbies', list('Crafts'), 'confirmed'], ['food.favorites', list('Cooking'), 'confirmed'], beefFree, ['food.dislikes', list('Okra'), 'confirmed']]
+  expect(request('date.remoteOnlineClass', rows)?.answers).toEqual([{ questionId: 'life.hobbies', entries: ['Crafts'] }])
 })
 
 // Every private kind of detail at once. An exact match means nothing else can slip in unnoticed.
