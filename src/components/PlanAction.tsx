@@ -129,7 +129,9 @@ function Review({ details, exclusions, guest, ideaId, saved, version }: {
       if (controller.signal.aborted) return
       const options: RequestInit = {
         method: 'POST',
-        signal: controller.signal, mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store', referrerPolicy: 'no-referrer',
+        signal: controller.signal, mode: 'same-origin', credentials: 'omit', redirect: 'error', cache: 'no-store',
+        // Not 'no-referrer': Firefox then sends "Origin: null", which the Worker refuses.
+        referrerPolicy: 'strict-origin',
       }
       const response = await fetch('/api/plan', { ...options, headers, body: JSON.stringify(approved) })
       const body = await response.json()
