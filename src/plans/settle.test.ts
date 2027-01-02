@@ -37,6 +37,8 @@ test.each<[string, Row[], Row[], string]>([
   ['a new uncomfortable topic', [hobby], [hobby, ['comm.uncomfortable', ['Salary'], 'guess', 1]], 'limits'],
   ['a new dislike', [hobby], [hobby, ['food.dislikes', ['Okra'], 'guess', 1]], 'limits'],
   ['a removed restriction', [hobby, ['food.restrictions', ['Peanuts'], 'confirmed', 1]], [hobby], 'limits'],
+  ['the order and capitals of a limit', [hobby, ['habit.boundaries', ['No photos', 'Crowds'], 'confirmed', 1]],
+    [hobby, ['habit.boundaries', ['crowds', 'No photos'], 'confirmed', 2]], 'current'],
   ['only the note of a restriction', [hobby, ['food.restrictions', ['Peanuts'], 'confirmed', 1]],
     [hobby, ['food.restrictions', ['Peanuts'], 'confirmed', 2, 'New']], 'current'],
 ])('changing %s', (_, before, after, expected) => {

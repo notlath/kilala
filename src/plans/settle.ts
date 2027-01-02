@@ -6,7 +6,7 @@ import { planRequest } from './request'
 
 // What a changed answer does to the saved plans. Budget and time filters are left out on purpose: they only hide a plan.
 export function settlePlans(before: Guest, after: Guest): Guest {
-  const limitsChanged = JSON.stringify(planExclusions(before.answers)) !== JSON.stringify(planExclusions(after.answers))
+  const limitsChanged = limitsOf(before) !== limitsOf(after)
   const { items } = planDates(after, { referenceDate: Date.now() })
   const fits = (row: SavedPlan) => items.some(item => item.id === row.ideaId && planRequest(item, after, row.language))
   const plans = after.plans ?? []
@@ -25,6 +25,16 @@ export function settlePlans(before: Guest, after: Guest): Guest {
     const [old, next] = [before.answers[id], after.answers[id]]
     return old?.revision === revision && next?.source === old.source && JSON.stringify(next.value) === JSON.stringify(old.value)
   }
+}
+
+// The checks ignore order and capitals, so a change in those is not a change of limits.
+function limitsOf({ answers }: Guest) {
+  return JSON.stringify(Object.values(planExclusions(answers)).map(entries => entries.map(entry => entry.toLowerCase()).sort()))
+}
+
+// A new plan for an idea makes the explanation of its deleted one misleading.
+export function withoutReason(removed: RemovedPlans | undefined, ideaId: string): RemovedPlans {
+  return Object.fromEntries(Object.entries(removed ?? {}).filter(([id]) => id !== ideaId))
 }
 
 export function isOutdated(row: SavedPlan, answers: Guest['answers']) {

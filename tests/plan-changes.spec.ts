@@ -53,6 +53,14 @@ function saveList(page: Page, questionId: QuestionId, entries: string[]) {
   }, { questionId, entries })
 }
 
+async function openBoundaries(page: Page) {
+  await page.getByRole('tab', { name: 'Discover' }).click()
+  await page.getByRole('button', { name: 'Start: Relationship habits' }).click()
+  const question = page.getByRole('heading', { name: /boundar/i })
+  for (let step = 0; step < 20 && !await question.isVisible(); step++) await page.getByRole('button', { name: /^(Next|Skip)/ }).click()
+  await expect(question).toBeVisible()
+}
+
 function stored(page: Page) {
   return page.evaluate(async () => {
     const { loadGuest } = await import('/src/store/index.ts')
@@ -217,4 +225,36 @@ test('an answer entered again in a temporary session does not reuse its old revi
     return [first, await save()]
   })
   expect(revisions[1]).toBeGreaterThan(revisions[0])
+})
+
+test('a failed limit change continued in a temporary session still deletes the plan', async ({ page }) => {
+  await enable(page)
+  await openBoundaries(page)
+  await page.evaluate(denyNextWrite, 'answers')
+  await page.getByLabel('Your list').fill('No photos')
+  await page.getByRole('radio', { name: 'They told me' }).check()
+  await page.getByRole('button', { name: 'Save answer' }).click()
+  await page.getByRole('button', { name: 'Use temporary session' }).click()
+  // Shown while the section is still open, not only after leaving it.
+  await expect(removed(page)).toContainText('boundaries or uncomfortable topics changed')
+  await page.getByRole('tab', { name: 'Insights' }).click()
+  await expect(page.getByText(/Stroll around/)).toBeVisible()
+  await expect(page.getByText(planText)).toHaveCount(0)
+})
+
+test('the explanation stays in view, and a new plan for the idea replaces it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 700 })
+  await enable(page)
+  await editHobbies(page, 'Chess')
+  await expect(removed(page)).toBeInViewport()
+  expect(await saveList(page, 'life.hobbies', ['Walking'])).toBe('committed')
+  await page.reload()
+  await page.getByRole('tab', { name: 'Insights' }).click()
+  await expect(removed(page)).toBeVisible()
+  await send(page, /Make an AI plan/)
+  await expect(page.getByText(planText)).toBeVisible()
+  await expect(removed(page)).toHaveCount(0)
+  await page.reload()
+  await expect(page.getByRole('tab', { name: 'Insights' })).toBeVisible()
+  await expect(removed(page)).toHaveCount(0)
 })

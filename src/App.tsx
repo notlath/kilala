@@ -12,7 +12,7 @@ import { createLazyScreen } from './components/LazyScreen'
 import Settings from './screens/Settings'
 import Today from './screens/Today'
 import Welcome from './screens/Welcome'
-import { saveResume, selfProfile, type Answer, type Guest, type PlanFilters } from './store'
+import { saveResume, selfProfile, type Answer, type PlanFilters } from './store'
 import './App.css'
 
 const Discover = createLazyScreen(() => import('./screens/Discover'))
@@ -85,20 +85,18 @@ function Workspace({
     setAnnouncement(null)
     setNotice(current => ({ id: (current?.id ?? 0) + 1, message, saved }))
   }
-  const settleTemporaryPlans = async (before: Guest) => {
-    const { settlePlans } = await import('./plans/settle')
-    setGuest(current => current && settlePlans(before, current))
-  }
   const screenFor = (role: Role) => {
     const owned = role === 'self' ? 'self' : 'answers'
-    const show = (questionId: QuestionId, answer: Answer | null) => {
+    const show = async (questionId: QuestionId, answer: Answer | null) => {
       setGuest(current => {
         if (!current) return current
         const others = Object.fromEntries(Object.entries(current[owned]).filter(([id]) => id !== questionId))
         return { ...current, [owned]: answer ? { ...others, [questionId]: answer } : others }
       })
-      // Otherwise storage settles the plans with the answer, and closing the form reads both again.
-      if (session.temporary && role === 'partner' && guest.plans?.length) settleTemporaryPlans(guest)
+      if (role === 'self' || !guest.plans?.length) return
+      // Storage has already settled its own copy. This one is for a temporary session and for a form that stays open.
+      const { settlePlans } = await import('./plans/settle')
+      setGuest(current => current && settlePlans(guest, current))
     }
     return {
       t,
@@ -160,7 +158,7 @@ function Workspace({
         {announcementText}
         {session.temporary ? t('recovery.active') : notice && <span key={notice.id}>{t(notice.message)}</span>}
       </p>
-      {Object.keys(guest.removedPlans ?? {}).length > 0 && <div role="status"><RemovedPlans {...screen}/></div>}
+      {Object.keys(guest.removedPlans ?? {}).length > 0 && <div role="status" className="removed-plans"><RemovedPlans {...screen}/></div>}
       {answer && guest.flags.includes(saved.id) && !needsAsking(saved, answer.source) && <AskControl {...screen} question={saved} remove/>}
       <TabsPanel value="today"><Today {...screen} editorOpen={onboarded} resume={resume.partner}/></TabsPanel>
       <TabsPanel value="discover"><Discover {...screenFor(role)} self={screenFor('self')} view={discovering} onView={view => {

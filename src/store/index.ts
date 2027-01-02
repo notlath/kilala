@@ -189,8 +189,8 @@ async function changeAnswer<T extends { status: string }>(subject: Profile, chan
     })
   const result = await run()
   if (result) return result
-  const plans = await import('./plans')
-  return (await run(plans.storeSettledPlans))!
+  const { storeSettledPlans: settle } = await import('./plans')
+  return (await run(settle))!
 }
 
 // Membership only, so repeating a change is harmless. Saving or clearing an answer never touches it.

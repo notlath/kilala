@@ -9,7 +9,7 @@ import { formatTime } from '../i18n/format'
 import { plan } from '../i18n/plan'
 import { planHeaders } from '../plans/allowance'
 import { checkedPlanOnDevice, planExclusions } from '../plans/device'
-import { isOutdated } from '../plans/settle'
+import { isOutdated, withoutReason } from '../plans/settle'
 import { Session } from '../session'
 import { databaseEvents } from '../store/database'
 import { answerVersions, currentRequest, deletePlan, savePlan } from '../store/plans'
@@ -104,7 +104,8 @@ function Review({ details, exclusions, guest, ideaId, saved, version, reviewed }
         session.updatePlans(current => current)
         return setResult('cancelled')
       }
-      session.updatePlans(current => ({ ...current, plans: [...(current.plans ?? []).filter(plan => plan.ideaId !== ideaId), row] }))
+      session.updatePlans(current => ({ ...current, plans: [...(current.plans ?? []).filter(plan => plan.ideaId !== ideaId), row],
+        removedPlans: withoutReason(current.removedPlans, ideaId) }))
       setUnsaved(undefined)
       setResult(null)
       return true

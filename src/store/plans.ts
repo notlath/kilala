@@ -1,6 +1,6 @@
 import { planDates } from '../recommend/ideas'
 import { planRequest } from '../plans/request'
-import { settlePlans } from '../plans/settle'
+import { settlePlans, withoutReason } from '../plans/settle'
 import { readGuest } from './index'
 import { request, transact, writeForProfile } from './database'
 import type { Locale } from '../i18n'
@@ -34,6 +34,9 @@ export async function savePlan(started: Guest, row: SavedPlan, signal: AbortSign
     if (row.profileId !== started.partner.id || !await readRequest(transaction, started, row.ideaId, row.language)
       || signal.aborted) return { status: 'stale' as const }
     await request(transaction.objectStore('plans').put(row))
+    const settings = transaction.objectStore('settings')
+    const removed: RemovedSetting | undefined = await request(settings.get('removedPlans'))
+    if (removed) await request(settings.put({ ...removed, value: withoutReason(removed.value, row.ideaId) }))
     return { status: 'committed' as const }
   })
 }
