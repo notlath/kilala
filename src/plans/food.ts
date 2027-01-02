@@ -36,7 +36,7 @@ const foods: Record<string, Food> = {
     names: ['dairy', 'lactose', 'milk', 'gatas', 'cheese', 'keso', 'butter', 'mantikilya', 'cream', 'yogurt', 'whey'],
     hiddenIn: [
       'pizza', 'carbonara', 'alfredo', 'lasagna', 'risotto', 'pesto', 'tiramisu', 'gelato', 'sorbetes', 'cheesecake', 'cake', 'pastry', 'pastries',
-      'croissant', 'cookie', 'ensaymada', 'leche flan', 'halo-halo', 'ube halaya', 'latte', 'cappuccino', 'milk tea', 'chocolate', 'burrito', 'quesadilla',
+      'croissant', 'cookie', 'ensaymada', 'leche flan', 'halo-halo', 'ube halaya', 'latte', 'cappuccino', 'milk tea', 'milkshake', 'chocolate', 'burrito', 'quesadilla',
     ],
   },
   egg: {
@@ -83,18 +83,30 @@ const foods: Record<string, Food> = {
 }
 
 // "Baka" is also "maybe", "pili" also "choose" and "sake" also "for the sake of". Safe to read in an answer, not in a plan.
-const inAnswersOnly: Record<string, string> = { baka: 'beef', pili: 'nut', sake: 'alcohol' }
+const inAnswersOnly = new Map([['baka', 'beef'], ['pili', 'nut'], ['sake', 'alcohol']])
+
+// Also check these names in replies, without making new restrictions eligible for food plans.
+const otherNames = [
+  ['ampalaya', 'bitter melon', 'bitter gourd'], ['itlog na maalat', 'salted egg'],
+  ['rice', 'kanin', 'bigas'], ['coffee', 'kape', 'magkape', 'latte', 'cappuccino', 'espresso'],
+  ['tea', 'tsaa'], ['olive', 'oliba'], ['banana', 'saging'], ['mango', 'mangga'], ['apple', 'mansanas'],
+  ['vegetable', 'gulay'], ['fruit', 'prutas'], ['chocolate', 'tsokolate', 'cocoa'], ['onion', 'sibuyas'],
+  ['garlic', 'bawang'], ['tomato', 'kamatis'], ['spicy', 'maanghang', 'anghang'], ['mushroom', 'kabute'], ['crab', 'kani'],
+]
 
 // Null when Kilala cannot tell which food an entry means, for example "no spicy shrimp please" or "halal only".
 export function foodOf(entry: string): string | null {
   const words = plain(entry)
-  return inAnswersOnly[words] ?? Object.keys(foods).find(id => [id, ...foods[id].names].some(name => sameWord(name, words))) ?? null
+  return inAnswersOnly.get(words) ?? Object.keys(foods).find(id => [id, ...foods[id].names].some(name => sameWord(name, words))) ?? null
 }
 
 export function namesFood(text: string, entries: string[]) {
   return entries.some(entry => {
     const food = foodOf(entry)
-    return mentions(text, [entry, ...(food ? family(food).flatMap(id => foods[id].names) : [])])
+    const words = plain(entry)
+    if (!inAnswersOnly.has(words) && mentions(text, [entry])) return true
+    if (food && mentions(text, family(food).flatMap(id => foods[id].names))) return true
+    return otherNames.some(names => names.some(name => sameWord(name, words.replace(/ foods?$/, ''))) && mentions(text, names))
   })
 }
 
@@ -110,8 +122,27 @@ function family(id: string): string[] {
   return [id, ...(foods[id].includes ?? []).flatMap(family)]
 }
 
-function mentions(text: string, names: string[]) {
-  return names.filter(name => !inAnswersOnly[plain(name)]).some(name => pattern(name).test(plain(text)))
+const foodWords = [
+  ...Object.values(foods).flatMap(food => [...food.names, ...(food.hiddenIn ?? [])]),
+  ...otherNames.flat(),
+  'food', 'meal', 'dish', 'breakfast', 'lunch', 'dinner', 'snack', 'dessert', 'picnic', 'restaurant', 'cafe',
+  'cook', 'cooking', 'bake', 'baking', 'recipe', 'ingredient', 'eat', 'eating', 'drink', 'drinking', 'beverage',
+  'juice', 'soda', 'smoothie', 'popcorn', 'salad', 'soup', 'taco', 'chips', 'candy', 'donut', 'doughnut',
+  'pagkain', 'kain', 'pakainin', 'kainin', 'kumain', 'kakain', 'kainan', 'almusal', 'tanghalian', 'hapunan', 'merienda', 'meryenda',
+  'meryendahan', 'pampagana', 'panghimagas', 'luto', 'magluto', 'magluluto', 'pagluluto', 'lutuin', 'sangkap',
+  'inumin', 'uminom', 'iinom', 'umiinom', 'ulam', 'magmeryenda', 'magmerienda', 'magmemeryenda', 'magmemerienda', 'nagmemeryenda', 'nagmemerienda',
+  'maghapunan', 'kumakain', 'nagluto', 'nagluluto', 'ihaw', 'inihaw', 'brunch', 'takeout', 'nagkakape', 'magkakape', 'refreshment',
+  'makakain', 'makakakain', 'nakakain', 'nakakakain', 'kakainin', 'kinakain', 'kinain', 'fries', 'nachos', 'boba', 'palamig', 'samalamig',
+  'sinigang', 'sabaw', 'okra', 'matcha', 'kakanin', 'pancit', 'turon', 'banana cue', 'carinderia', 'karinderya',
+]
+
+export function mentionsFood(text: string) {
+  return mentions(text, foodWords)
+}
+
+export function mentions(text: string, names: string[]) {
+  const words = plain(text)
+  return names.some(name => plain(name) && pattern(name).test(words))
 }
 
 function sameWord(name: string, words: string) {
@@ -120,11 +151,14 @@ function sameWord(name: string, words: string) {
 
 // Tagalog attaches -ng to vowel endings and -g to n, as in lumpia → lumpiang Shanghai and lechon → lechong kawali.
 function pattern(name: string) {
-  const words = plain(name).split(' ').map(word => word.replace(/[^\p{L}\p{N}]/gu, '\\$&')).join(' ')
+  const words = plain(name)
+  if (words === 'hamon') return /\bhamon(?:g)?\b(?! sa (?:pagguhit|laro|pagsulat|paglikha)\b)/u
+  // Kaning is rice. Kani-kaniyang means each person’s own.
+  if (words === 'kani') return /\bkani\b(?! kan(?:i?ya|ila)(?:ng)?\b)/u
   return new RegExp(`(?<![\\p{L}\\p{N}])${words}(?:e?s|(?<=[aeiou])ng|(?<=n)g)?(?![\\p{L}\\p{N}])`, 'u')
 }
 
-// Without case, accents, hyphens or repeated spaces, so "Kare-Kare" and "kare kare" are the same dish.
+// Without case, accents, punctuation or repeated spaces, so "Kare-Kare" and "kare kare" are the same dish.
 function plain(text: string) {
-  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[-\s]+/g, ' ').trim()
+  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 }

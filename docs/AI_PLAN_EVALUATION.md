@@ -127,7 +127,7 @@ Each request is about 420 to 640 input tokens, far below every model's context w
 
 A small run of the current configuration, with three English and three Taglish profiles: **18 of 18 usable**. This was before the full runs, with an earlier wording of the prompt. Median times were 4.7 and 5.5 s for Gemma 4, 4.0 and 3.8 s for SEA-LION, and 6.4 and 7.7 s for Llama 3.3. It used about 600 neurons.
 
-**A second model** is asked once when the first gives nothing usable within 9 seconds. The project owner decided this on 25 December 2026, and [ADR 0004](adr/0004-second-model.md) has the rules. No server exists yet, so nothing asks one today. The command only works out what would have happened.
+**A second model** is asked once when the first gives nothing usable within 9 seconds. The project owner decided this on 25 December 2026, and [ADR 0004](adr/0004-second-model.md) has the rules. The Worker in `src/plans/worker.ts` follows these rules. It is not deployed and AI plans are off, so no guest request uses a second model today. The blind test command never asks one as a fallback. It only works out what would have happened.
 
 ## Food safety
 
@@ -146,4 +146,4 @@ In the tries above, check 4 rejected a plan that suggested kimchi to a partner w
 
 - The sheets leave out plans that are not usable, because the application would never show them. `run.json` counts them.
 - Gemma 4 has slow spells: 15 to 26 s once in each full run with these models, and 36 s once in an earlier probe.
-- Not checked yet: real brand names such as a video call service, a guessed gender, and food added to an idea that is not about food.
+- Not checked yet: real brand names such as a video call service, and a guessed gender.

@@ -4,6 +4,10 @@ export function formatDay(locale: Locale, timestamp: number) {
   return new Intl.DateTimeFormat(locale, { dateStyle: 'long' }).format(timestamp)
 }
 
+export function formatTime(locale: Locale, timestamp: number) {
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(timestamp)
+}
+
 export function formatCalendarDate(locale: Locale, date: { month: number; day: number; year: number | null }) {
   return new Intl.DateTimeFormat(locale, {
     month: 'long',
