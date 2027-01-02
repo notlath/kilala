@@ -2,9 +2,10 @@ import { questions, type Question, type QuestionId, type Role } from '../catalog
 import { validateDraft, type AnswerDraft, type DraftIssue } from '../catalog/validate'
 import type { Locale } from '../i18n'
 import { request, transact, writeForProfile } from './database'
+import type { storeSettledPlans } from './plans'
 import {
   clearedKey, filtersKey, nicknameLimit, noFilters, selfProfile, validFilters, workspaceProfileId, type Answer, type AnswerMap,
-  type AiSetting, type SavedPlan, type AskListItem, type ClearedSetting, type FiltersSetting, type Guest, type LocaleSetting, type PlanFilters, type Profile, type ResumeSetting, type Workspace,
+  type AiSetting, type SavedPlan, type AskListItem, type ClearedSetting, type FiltersSetting, type Guest, type LocaleSetting, type PlanFilters, type Profile, type RemovedSetting, type ResumeSetting, type Workspace,
 } from './records'
 
 export type { Answer, Guest, PlanFilters, Profile } from './records'
@@ -138,8 +139,9 @@ export async function saveAnswer(
     revision: expectedRevision + 1,
     updatedAt: Date.now(),
   }
-  if (temporary) return { status: 'temporary', answer }
-  return writeForProfile(workspaceProfileId(subject), ['answers', 'settings'], async (transaction): Promise<SaveResult> => {
+  // No cleared revision is kept here, so the time keeps an answer entered again from matching a plan made with the old one.
+  if (temporary) return { status: 'temporary', answer: { ...answer, revision: Math.max(answer.revision, answer.updatedAt) } }
+  return changeAnswer(subject, async (transaction): Promise<SaveResult> => {
     const answers = transaction.objectStore('answers')
     const current: Answer | undefined = await request(answers.get([subject.id, question.id]))
     if ((current?.revision ?? 0) !== expectedRevision) return { status: 'conflict', current: current ?? null }
@@ -160,7 +162,7 @@ export async function clearAnswer(
   temporary = false,
 ): Promise<ClearResult> {
   if (temporary) return { status: 'temporary' }
-  return writeForProfile(workspaceProfileId(subject), ['answers', 'settings'], async (transaction): Promise<ClearResult> => {
+  return changeAnswer(subject, async (transaction): Promise<ClearResult> => {
     const answers = transaction.objectStore('answers')
     const current: Answer | undefined = await request(answers.get([subject.id, question.id]))
     if (!current) return { status: 'committed' }
@@ -170,6 +172,25 @@ export async function clearAnswer(
     await request(transaction.objectStore('settings').put(cleared))
     return { status: 'committed' }
   }).catch(storageFailure)
+}
+
+// An answer and its effect on saved plans are stored together. Waiting for an import would end the transaction,
+// so it starts again once the plan rules are loaded. A guest without plans never loads them.
+async function changeAnswer<T extends { status: string }>(subject: Profile, change: (transaction: IDBTransaction) => Promise<T>) {
+  const run = (settle?: typeof storeSettledPlans) =>
+    writeForProfile(workspaceProfileId(subject), ['answers', 'settings', 'askList', 'plans'], async transaction => {
+      const affected = subject.role === 'partner' && await request(transaction.objectStore('plans').count()) > 0
+      if (!affected) return change(transaction)
+      if (!settle) return null
+      const before = await readGuest(transaction, subject)
+      const result = await change(transaction)
+      if (result.status === 'committed') await settle(transaction, before, await readGuest(transaction, subject))
+      return result
+    })
+  const result = await run()
+  if (result) return result
+  const plans = await import('./plans')
+  return (await run(plans.storeSettledPlans))!
 }
 
 // Membership only, so repeating a change is harmless. Saving or clearing an answer never touches it.
@@ -190,6 +211,7 @@ function findPartner(transaction: IDBTransaction): Promise<Profile | undefined> 
 
 export async function readGuest(transaction: IDBTransaction, partner: Profile): Promise<Guest> {
   const ai: AiSetting | undefined = await request(transaction.objectStore('settings').get('aiPlans'))
+  const removed: RemovedSetting | undefined = await request(transaction.objectStore('settings').get('removedPlans'))
   const plans: SavedPlan[] = await request(transaction.objectStore('plans').getAll(IDBKeyRange.bound([partner.id], [partner.id, []])))
   const flags: AskListItem[] = await request(transaction.objectStore('askList').getAll(IDBKeyRange.bound([partner.id], [partner.id, []])))
   const filters: FiltersSetting | undefined = await request(transaction.objectStore('settings').get(filtersKey(partner.id)))
@@ -197,6 +219,7 @@ export async function readGuest(transaction: IDBTransaction, partner: Profile): 
     partner,
     aiToken: ai?.value,
     deletedPlans: ai?.deleted,
+    removedPlans: removed?.value,
     plans,
     answers: await readAnswers(transaction, partner),
     self: await readAnswers(transaction, selfProfile(partner.id)),

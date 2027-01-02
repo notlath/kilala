@@ -22,7 +22,7 @@ Use one Taglish term per concept across Today, Discover, Us, Ask-list, Settings,
 | Partner | partner | partner | Gender-neutral across all screens. |
 | Pronouns | he / she / they | niya / siya / kanya | Taglish prose is always gender-neutral; `pronouns.she/he/they` remain English labels because they configure English wording. |
 
-## Strings Requiring Philippine Speaker Review (37 items)
+## Strings Requiring Philippine Speaker Review (41 items)
 
 The items below either carry **consent/safety meaning** (where tone or precision matters most) or are **conversational phrasing choices** that need native judgment. Every item is **unreviewed**.
 
@@ -65,3 +65,7 @@ The items below either carry **consent/safety meaning** (where tone or precision
 | 35 | `dateIdea.remoteOnlineClass.body` | Join a live or recorded craft, drawing, or other hands-on session from separate screens. Show each other your results at the end. | Sumali sa live o recorded na craft, drawing, o iba pang hands-on na session mula sa sariling screen. Ipakita ang nagawa ng isa’t isa sa dulo. | Is `"iba pang hands-on na session"` natural, or is there a better word for `"hands-on"`? |
 | 36 | `dateIdea.liveConcertFestival.body` | Book tickets for a live band, local theater show, or community arts festival. Plan transport and a quiet place to talk before or after. | Kumuha ng ticket para sa live band, lokal na teatro, o community arts festival. Planuhin ang sakay at tahimik na lugar para magkuwentuhan bago o pagkatapos. | Does `"tahimik na lugar para magkuwentuhan"` fit after `"Planuhin ang sakay at"`? |
 | 37 | `dateIdea.creativeWorkshop.title` | Try a local pottery or painting class | Sumali sa lokal na pottery o painting class | Is `"Sumali sa lokal na"` natural for joining a class nearby? |
+| 38 | `renew` in `src/i18n/aiPlan.ts` | Make a new version | Gumawa ng bagong version | Is `"bagong version"` natural for a new plan that replaces the old one? |
+| 39 | `outdated` in `src/i18n/aiPlan.ts` | Out of date: an answer this plan used has changed. | Hindi na updated: may nagbago sa sagot na ginamit sa planong ito. | Does `"Hindi na updated"` make clear that the plan used an older answer? |
+| 40 | `removedLimits` in `src/i18n/aiPlan.ts` | We deleted the AI plan for “{idea}” because your partner’s food restrictions, dislikes, boundaries or uncomfortable topics changed. | Binura namin ang AI plan para sa “{idea}” dahil may nagbago sa mga bawal o ayaw na pagkain, boundaries o paksang hindi komportable sa partner mo. | **Safety:** Is it clear that the plan is gone, and that a changed limit is the reason? Does `"mga bawal o ayaw na pagkain"` cover both restrictions and dislikes? |
+| 41 | `removedUnsuitable` in `src/i18n/aiPlan.ts` | We deleted the AI plan for “{idea}” because the idea no longer fits your answers. | Binura namin ang AI plan para sa “{idea}” dahil hindi na ito tugma sa mga sagot mo. | Is it clear that `"ito"` refers to the idea and not the plan? |

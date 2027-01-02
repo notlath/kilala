@@ -82,8 +82,8 @@ test('a version change closes the old connection and tells the guest to reopen',
   await expect(page.getByText(/Close this tab and reopen/)).toBeVisible()
 })
 
-for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'named date', 'plan filter', 'plan filter owner'] as const) {
-  test(`an upgrade ${damaged ? `rejects a damaged ${damaged}` : 'keeps every answer type, self-reports, flags, plan filters, both resume positions and cleared markers'}`, async ({ page }) => {
+for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'named date', 'plan filter', 'plan filter owner', 'deleted plan reason'] as const) {
+  test(`an upgrade ${damaged ? `rejects a damaged ${damaged}` : 'keeps every answer type, self-reports, flags, plan filters, deleted plan reasons, both resume positions and cleared markers'}`, async ({ page }) => {
     const outcome = await page.evaluate(async damaged => {
       const { clearAnswer, loadGuest, saveAnswer, saveFilters, saveFlag, saveResume, selfProfile } = await import('/src/store/index.ts')
       const { openDatabase, request, upgrades } = await import('/src/store/database.ts')
@@ -111,6 +111,8 @@ for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'name
         const row = await request(answers.get([partner.id, 'date.other']))
         await request(answers.put({ ...row, value: { type: 'dates', entries: [{ label: 'First trip', month: 2, day: 30, year: null }] } }))
       }
+      await request(db.transaction('settings', 'readwrite').objectStore('settings')
+        .put({ key: 'removedPlans', value: { 'date.sunsetWalk': damaged === 'deleted plan reason' ? 'bored' : 'limits' } }))
       if (damaged === 'cleared marker') await request(db.transaction('settings', 'readwrite').objectStore('settings')
         .put({ key: `cleared:${partner.id}:need.underStress`, value: -1 }))
       if (damaged === 'plan filter' || damaged === 'plan filter owner') await request(db.transaction('settings', 'readwrite').objectStore('settings')
@@ -126,6 +128,6 @@ for (const damaged of [null, 'cleared marker', 'flag on the self profile', 'name
       }, () => 'rejected')
     }, damaged)
     expect(outcome).toEqual(damaged ? 'rejected'
-      : { statuses: Array(8).fill('committed'), answers: 5, settings: 4, flags: 1 })
+      : { statuses: Array(8).fill('committed'), answers: 5, settings: 5, flags: 1 })
   })
 }

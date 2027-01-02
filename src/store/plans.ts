@@ -1,9 +1,10 @@
 import { planDates } from '../recommend/ideas'
 import { planRequest } from '../plans/request'
+import { settlePlans } from '../plans/settle'
 import { readGuest } from './index'
 import { request, transact, writeForProfile } from './database'
 import type { Locale } from '../i18n'
-import type { AiSetting, Guest, Profile, SavedPlan } from './records'
+import type { AiSetting, Guest, Profile, RemovedSetting, SavedPlan } from './records'
 
 export function answerVersions(guest: Guest) {
   return JSON.stringify(Object.values(guest.answers).map(answer => [answer.questionId, answer.revision]).sort())
@@ -48,6 +49,26 @@ export function deletePlan(row: SavedPlan) {
     const settings = transaction.objectStore('settings')
     const ai: AiSetting | undefined = await request(settings.get('aiPlans'))
     if (ai) await request(settings.put({ ...ai, deleted: { ...ai.deleted, [row.ideaId]: row.id } }))
+    return { status: 'committed' as const }
+  })
+}
+
+// Runs inside the transaction that changed the answer, so both are stored or neither is.
+export async function storeSettledPlans(transaction: IDBTransaction, before: Guest, after: Guest) {
+  const settled = settlePlans(before, after)
+  const plans = transaction.objectStore('plans')
+  for (const row of after.plans ?? []) {
+    const kept = settled.plans?.find(plan => plan.ideaId === row.ideaId)
+    if (kept) await request(plans.put(kept))
+    if (!kept) await request(plans.delete([row.profileId, row.ideaId]))
+  }
+  if (settled.plans?.length === after.plans?.length) return
+  await request(transaction.objectStore('settings').put({ key: 'removedPlans', value: settled.removedPlans! } satisfies RemovedSetting))
+}
+
+export function dismissRemovedPlans(profileId: string) {
+  return writeForProfile(profileId, ['settings'], async transaction => {
+    await request(transaction.objectStore('settings').delete('removedPlans'))
     return { status: 'committed' as const }
   })
 }
