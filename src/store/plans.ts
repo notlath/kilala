@@ -1,25 +1,37 @@
 import { planDates } from '../recommend/ideas'
 import { planRequest } from '../plans/request'
 import { readGuest } from './index'
-import { request, writeForProfile } from './database'
+import { request, transact, writeForProfile } from './database'
+import type { Locale } from '../i18n'
 import type { AiSetting, Guest, Profile, SavedPlan } from './records'
 
 export function answerVersions(guest: Guest) {
   return JSON.stringify(Object.values(guest.answers).map(answer => [answer.questionId, answer.revision]).sort())
 }
 
+// What the stored data would send now. Null when anything the plan depends on has changed since started was read.
+export function currentRequest(started: Guest, ideaId: string, language: Locale) {
+  return transact(['workspace', 'profiles', 'answers', 'settings', 'askList', 'plans'], 'readonly', transaction =>
+    readRequest(transaction, started, ideaId, language))
+}
+
+async function readRequest(transaction: IDBTransaction, started: Guest, ideaId: string, language: Locale) {
+  const partner: Profile | undefined = await request(transaction.objectStore('profiles').get(started.partner.id))
+  if (!partner || await request(transaction.objectStore('workspace').count()) !== 1) return null
+  const current = await readGuest(transaction, partner)
+  const previous = (guest: Guest) => guest.plans?.find(plan => plan.ideaId === ideaId)?.id
+  const item = planDates(current, { referenceDate: Date.now() }).items.find(item => item.id === ideaId)
+  if (!item || !current.aiToken || current.aiToken !== started.aiToken
+    || current.deletedPlans?.[ideaId] !== started.deletedPlans?.[ideaId]
+    || previous(current) !== previous(started) || partner.nickname !== started.partner.nickname
+    || answerVersions(current) !== answerVersions(started)) return null
+  return planRequest(item, current, language)
+}
+
 export async function savePlan(started: Guest, row: SavedPlan, signal: AbortSignal) {
   return writeForProfile(started.partner.id, ['workspace', 'answers', 'settings', 'askList', 'plans'], async transaction => {
-    const partner: Profile = await request(transaction.objectStore('profiles').get(started.partner.id))
-    const current = await readGuest(transaction, partner)
-    const previous = (guest: Guest) => guest.plans?.find(plan => plan.ideaId === row.ideaId)?.id
-    const item = planDates(current, { referenceDate: Date.now() }).items.find(item => item.id === row.ideaId)
-    if (await request(transaction.objectStore('workspace').count()) !== 1
-      || row.profileId !== partner.id || !current.aiToken || current.aiToken !== started.aiToken
-      || current.deletedPlans?.[row.ideaId] !== started.deletedPlans?.[row.ideaId]
-      || previous(current) !== previous(started) || partner.nickname !== started.partner.nickname
-      || answerVersions(current) !== answerVersions(started)
-      || !item || !planRequest(item, current, row.language) || signal.aborted) return { status: 'stale' as const }
+    if (row.profileId !== started.partner.id || !await readRequest(transaction, started, row.ideaId, row.language)
+      || signal.aborted) return { status: 'stale' as const }
     await request(transaction.objectStore('plans').put(row))
     return { status: 'committed' as const }
   })
