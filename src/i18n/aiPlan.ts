@@ -29,6 +29,13 @@ const en = {
   ready: 'Written by AI. Check the details before you try it.',
   privateReady: 'Written by AI. Your partner’s boundaries and uncomfortable topics weren’t shared with the AI. Check the plan against them before you try it.',
   step: '{minutes} min · {text}',
+  renew: 'Make a new version',
+  outdated: 'Out of date: an answer this plan used has changed.',
+  otherLanguage: 'This plan is in Taglish.',
+  removedLimits: 'We deleted the AI plan for “{idea}” because your partner’s food restrictions, dislikes, boundaries or uncomfortable topics changed.',
+  removedUnsuitable: 'We deleted the AI plan for “{idea}” because the idea no longer fits your answers.',
+  dismiss: 'Dismiss',
+  dismissFailed: 'Couldn’t dismiss this message. Try again.',
   prepare: 'What to prepare', touch: 'A personal touch', backup: 'Backup plan',
 }
 
@@ -63,6 +70,13 @@ const fil: Record<keyof typeof en, string> = {
   ready: 'AI ang sumulat nito. I-check ang mga detalye bago subukan.',
   privateReady: 'AI ang sumulat nito. Hindi ipinadala sa AI ang boundaries at mga paksang hindi komportable sa partner mo. I-check muna kung may labag sa mga ito sa plano.',
   step: '{minutes} minuto · {text}',
+  renew: 'Gumawa ng bagong version',
+  outdated: 'Hindi na updated: may nagbago sa sagot na ginamit sa planong ito.',
+  otherLanguage: 'Nasa English ang planong ito.',
+  removedLimits: 'Binura namin ang AI plan para sa “{idea}” dahil may nagbago sa mga bawal o ayaw na pagkain, boundaries o paksang hindi komportable sa partner mo.',
+  removedUnsuitable: 'Binura namin ang AI plan para sa “{idea}” dahil hindi na ito tugma sa mga sagot mo.',
+  dismiss: 'Isara',
+  dismissFailed: 'Hindi naisara ang mensahe. Subukan ulit.',
   prepare: 'Mga ihahanda', touch: 'Personal na detalye', backup: 'Plan B',
 }
 

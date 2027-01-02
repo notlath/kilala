@@ -75,6 +75,7 @@ blockquote { margin: 4px 0 24px; font-style: italic }
 .edit { font-weight:600; color:var(--pine); text-decoration:underline }
 .saved { margin:0; font-weight:600; color:var(--pine) }
 .failure { color:#8f2d1d; font-weight:600 }
+.removed-plans { position:sticky; top:8px; z-index:1; max-height:40dvh; overflow:auto; margin-block:12px; padding:14px 16px; border:1px solid var(--line); border-radius:12px; background:#fdf3e7; overflow-wrap:anywhere }
 h1,h2 { overflow-wrap:anywhere }
 :is(.welcome,.profile) { max-width:640px; display:grid; justify-items:start; gap:22px }
 .welcome ul { margin:0; padding-inline-start:1.2rem; display:grid; gap:8px }

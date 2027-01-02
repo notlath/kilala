@@ -47,7 +47,10 @@ export type SavedPlan = {
   revisions: Partial<Record<QuestionId, number>>
   plan: AiPlan
 }
-export type Setting = AiSetting | AllowanceSetting | LocaleSetting | ResumeSetting | ClearedSetting | FiltersSetting
+// Why Kilala deleted the plan for each idea, kept until the guest dismisses the explanation.
+export type RemovedPlans = Record<string, 'limits' | 'unsuitable'>
+export type RemovedSetting = { key: 'removedPlans'; value: RemovedPlans }
+export type Setting = AiSetting | RemovedSetting | AllowanceSetting | LocaleSetting | ResumeSetting | ClearedSetting | FiltersSetting
 
 export const noFilters: PlanFilters = { budget: null, time: null }
 
@@ -66,7 +69,7 @@ export function clearedKey(profileId: string, questionId: QuestionId): ClearedSe
 export type AnswerMap = Partial<Record<QuestionId, Answer>>
 // Flags are the partner questions on the ask-list, kept apart from answers.
 // answers are about the partner. Self-reports stay apart, so nothing that reads partner answers can include them.
-export type Guest = { partner: Profile; answers: AnswerMap; self: AnswerMap; flags: QuestionId[]; filters: PlanFilters; aiToken?: string; plans?: SavedPlan[]; deletedPlans?: AiSetting['deleted'] }
+export type Guest = { partner: Profile; answers: AnswerMap; self: AnswerMap; flags: QuestionId[]; filters: PlanFilters; aiToken?: string; plans?: SavedPlan[]; deletedPlans?: AiSetting['deleted']; removedPlans?: RemovedPlans }
 
 // Derived from the partner ID, so every tab names the same self profile before any of them has stored it.
 export function selfProfile(partnerId: string): Profile {

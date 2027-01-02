@@ -9,6 +9,7 @@ import { formatTime } from '../i18n/format'
 import { plan } from '../i18n/plan'
 import { planHeaders } from '../plans/allowance'
 import { checkedPlanOnDevice, planExclusions } from '../plans/device'
+import { isOutdated, withoutReason } from '../plans/settle'
 import { Session } from '../session'
 import { databaseEvents } from '../store/database'
 import { answerVersions, currentRequest, deletePlan, savePlan } from '../store/plans'
@@ -61,6 +62,9 @@ function Review({ details, exclusions, guest, ideaId, saved, version, reviewed }
   const status = result ?? (unsaved ? 'saveFailed' : null)
   const shown = (unsaved ?? saved)?.plan
   const lang = (unsaved ?? saved)?.language
+  const outdated = !unsaved && !!saved && isOutdated(saved, guest.answers)
+  const otherLanguage = !!lang && lang !== language
+  const action = outdated || otherLanguage ? copy.renew : copy.action
   const inPlanLanguage = createTranslator(lang ?? language, undefined, aiPlan)
   const [reset, setReset] = useState('')
   const pending = useRef<AbortController | null>(null)
@@ -100,7 +104,8 @@ function Review({ details, exclusions, guest, ideaId, saved, version, reviewed }
         session.updatePlans(current => current)
         return setResult('cancelled')
       }
-      session.updatePlans(current => ({ ...current, plans: [...(current.plans ?? []).filter(plan => plan.ideaId !== ideaId), row] }))
+      session.updatePlans(current => ({ ...current, plans: [...(current.plans ?? []).filter(plan => plan.ideaId !== ideaId), row],
+        removedPlans: withoutReason(current.removedPlans, ideaId) }))
       setUnsaved(undefined)
       setResult(null)
       return true
@@ -198,7 +203,7 @@ function Review({ details, exclusions, guest, ideaId, saved, version, reviewed }
 
   return <div className="ai-plan">
     {session.aiPlans && <Dialog open={open} onOpenChange={next => { setOpen(next); setExcluded([]) }}>
-      <DialogTrigger ref={trigger} focusableWhenDisabled className="edit" aria-label={copy.action + " · " + idea.title} disabled={result === 'pending' || result === 'saving' || !!unsaved}>{copy.action}</DialogTrigger>
+      <DialogTrigger ref={trigger} focusableWhenDisabled className="edit" aria-label={action + " · " + idea.title} disabled={result === 'pending' || result === 'saving' || !!unsaved}>{action}</DialogTrigger>
       <DialogBackdrop className="shade"/>
       <DialogContent className="sheet compact" initialFocus="content">
         <DialogTitle>{copy.review}</DialogTitle>
@@ -228,6 +233,8 @@ function Review({ details, exclusions, guest, ideaId, saved, version, reviewed }
     </Dialog>}
     <p role="status">{status && t(status, { time: reset })} {shown && (exclusions.privateTopics.length ? copy.privateReady : copy.ready)}</p>
     {result === 'pending' && <Button className="edit" onClick={() => { cancel(); trigger.current?.focus() }}>{copy.cancel}</Button>}
+    {outdated && <p className="warning">{copy.outdated}</p>}
+    {otherLanguage && <p>{copy.otherLanguage}</p>}
     {shown && !online && result !== 'offline' && <p>{copy.offline}</p>}
     {shown && session.temporary && <p>{copy.temporary}</p>}
     {unsaved && <Button className="edit" focusableWhenDisabled disabled={result === 'saving'}
