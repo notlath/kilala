@@ -72,11 +72,16 @@ function Review({ details, exclusions, guest, ideaId, saved, version, reviewed }
     setResult('cancelled')
   }
   // An approval covers only what was on screen. Reset in place, because remounting would replace the live region and drop focus.
-  useLayoutEffect(() => {
-    cancel()
+  const [approvable, setApprovable] = useState(reviewed)
+  if (approvable !== reviewed) {
+    setApprovable(reviewed)
     setOpen(false)
     setExcluded([])
-    setResult(current => current === 'cancelled' ? current : null)
+    setResult(result === 'pending' || result === 'saving' || result === 'cancelled' ? 'cancelled' : null)
+  }
+  useLayoutEffect(() => () => {
+    pending.current?.abort()
+    pending.current = null
   }, [reviewed])
   useEffect(() => {
     databaseEvents.addEventListener('erasing', cancel)
