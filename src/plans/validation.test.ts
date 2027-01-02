@@ -126,3 +126,49 @@ test('the Taglish online class rejects cooking and accepts drawing even with a C
   expect(checkedPlan({ ...plan, introduction: 'Magluto ng adobo.' }, details)).toBeNull()
   expect(checkedPlan({ ...plan, introduction: 'Pumili ng kanya-kanyang kulay.' }, details)).toBeTruthy()
 })
+
+test.each([
+  'Meet at noon.', 'Meet at seven.', 'Meet at seven and walk.', 'Meet at 7.', 'Be home by midnight.', 'Start at half past six.', 'Meet at seven sharp.',
+  'Magkita sa tanghali.', 'Magkita ng tanghali.', 'Tanghaling tapat ang simula.', 'Umuwi bago maghatinggabi.', 'Magkita ng siyete.', 'Mga bandang 7 kayo magkita.',
+  'Go on 5/7.', 'Magkita sa 5/7.', 'Go on the 25th.', 'Go on the 25th of the month.', 'Go on the twenty-fifth.', 'Magkita sa ika-25.', 'Magkita sa ika-25 ng buwan.', 'Magkita sa a-25.', 'Magkita sa a-kinse.',
+])('rejects an invented time or date — %s', backup => {
+  expect(checkedPlan({ ...plan, backup }, request)).toBeNull()
+})
+
+test.each([
+  'Look at seven paintings.', 'Meet at one table.', 'Look at two and pick one.', 'Stop at two museums.', 'Be at one with the music.', 'Meet in the afternoon.',
+  'Sing on the 2nd floor.', 'Talk on the 3rd song.', 'Balikan ang mga alaala noon.', 'Pumili ng pitong kanta.', 'Sa ika-2 hakbang, magpalit.', 'Sa ika-3 na kanta, tumigil.',
+  'Sa una, makinig lang.', 'Split it 5/7 and 2/7.', 'Aim for 3 to 5 songs.', 'Shake hands.', 'Keep things in order.',
+])('accepts ordinary numbers and words — %s', backup => {
+  expect(checkedPlan({ ...plan, backup }, request)).toBeTruthy()
+})
+
+test.each([
+  'Share some fries.', 'Makakain kayo ng fries.', 'Order milkshakes.', 'Nakakain na kayo.', 'Kakainin ninyo ito.', 'Make sandwiches.',
+  'Bumili ng tinapay.', 'Share noodles.', 'Magdala ng palamig.',
+])('rejects more food and drink in a non-food plan — %s', backup => {
+  expect(checkedPlan({ ...plan, backup }, request)).toBeNull()
+})
+
+test('a milkshake counts as dairy', () => {
+  const restricted = { ...dinner, answers: [{ questionId: 'food.restrictions' as const, entries: ['Dairy'] }] }
+  expect(checkedPlan({ ...plan, backup: 'Order milkshakes.' }, restricted)).toBeNull()
+})
+
+test.each([
+  ['No karaoke', 'Sing karaoke.'], ['No karaoke, please', 'Sing karaoke.'], ['Please, no karaoke.', 'Sing karaoke.'], ['Ayaw ng karaoke', 'Mag-karaoke kayo.'],
+  ['Ayaw niya ng karaoke', 'Mag-karaoke kayo.'], ['Ayoko sa karaoke po', 'Mag-karaoke kayo.'], ['Doesn’t like karaoke', 'Sing karaoke.'], ['Bawal ang karaoke', 'Mag-karaoke kayo.'],
+  ['No karaoke in public', 'Sing karaoke.'],
+  ['No holding hands in public', 'Hold hands.'], ['No holding hands', 'Walk while holding hands.'], ['No holding hands', 'Hold your partner’s hand.'],
+  ['No holding hands', 'Maghawak-kamay kayo.'], ['Ayaw ng hawak-kamay', 'Hold hands.'], ['No touching in public', 'Hold hands.'],
+])('a simple written limit counts — %s rejects %s', (entry, backup) => {
+  const exclusions = { privateTopics: [entry], dislikes: [], restrictions: [] }
+  expect(checkedPlanOnDevice(plan, dinner, exclusions)).toEqual(plan)
+  expect(checkedPlanOnDevice({ ...plan, backup }, dinner, exclusions)).toBeNull()
+})
+
+test.each([
+  ['No holding hands', 'Hold the map.'], ['No holding hands', 'Try a hands-on class.'], ['No, please', 'Ask if they please.'], ['No karaoke, please', 'Sing at home, please.'],
+])('the limit %s allows %s', (entry, backup) => {
+  expect(checkedPlanOnDevice({ ...plan, backup }, dinner, { privateTopics: [entry], dislikes: [], restrictions: [] })).toBeTruthy()
+})

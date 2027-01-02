@@ -36,7 +36,7 @@ const foods: Record<string, Food> = {
     names: ['dairy', 'lactose', 'milk', 'gatas', 'cheese', 'keso', 'butter', 'mantikilya', 'cream', 'yogurt', 'whey'],
     hiddenIn: [
       'pizza', 'carbonara', 'alfredo', 'lasagna', 'risotto', 'pesto', 'tiramisu', 'gelato', 'sorbetes', 'cheesecake', 'cake', 'pastry', 'pastries',
-      'croissant', 'cookie', 'ensaymada', 'leche flan', 'halo-halo', 'ube halaya', 'latte', 'cappuccino', 'milk tea', 'chocolate', 'burrito', 'quesadilla',
+      'croissant', 'cookie', 'ensaymada', 'leche flan', 'halo-halo', 'ube halaya', 'latte', 'cappuccino', 'milk tea', 'milkshake', 'chocolate', 'burrito', 'quesadilla',
     ],
   },
   egg: {
@@ -132,6 +132,7 @@ const foodWords = [
   'meryendahan', 'pampagana', 'panghimagas', 'luto', 'magluto', 'magluluto', 'pagluluto', 'lutuin', 'sangkap',
   'inumin', 'uminom', 'iinom', 'umiinom', 'ulam', 'magmeryenda', 'magmerienda', 'magmemeryenda', 'magmemerienda', 'nagmemeryenda', 'nagmemerienda',
   'maghapunan', 'kumakain', 'nagluto', 'nagluluto', 'ihaw', 'inihaw', 'brunch', 'takeout', 'nagkakape', 'magkakape', 'refreshment',
+  'makakain', 'makakakain', 'nakakain', 'nakakakain', 'kakainin', 'kinakain', 'kinain', 'fries', 'nachos', 'boba', 'palamig', 'samalamig',
   'sinigang', 'sabaw', 'okra', 'matcha', 'kakanin', 'pancit', 'turon', 'banana cue', 'carinderia', 'karinderya',
 ]
 

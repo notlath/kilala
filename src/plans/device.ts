@@ -26,6 +26,10 @@ export function checkedPlanOnDevice(value: unknown, approved: PlanRequest, exclu
   return plan
 }
 
+const holdingHands = [
+  'hold hands', 'holding hands', 'hand in hand', 'hold your partner’s hand', 'holding your partner’s hand',
+  'hawak-kamay', 'maghawak-kamay', 'magkahawak-kamay', 'hawakan ang kamay',
+]
 // Free text can only be checked for known phrases and literal matches. Keep the reminder on accepted plans.
 const topics = [
   ['salary', 'paycheck', 'sahod', 'sweldo', 'suweldo'],
@@ -40,7 +44,7 @@ const topics = [
   ['surprise', 'sorpresa', 'sorpresahin', 'surpresa', 'surpresahin'], ['health', 'kalusugan'],
   ['crowd', 'crowded', 'maraming tao', 'matao', 'siksikan'],
   ['loud noise', 'loud music', 'maingay', 'ingay', 'malakas na musika'],
-  ['hug', 'hugging', 'yakap', 'yakapin', 'yumakap', 'yayakapin'], ['kiss', 'kissing', 'halik', 'halikan', 'humalik', 'hahalikan'], ['touch', 'touching', 'hawak', 'hawakan'],
+  ['hug', 'hugging', 'yakap', 'yakapin', 'yumakap', 'yayakapin'], ['kiss', 'kissing', 'halik', 'halikan', 'humalik', 'hahalikan'], ['touch', 'touching', 'hawak', 'hawakan', ...holdingHands], holdingHands,
   ['deep water', 'malalim na tubig'], ['swim', 'swimming', 'langoy', 'lumangoy'], ['dance', 'dancing', 'sayaw', 'sumayaw', 'sayawan'], ['after dark', 'before dark', 'magpagabi', 'gabi', 'gumabi'],
   ['message', 'mensahe'], ['call', 'tawag', 'tumawag'],
 ]
@@ -48,8 +52,12 @@ const topics = [
 // Everyday phrases that hold a topic word without being about the topic.
 const phrases = /\b(?:(?:personal|final|finishing|special) touch(?:es)?|works? (?:of art|for|best|well))\b/gi
 
+// The words around the topic in simple limits, such as "No karaoke, please" and "Ayaw niya ng karaoke".
+const before = /^(?:(?:please|no|not|never|avoids?|hates?|dislikes?|do(?:es)?n['’]?t|like|want|to|walang|bawal|huwag|wag|ayaw|ayoko|hindi|gusto|niya|ko|ng|ang|sa|talking about|my)[\s,]+)+/i
+const after = /(?:[\s,]+(?:please|po|in public|sa publiko))*[\s.!]*$/i
+
 function mentionsTopic(plan: string, entry: string) {
   const text = plan.replace(phrases, '')
-  const topic = entry.replace(/^(?:(?:no|avoid|walang|bawal|huwag|wag|sa|talking about|my)\s+)+/i, '')
+  const topic = entry.replace(after, '').replace(before, '')
   return namesFood(text, [topic]) || topics.some(names => mentions(entry, names) && mentions(text, names))
 }
