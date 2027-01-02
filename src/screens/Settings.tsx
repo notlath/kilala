@@ -1,11 +1,14 @@
 import { useContext, useState } from 'react'
 import { Session } from '../session'
 import { Dialog, DialogBackdrop, DialogClose, DialogContent, DialogTitle, DialogTrigger } from '@ui-sdk/react/dialog'
+import { createLazyScreen } from '../components/LazyScreen'
 import DeleteData, { type DeleteProps } from '../components/DeleteData'
 import Icon from '../components/Icon'
 import LanguageControl, { type LanguageProps } from '../components/LanguageControl'
 import ProfileForm from '../components/ProfileForm'
 import type { Profile } from '../store'
+
+const PlanSetting = createLazyScreen<LanguageProps>(() => import('../components/PlanSetting'))
 
 type SettingsProps = LanguageProps & Pick<DeleteProps, 'restart'> & {
   partner: Profile
@@ -30,6 +33,7 @@ export default function Settings({ partner, onPartnerSaved, restart, ...language
         <p>{t('privacy.loss')}</p>
       </>}
       <p>{t('privacy.processing')}</p>
+      {open && <PlanSetting {...language}/>}
       <DeleteData t={t} locale={language.locale} profileId={partner.id} restart={restart}/>
     </DialogContent>
   </Dialog>

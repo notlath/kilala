@@ -193,3 +193,12 @@ test('a dish in the idea title or body can rule out a plan even when the listed 
   expect(request('date.casualJapaneseDinner', [['food.cuisines', multi(['japanese']), 'confirmed'], eggs], { language: 'fil' })).toBeNull()
   expect(request('date.thaiSpiceDinner', [thai, gluten])).toBeNull()
 })
+
+test('Cooking still matches the non-food online class without sharing food answers', () => {
+  const sent = request('date.remoteOnlineClass', [
+    ['life.hobbies', list('Cooking'), 'confirmed'],
+    ['food.restrictions', list('Peanuts'), 'confirmed'],
+    ['food.dislikes', list('Okra'), 'confirmed'],
+  ])
+  expect(sent?.answers).toEqual([{ questionId: 'life.hobbies', entries: ['Cooking'] }])
+})

@@ -9,8 +9,13 @@ export default defineConfig({
   forbidOnly: true,
   workers: 2,
   use: { baseURL: `http://localhost:${port}` },
+  projects: [
+    { name: 'chromium', use: { browserName: 'chromium' } },
+    { name: 'firefox', use: { browserName: 'firefox' }, testMatch: 'plan-origin.spec.ts' },
+  ],
   webServer: [{
     command: `npm run dev -- --port ${port} --strictPort`,
+    env: { KILALA_FAKE_AI: '1' },
     port,
     reuseExistingServer: false,
   }, {
